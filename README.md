@@ -84,12 +84,12 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2` | `FusionApp-2.0.0-beta8.7.2-arm64.apk` | 12,456,436 字节 | `93bc2dbbdf67733517e4d0a2520dda371ca5ca96f7c88b30e78dfec506db8cb2` |
+| `v2.0.0-beta8.7.2` | `FusionApp-2.0.0-beta8.7.2-arm64.apk` | 12,354,270 字节 | `45696f9db0ccb3d212010282cb3604f5c2b89fac5036aa4485f8db9ae9e3ea7d` |
 
 **安装注意**
 
 - 本包 `versionCode` 与官方同为 27，且签名不同 → **无法覆盖安装**，请先卸载官方 FusionApp。
-- Release 中的 APK 对应 tag `v2.0.0-beta8.7.2`；`main` 分支之后合入的修复（编辑器缩进 / 配色、模板单 dex 等）需要自行构建。
+- Release 中的 APK 对应 tag `v2.0.0-beta8.7.2`（指向最新 `main`），已包含模板单 dex、编辑器缩进 / 配色等修复。
 
 ---
 
