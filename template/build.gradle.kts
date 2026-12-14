@@ -92,19 +92,33 @@ val injectEngineDex = tasks.register("injectEngineDex") {
     outputs.upToDateWhen { false }
 
     doLast {
-        val apk = apkDir.get().file("template-release.apk").asFile
-        if (!apk.exists()) return@doLast
+        // input: raw AGP output, never overwritten.  output: injected copy, used as assets/app.apk.
+        val srcApk = apkDir.get().file("template-release.apk").asFile
+        val outApk = apkDir.get().file("template-release-injected.apk").asFile
+        if (!srcApk.exists()) return@doLast
+        outApk.delete()
         val engineBytes = engine.readBytes()
         val current = runCatching {
-            ZipFile(apk).use { zip ->
+            ZipFile(srcApk).use { zip ->
                 zip.getEntry("classes.dex")?.let { zip.getInputStream(it).readBytes() }
             }
         }.getOrNull()
+        if (current != null && current.contentEquals(engineBytes)) {
+            // Should never happen: packageRelease must produce the module dex.  Fail loudly instead of
+            // silently dropping classes2.dex (the old in-place implementation did exactly that).
+            throw GradleException(
+                "template-release.apk already contains engine/classes.dex; run `gradlew :template:clean` " +
+                    "to regenerate the module APK"
+            )
+        }
         // classes.dex from the module itself: the crash logger that the engine dex calls into.
-        val moduleDex = if (current != null && !current.contentEquals(engineBytes)) current else null
+        if (current == null) {
+            throw GradleException("template-release.apk has no classes.dex (crash logger missing)")
+        }
+        val moduleDex = current
 
-        val tmp = File(apk.parentFile, "template-release.unsigned.apk")
-        ZipFile(apk).use { src ->
+        val tmp = File(srcApk.parentFile, "template-release.unsigned.apk")
+        ZipFile(srcApk).use { src ->
             ZipOutputStream(tmp.outputStream().buffered()).use { out ->
                 val entries = src.entries()
                 while (entries.hasMoreElements()) {
@@ -134,7 +148,7 @@ val injectEngineDex = tasks.register("injectEngineDex") {
             }
         }
 
-        val aligned = File(apk.parentFile, "template-release.aligned.apk")
+        val aligned = File(srcApk.parentFile, "template-release.aligned.apk")
         aligned.delete()
         val alignProc = ProcessBuilder(zipalign.absolutePath, "-f", "4", tmp.absolutePath, aligned.absolutePath)
             .redirectErrorStream(true).start()
@@ -151,7 +165,7 @@ val injectEngineDex = tasks.register("injectEngineDex") {
             "--v1-signing-enabled", "true",
             "--v2-signing-enabled", "true",
             "--v3-signing-enabled", "false",
-            "--out", apk.absolutePath, aligned.absolutePath
+            "--out", outApk.absolutePath, aligned.absolutePath
         ).redirectErrorStream(true).start()
         val signOut = signProc.inputStream.bufferedReader().readText()
         if (signProc.waitFor() != 0) {
@@ -160,7 +174,10 @@ val injectEngineDex = tasks.register("injectEngineDex") {
 
         tmp.delete()
         aligned.delete()
-        logger.lifecycle("injected engine/classes.dex (${engineBytes.size} bytes) and re-signed ${apk.name}")
+        logger.lifecycle(
+            "injected engine/classes.dex (${engineBytes.size} bytes) + module classes2.dex " +
+                "(${moduleDex.size} bytes) -> ${outApk.name}"
+        )
     }
 }
 

@@ -1056,3 +1056,56 @@ java.lang.IllegalStateException: No instantiated fragment for (<uuid>)
 - 重新 `:template:assembleRelease` + `:app:assembleDebug` → 打包「测试」3,488,623 字节
 - 安装后冷启动页面正常渲染；连续切深浅色 PID 不变、无崩溃（回归验证）
 - 按要求未做“后台久置”复现测试；该修复针对的是代码里明确存在的两条失败路径
+
+## 37. 修复“发布版 assets 模板丢 classes2.dex（CrashLogger 等类消失）”
+
+### 现象
+IDE 打包发布版后，`assets/app.apk` 里的模板只剩 `classes.dex`（引擎），`classes2.dex`（`net.fusionapp.crash.CrashLogger`、`LuaErrorRecovery`）没了。
+
+### 根因（两个叠加）
+1. `template/build.gradle.kts` 的 `injectEngineDex` 直接**覆盖** AGP 产物 `template-release.apk`。下一次构建若 `packageRelease` 是 UP-TO-DATE，注入任务读到的 `classes.dex` 已经是引擎 dex，`moduleDex` 被判定为 null，于是只写 `classes.dex`，把模块的 `classes2.dex` 丢掉。
+2. `app/build.gradle.kts` 的 `syncCoreTemplate` 用 `Copy` 任务，`from(File)` 在配置阶段解析。`:template:clean` 后注入产物还不存在，Copy 的输入被当成空集合（`NO-SOURCE`），`assets/app.apk` 停在旧内容，进一步放大问题。
+
+### 修改
+- `template/build.gradle.kts`：`injectEngineDex` 不再覆盖 AGP 产物。
+  - 输入：`template-release.apk`（模块原始输出，`classes.dex` 就是 CrashLogger 那个 dex）
+  - 输出：`template-release-injected.apk`（`classes.dex`=engine，`classes2.dex`=模块 dex）
+  - 若输入里 `classes.dex` 已经等于引擎 dex，直接报错提示 `:template:clean`，避免静默丢类。
+- `app/build.gradle.kts`：`syncCoreTemplate` 改成普通任务 + `doLast` 复制（执行期解析路径），依赖 `:template:injectEngineDex`；`assets/app.apk` 从 `template-release-injected.apk` 复制。
+
+### 验证
+- 原始模板：`classes.dex` 153,780 字节
+- 注入模板：`classes.dex` 5,711,884 + `classes2.dex` 153,780（含 CrashLogger / LuaErrorRecovery）
+- `assets/app.apk` 与注入模板 sha256 一致，大小 3,504,923
+- `:app:assembleDebug` 二次增量构建仍一致；`app-debug.apk` 内 `assets/app.apk` = 3,504,923
+- `:app:assembleRelease` 产物 12,348,060 字节，内含完整模板 3,504,923
+- 注入模板单独安装启动正常（splash + 页面，无崩溃）
+
+### 注意
+- 现在 `template-release.apk` 是“原始模块 APK”（只有 CrashLogger dex，不能单独当模板用）；可安装/可打包的模板是 `template-release-injected.apk`，`assets/app.apk` 就是它。
+- 如果你本地 `template/build` 里还留着旧版被覆盖过的 `template-release.apk`，先跑一次 `gradlew :template:clean`。
+
+## 38. 模板不再常驻 assets：构建时生成
+
+### 目的
+`app/src/main/assets/app.apk` 不再作为源码文件长期存在；每次构建测试/发布时，先构建模板 release，把它放进一个**生成目录**，再由 AGP 合并进 IDE。
+
+### 改法
+- 删除 `app/src/main/assets/app.apk`（源码目录里只保留 `fusionproject/`、`lua/`、`preloadjs/`、`project/`、`material-icons.zip`、`modules.zip`、`templates.zip`）。
+- `app/build.gradle.kts` 新增生成目录并注册为 assets 源：
+  ```kotlin
+  val generatedTemplateAssets = layout.buildDirectory.dir("generated/templateAssets")
+  android.sourceSets.getByName("main").assets.srcDir(generatedTemplateAssets)
+  ```
+- `syncCoreTemplate` 每次构建清空该目录，把 `template/build/outputs/apk/release/template-release-injected.apk` 复制成 `app.apk`；依赖 `:template:assembleRelease` 和 `:template:injectEngineDex`。
+- `preBuild` 与所有 `merge*Assets` 任务仍然 `dependsOn(syncCoreTemplate)`，保证顺序：模板 → 注入 → 生成 assets → 合并 → 打 IDE。
+
+### 验证
+- `:template:clean :app:clean :app:assembleDebug`：BUILD SUCCESSFUL，IDE APK 内 `assets/app.apk` 3,504,923 字节（含 `classes2.dex`），源码目录不再生成 `app.apk`。
+- 改模板 `splash_bg` 颜色后 `:app:assembleDebug`：`:template:mergeReleaseResources` 重跑 → 注入 → 同步 → IDE 内模板哈希变化，说明“每次构建都会先打模板”。
+- 还原颜色后 `:app:assembleDebug` 与 `:app:assembleRelease`：两者内 `assets/app.apk` 均为 3,504,923 / 含 `classes2.dex`，一致。
+- 生成位置：`app/build/generated/templateAssets/app.apk`（`clean` 会删除，构建时重建）。
+
+### 注意
+- 如果版本库里曾提交过 `app/src/main/assets/app.apk`，需要 `git rm --cached app/src/main/assets/app.apk` 把它从索引里移除（工作区文件已经删除）。
+- 模板依然是“每次构建重新生成”的产物，不需要手动复制；也不需要把 `app.apk` 提交进仓库。

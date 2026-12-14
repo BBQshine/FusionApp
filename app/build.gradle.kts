@@ -87,18 +87,34 @@ dependencies {
 // ---------------------------------------------------------------------------
 val templateReleaseApk = rootProject.layout.projectDirectory
     .dir("template/build/outputs/apk/release")
-    .file("template-release.apk")
+    .file("template-release-injected.apk")
 
-val syncCoreTemplate by tasks.registering(Copy::class) {
+// 模板不进源码目录：每次构建时先构建 :template，再把注入后的模板放进这个生成目录，
+// 由 AGP 作为额外的 assets 源目录合并进 IDE。
+// 这样 app/src/main/assets 里不再需要长期保存 app.apk，也不会出现“提交了旧模板”的问题。
+val generatedTemplateAssets = layout.buildDirectory.dir("generated/templateAssets")
+android.sourceSets.getByName("main").assets.srcDir(generatedTemplateAssets)
+
+val syncCoreTemplate by tasks.registering {
     group = "build"
-    description = "Build :template release and copy it to app/src/main/assets/app.apk"
+    description = "Build :template release and put it into generated assets (app.apk)"
     dependsOn(":template:assembleRelease")
-    from(templateReleaseApk)
-    into(layout.projectDirectory.dir("src/main/assets"))
-    rename { "app.apk" }
-    // 模板 APK 可能在不同构建里被重新签名（字节不同、内容等价），这里始终执行一次拷贝，
-    // 保证 assets/app.apk 与 :template 的产物逐字节一致；内容没变时下游 mergeAssets 仍是 UP-TO-DATE。
-    outputs.upToDateWhen { false }
+    dependsOn(":template:injectEngineDex")
+
+    val source = templateReleaseApk.asFile
+    val outDir = generatedTemplateAssets.get().asFile
+
+    // 不用 Copy 任务：clean 后注入产物在配置阶段还不存在，Copy 的输入会被解析成空集合（NO-SOURCE）。
+    // 这里在 doLast（执行期）再解析路径，并且每次先清空生成目录，避免残留旧模板。
+    doLast {
+        if (!source.exists()) {
+            throw GradleException("模板注入产物不存在: ${source.absolutePath}")
+        }
+        outDir.deleteRecursively()
+        outDir.mkdirs()
+        source.copyTo(outDir.resolve("app.apk"), overwrite = true)
+        logger.lifecycle("synced template ${source.length()} bytes -> ${outDir.resolve("app.apk")}")
+    }
 }
 
 // 让 assets 合并（以及所有先于它的任务）等模板就绪；preBuild 兜底。
