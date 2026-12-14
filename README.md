@@ -1,3 +1,6 @@
+![visitors](https://visitor-badge.laobi.icu/badge?page_id=BBQshine.FusionApp)
+
+
 # FusionApp 2.0.0-beta8.7.2 — 逆向还原的 Android Studio 工程
 
 本工程由工作区里的 `FusionApp_2.0.0-beta8.7.2.apk`（包名 `net.fusionapp`，versionCode 27）逆向还原而来，
