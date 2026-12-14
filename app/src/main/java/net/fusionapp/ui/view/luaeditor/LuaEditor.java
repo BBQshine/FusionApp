@@ -248,6 +248,43 @@ public class LuaEditor extends FrameLayout {
         }
     }
 
+    /**
+     * 导入分析：把选中的 import 行插到文件顶部 require/import 区之后，
+     * 避免像原来的 a1(-1, ...) 那样插到第 0 行并粘在注释上。
+     */
+    public void insertImportBlock(String block) {
+        if (block == null || block.isEmpty()) {
+            return;
+        }
+        try {
+            String text = editor.getText().toString();
+            String[] lines = text.split("\n", -1);
+            int insertLine = 0;
+            for (int i = 0; i < lines.length; i++) {
+                String t = lines[i].trim();
+                if (t.isEmpty() || t.startsWith("--")) {
+                    continue;
+                }
+                if (t.startsWith("import ") || t.startsWith("import\"")
+                        || t.startsWith("import'") || t.startsWith("require")) {
+                    insertLine = i + 1;
+                    continue;
+                }
+                break;
+            }
+            if (insertLine >= lines.length) {
+                int lastLine = Math.max(0, editor.getLineCount() - 1);
+                int col = editor.getText().getColumnCount(lastLine);
+                editor.setSelection(lastLine, col, false);
+                editor.commitText((text.isEmpty() ? "" : "\n") + block);
+            } else {
+                editor.setSelection(insertLine, 0, false);
+                editor.commitText(block + "\n");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** 兼容旧 API：按字符偏移跳转。 */
     public void v0(int index) {
         setSelection(index);
@@ -374,15 +411,22 @@ public class LuaEditor extends FrameLayout {
 
         @Override
         public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-            if (item.getItemId() == 1) {
-                editor.getSearcher().gotoPrevious();
+            int id = item.getItemId();
+            if (id != 1 && id != 2) {
+                return false;
+            }
+            // 搜索框为空时 afterTextChanged 会 stopSearch()，此时 Searcher 没有 pattern；
+            // 直接 gotoPrevious/gotoNext 会抛 IllegalStateException: pattern not set。
+            EditorSearcher searcher = editor.getSearcher();
+            if (!searcher.hasQuery()) {
                 return true;
             }
-            if (item.getItemId() == 2) {
-                editor.getSearcher().gotoNext();
-                return true;
+            if (id == 1) {
+                searcher.gotoPrevious();
+            } else {
+                searcher.gotoNext();
             }
-            return false;
+            return true;
         }
 
         @Override

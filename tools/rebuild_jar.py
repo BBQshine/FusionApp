@@ -1,7 +1,9 @@
 """Rebuild app/libs/fusionapp-libs.jar from the pristine full jar.
 
-Order: strip recompiled classes + R classes, then apply the three ASM patches
-(engine toast hook, RSASecurity key-dir removal, packager assets/icon.png removal),
+Order: strip recompiled classes + R classes, then apply the ASM patches
+(engine toast hook, RSASecurity key-dir removal, packager assets/icon.png removal,
+SSL dialog setMessage(int) fix, non-engine pager adapter cast fix,
+Lua callback exception fallback),
 re-inject the full R$styleable (AGP only generates styleables used by app/libs,
 dropping the rest), and finally rename it to RStyleable so AGP's generated
 net.fusionapp.R$styleable cannot shadow it.
@@ -72,6 +74,9 @@ steps = [
     ('PatchEngineToast', 'jar-p1.jar'),
     ('PatchRsaSecurity', 'jar-p2.jar'),
     ('PatchBuilderAssetsIcon', 'jar-p3.jar'),
+    ('PatchSslErrorMessage', 'jar-p3-ssl.jar'),
+    ('PatchFusionUiCoreManager', 'jar-p3-pager.jar'),
+    ('PatchLuaCallbackFallback', 'jar-p3-callback.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

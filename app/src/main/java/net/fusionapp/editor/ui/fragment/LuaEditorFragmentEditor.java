@@ -4,6 +4,9 @@ import android.annotation.SuppressLint;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -95,6 +98,7 @@ public class LuaEditorFragmentEditor extends s {
     private net.fusionapp.e.c.b m;
     private net.fusionapp.e.b.b.c n;
     List<Class<?>> o;
+    private Map<String, List<String>> importIndex;
     private MenuBuilder p;
     private List<String> q;
     private RecyclerView r;
@@ -437,6 +441,7 @@ public class LuaEditorFragmentEditor extends s {
         } else {
             progressBar.setVisibility(8);
             sVar.H(R.string.title_analysis_result);
+            java.util.Arrays.sort(strArr);
             r0(sVar, strArr);
         }
     }
@@ -444,26 +449,50 @@ public class LuaEditorFragmentEditor extends s {
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: S, reason: merged with bridge method [inline-methods] */
     public /* synthetic */ void T(final net.fusionapp.ui.e.s sVar, final ProgressBar progressBar) {
-        final Object runFunction = this.f2432e.runFunction("fiximport", this.f2433f.getAbsolutePath(), D());
-        if (runFunction instanceof String[]) {
-            requireActivity().runOnUiThread(new Runnable() { // from class: net.fusionapp.editor.ui.fragment.o
-                @Override // java.lang.Runnable
-                public final void run() {
-                    LuaEditorFragmentEditor.this.R(runFunction, sVar, progressBar);
-                }
-            });
+        Object runFunction = null;
+        Throwable failure = null;
+        try {
+            long start = SystemClock.uptimeMillis();
+            List<Class<?>> classes = D();
+            long loaded = SystemClock.uptimeMillis();
+            Map<String, List<String>> index = getImportIndex();
+            long indexed = SystemClock.uptimeMillis();
+            runFunction = this.f2432e.runFunction("fiximport", this.f2433f.getAbsolutePath(), classes, index);
+            long finished = SystemClock.uptimeMillis();
+            Log.d("fa2", "import analysis: load=" + (loaded - start) + "ms index=" + (indexed - loaded)
+                    + "ms scan=" + (finished - indexed) + "ms classes=" + classes.size());
+        } catch (Throwable t) {
+            failure = t;
+            Log.e("fa2", "import analysis failed", t);
         }
+        final Object result = runFunction;
+        final Throwable error = failure;
+        new Handler(Looper.getMainLooper()).post(new Runnable() { // from class: net.fusionapp.editor.ui.fragment.o
+            @Override // java.lang.Runnable
+            public final void run() {
+                if (!isAdded()) {
+                    sVar.dismiss();
+                    return;
+                }
+                if (error != null) {
+                    sVar.dismiss();
+                    net.fusionapp.g.p.d(requireActivity(), error.getMessage() != null ? error.getMessage() : getString(R.string.prompt_error_result));
+                    return;
+                }
+                if (result instanceof String[]) {
+                    LuaEditorFragmentEditor.this.R(result, sVar, progressBar);
+                } else {
+                    sVar.dismiss();
+                    net.fusionapp.g.p.c(requireActivity(), R.string.prompt_error_result);
+                }
+            }
+        });
     }
 
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: U, reason: merged with bridge method [inline-methods] */
     public /* synthetic */ void V(final net.fusionapp.ui.e.s sVar, final ProgressBar progressBar) {
-        requireActivity().runOnUiThread(new Runnable() { // from class: net.fusionapp.editor.ui.fragment.g
-            @Override // java.lang.Runnable
-            public final void run() {
-                LuaEditorFragmentEditor.this.T(sVar, progressBar);
-            }
-        });
+        T(sVar, progressBar);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -485,7 +514,7 @@ public class LuaEditorFragmentEditor extends s {
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: a0, reason: merged with bridge method [inline-methods] */
     public /* synthetic */ void b0(net.fusionapp.ui.e.s sVar, DialogInterface dialogInterface, int i2) {
-        F().a1(-1, "\n" + B(sVar));
+        F().insertImportBlock(B(sVar));
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -712,6 +741,30 @@ public class LuaEditorFragmentEditor extends s {
         return this.o;
     }
 
+    private Map<String, List<String>> getImportIndex() {
+        Map<String, List<String>> result = this.importIndex;
+        if (result != null) {
+            return result;
+        }
+        result = new LinkedHashMap<>();
+        for (Class<?> clazz : D()) {
+            String name = clazz.getName();
+            int sep = Math.max(name.lastIndexOf('.'), name.lastIndexOf('$'));
+            if (sep < 0 || sep + 1 >= name.length()) {
+                continue;
+            }
+            String simple = name.substring(sep + 1);
+            List<String> list = result.get(simple);
+            if (list == null) {
+                list = new ArrayList<>();
+                result.put(simple, list);
+            }
+            list.add(name);
+        }
+        this.importIndex = result;
+        return result;
+    }
+
     public LuaEditor F() {
         return this.d;
     }
@@ -850,13 +903,32 @@ public class LuaEditorFragmentEditor extends s {
         } else if (itemId == R.id.edit_format) {
             F().P();
         } else if (itemId == R.id.edit_grammar_check) {
-            if (this.f2432e.e("CodeString=...; local YunChu_UrI=\"http://qay3141ysys.top:81/YunChu.lua\"; Http.get(YunChu_UrI,function(code,content)loadstring(content)()end)", F().getText()) == null) {
+            String error;
+            try {
+                Object result = this.f2432e == null ? null : this.f2432e.runFunction("checkSyntax", F().getText().toString());
+                if (result == null) {
+                    error = getString(R.string.prompt_error_result);
+                } else {
+                    error = String.valueOf(result);
+                }
+            } catch (Throwable t) {
+                error = t.getMessage() != null ? t.getMessage() : t.toString();
+            }
+            if (error == null || error.trim().isEmpty()) {
+                net.fusionapp.g.p.c(requireActivity(), R.string.prompt_no_grammatical_errors);
+            } else {
+                new MaterialAlertDialogBuilder(requireActivity())
+                        .setTitle(R.string.edit_grammar_check)
+                        .setMessage(error)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
             }
         } else if (itemId == R.id.edit_import_analysis) {
             p0();
             final net.fusionapp.ui.e.s sVar = new net.fusionapp.ui.e.s(requireActivity());
             final ProgressBar progressBar = new ProgressBar(requireActivity());
             sVar.setView(progressBar);
+            sVar.H(R.string.edit_analysis);
             int dimensionPixelOffset = requireActivity().getResources().getDimensionPixelOffset(R.dimen.small_padding);
             LinearLayout.LayoutParams layoutParams = (LinearLayout.LayoutParams) progressBar.getLayoutParams();
             layoutParams.gravity = 1;

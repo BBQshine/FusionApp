@@ -63,13 +63,13 @@ public class h extends RecyclerView.Adapter<e> {
     @Override // androidx.recyclerview.widget.RecyclerView.Adapter
     /* renamed from: e, reason: merged with bridge method [inline-methods] */
     public e onCreateViewHolder(ViewGroup viewGroup, int i2) {
-        kotlin.z.c.i.e(viewGroup, "parent");
-        return new e(this.c.getLayoutInflater().inflate(R.layout.list_item_class_details, viewGroup, false));
+        return e(viewGroup, i2);
     }
 
-    /* 原始 dex 里这个方法就叫 e，保留兼容 */
+    /* 原始 dex 里 onCreateViewHolder 的实现方法名就是 e，子类 a$c$a 覆盖的是 e */
     public e e(ViewGroup viewGroup, int i2) {
-        return onCreateViewHolder(viewGroup, i2);
+        kotlin.z.c.i.e(viewGroup, "parent");
+        return new e(this.c.getLayoutInflater().inflate(R.layout.list_item_class_details, viewGroup, false));
     }
 
     public final void f(List<? extends g> list) {

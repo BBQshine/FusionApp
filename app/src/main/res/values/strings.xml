@@ -135,7 +135,7 @@
     <string name="edit_assist">辅助</string>
     <string name="edit_format">格式化</string>
     <string name="edit_function">函数</string>
-    <string name="edit_grammar_check">在线代码</string>
+    <string name="edit_grammar_check">语法查错</string>
     <string name="edit_official_manual">Lua官方手册</string>
     <string name="edit_redo">重做</string>
     <string name="edit_undo">撤消</string>

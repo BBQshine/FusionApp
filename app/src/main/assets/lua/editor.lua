@@ -6,7 +6,44 @@
 ---
 ---
 
-function fiximport(path, classes)
+local importIndex = nil
+local importIndexSize = -1
+local importIndexFirst = ""
+local importIndexLast = ""
+
+local function getImportIndex(classes)
+    local size = #classes
+    local first = size > 0 and tostring(classes[0]) or ""
+    local last = size > 0 and tostring(classes[size - 1]) or ""
+    if importIndex ~= nil and importIndexSize == size
+        and importIndexFirst == first and importIndexLast == last then
+        return importIndex
+    end
+    local index = {}
+    for i = 0, size - 1 do
+        local ok, name = pcall(function()
+            return classes[i].getName()
+        end)
+        if ok and name then
+            local simple = string.match(name, "([^%.%$]+)$")
+            if simple then
+                local list = index[simple]
+                if not list then
+                    list = {}
+                    index[simple] = list
+                end
+                list[#list + 1] = name
+            end
+        end
+    end
+    importIndex = index
+    importIndexSize = size
+    importIndexFirst = first
+    importIndexLast = last
+    return index
+end
+
+function fiximport(path, classes, index)
     require "import"
     import "android.app.*"
     import "android.os.*"
@@ -15,6 +52,40 @@ function fiximport(path, classes)
     import "net.fusionapp.ui.view.luaeditor.myopicmobile.textwarrior.common.*"
     local searchpath = path:gsub("[^/]+%.lua", "?.lua;") .. path:gsub("[^/]+%.lua", "?.aly;")
     local cache = {}
+    local useJavaIndex = index ~= nil and type(index) ~= "table"
+    if index == nil then
+        index = getImportIndex(classes)
+    end
+    local rootFile = io.open(path)
+    local rootStr = rootFile and rootFile:read("a") or nil
+    if rootFile then
+        rootFile:close()
+    end
+    local imported = {}
+    local wildcardPackages = {}
+    if rootStr then
+        for name in rootStr:gmatch('import%s+"([%w%.]+)"') do
+            imported[name] = true
+        end
+        for pkg in rootStr:gmatch('import%s+"([%w%.]+)%.%*"') do
+            wildcardPackages[#wildcardPackages + 1] = pkg
+        end
+    end
+    local function isCovered(name)
+        if imported[name] then
+            return true
+        end
+        for _, pkg in ipairs(wildcardPackages) do
+            local prefix = pkg .. "."
+            if name:sub(1, #prefix) == prefix then
+                local rest = name:sub(#prefix + 1)
+                if not rest:find("%.") then
+                    return true
+                end
+            end
+        end
+        return false
+    end
     function checkclass(path, ret)
 
         if cache[path] then
@@ -51,21 +122,31 @@ function fiximport(path, classes)
             end
             last = t
         end
-        table.sort(buf)
-
         for k, v in pairs(buf) do
-            k = "[%.$]" .. k .. "$"
-            for i=0,#classes-1 do
-                local b=tostring(classes[i])
-                if string.find(b, k) then
-                    if cache[b] == nil then
-                        pcall(function()
-                            table.insert(ret,classes[i].getName())
-                        end)
-                        cache[b] = true
+            local hits
+            if useJavaIndex then
+                hits = index.get(k)
+            else
+                hits = index[k]
+            end
+            if hits then
+                if useJavaIndex then
+                    for j = 0, hits.size() - 1 do
+                        local name = hits.get(j)
+                        if not isCovered(name) and cache[name] == nil then
+                            cache[name] = true
+                            table.insert(ret, name)
+                        end
+                    end
+                else
+                    for j = 1, #hits do
+                        local name = hits[j]
+                        if not isCovered(name) and cache[name] == nil then
+                            cache[name] = true
+                            table.insert(ret, name)
+                        end
                     end
                 end
-
             end
         end
     end
@@ -77,6 +158,7 @@ function fiximport(path, classes)
 end
 
 function getStructureList(code)
+    require "import"
     import "java.util.ArrayList"
     local fs = ArrayList();
     local indexs = ArrayList();
@@ -90,6 +172,14 @@ function getStructureList(code)
     result.add(fs);
     result.add(indexs)
     return result
+end
+
+function checkSyntax(code)
+    local fn, err = loadstring(code)
+    if fn then
+        return ""
+    end
+    return tostring(err or "syntax error")
 end
 
 
