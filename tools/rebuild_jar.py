@@ -3,7 +3,7 @@
 Order: strip recompiled classes + R classes, then apply the ASM patches
 (engine toast hook, RSASecurity key-dir removal, packager assets/icon.png removal,
 SSL dialog setMessage(int) fix, non-engine pager adapter cast fix,
-Lua callback exception fallback),
+Lua callback exception fallback, per-page editor state),
 re-inject the full R$styleable (AGP only generates styleables used by app/libs,
 dropping the rest), and finally rename it to RStyleable so AGP's generated
 net.fusionapp.R$styleable cannot shadow it.
@@ -77,6 +77,7 @@ steps = [
     ('PatchSslErrorMessage', 'jar-p3-ssl.jar'),
     ('PatchFusionUiCoreManager', 'jar-p3-pager.jar'),
     ('PatchLuaCallbackFallback', 'jar-p3-callback.jar'),
+    ('PatchEditorPageState', 'jar-p3-editor-page-state.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

@@ -98,7 +98,9 @@ android.sourceSets.getByName("main").assets.srcDir(generatedTemplateAssets)
 val syncCoreTemplate by tasks.registering {
     group = "build"
     description = "Build :template release and put it into generated assets (app.apk)"
-    dependsOn(":template:assembleRelease")
+    // injectEngineDex 自己依赖 :template:packageRelease，并且设了 outputs.upToDateWhen(false)，
+    // 直接依赖它即可保证先产出 template-release-injected.apk；不要再依赖 assembleRelease
+    // （它在 parallel 构建里可能先于 finalizer 完成，导致 sync 抢跑找不到注入产物）。
     dependsOn(":template:injectEngineDex")
 
     val source = templateReleaseApk.asFile
