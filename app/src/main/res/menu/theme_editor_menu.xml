@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:icon="@drawable/ic_action_play_24" android:id="@id/action_run" android:title="@string/run" app:showAsAction="ifRoom" />
+    <item android:id="@id/action_theme_switch" android:title="@string/theme_edit_switch" app:showAsAction="never" />
+    <item android:id="@id/action_new" android:title="@string/create_new_theme" app:showAsAction="never" />
+    <item android:id="@id/action_remove" android:title="@string/theme_remove" app:showAsAction="never" />
+</menu>

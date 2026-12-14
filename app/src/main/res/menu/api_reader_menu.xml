@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:icon="@drawable/ic_search_white_24dp" android:id="@id/action_search" android:title="Search" app:actionViewClass="androidx.appcompat.widget.SearchView" app:showAsAction="collapseActionView|ifRoom" />
+    <item android:icon="@drawable/ic_baseline_filter_list_24" android:id="@id/filter" android:title="@string/filter" android:checkable="true" app:showAsAction="ifRoom">
+        <menu>
+            <group android:id="@id/filter_group" android:checkableBehavior="single">
+                <item android:id="@id/item_all" android:title="@string/label_all" />
+                <item android:id="@id/item_filter_google_widget" android:title="@string/label_filter_google_material_widget" />
+                <item android:id="@id/item_filter_by_androidx_widget" android:title="@string/label_filter_androidx_widget" />
+                <item android:id="@id/item_filter_r" android:title="@string/label_filter_r" />
+                <item android:id="@id/item_filter_utils" android:title="@string/label_filter_utils" />
+                <item android:id="@id/item_interface" android:title="@string/label_filter_interface" />
+                <item android:id="@id/item_abstract" android:title="@string/label_filter_abstract" />
+            </group>
+        </menu>
+    </item>
+</menu>

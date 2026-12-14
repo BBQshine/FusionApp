@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="error_bg">#FF121212</color>
+    <color name="error_title">#FFFF5A4E</color>
+    <color name="error_subtitle">#FF9E9E9E</color>
+    <color name="error_card">#FF1D1D1D</color>
+    <color name="error_text">#FFD8D8D8</color>
+    <color name="error_button_text">#FFE8E8E8</color>
+    <color name="error_button_secondary">#FF262626</color>
+    <color name="error_button_primary">#FF2D7FF9</color>
+
+    <string name="error_title">应用意外终止</string>
+    <string name="error_subtitle">很抱歉，应用遇到无法处理的错误已停止运行。</string>
+    <string name="error_copy">复制日志</string>
+    <string name="error_restart">重启应用</string>
+    <string name="error_copied">日志已复制</string>
+
+    <style name="ErrorTheme" parent="@style/Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/error_bg</item>
+        <item name="android:statusBarColor">@color/error_bg</item>
+        <item name="android:navigationBarColor">@color/error_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+</resources>

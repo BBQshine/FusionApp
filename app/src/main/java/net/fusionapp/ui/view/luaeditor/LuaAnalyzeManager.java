@@ -1,0 +1,260 @@
+package net.fusionapp.ui.view.luaeditor;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import io.github.rosemoe.sora.lang.analysis.SimpleAnalyzeManager;
+import io.github.rosemoe.sora.lang.styling.Span;
+import io.github.rosemoe.sora.lang.styling.SpanFactory;
+import io.github.rosemoe.sora.lang.styling.Styles;
+import io.github.rosemoe.sora.lang.styling.TextStyle;
+import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
+
+/**
+ * Lua 高亮：一次分析整篇文本，产出按行组织的 Span。
+ *
+ * 只做词法着色（注释 / 字符串 / 数字 / 关键字 / 运算符），不做语法分析，
+ * 因此任何 Lua 方言（含 FusionApp 的 import/require 写法）都能正常着色。
+ */
+public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
+
+    private static final long STYLE_KEYWORD = TextStyle.makeStyle(
+            EditorColorScheme.KEYWORD, 0, true, false, false);
+    private static final long STYLE_COMMENT = TextStyle.makeStyle(
+            EditorColorScheme.COMMENT, 0, false, true, false);
+    private static final long STYLE_LITERAL = TextStyle.makeStyle(
+            EditorColorScheme.LITERAL);
+    private static final long STYLE_OPERATOR = TextStyle.makeStyle(
+            EditorColorScheme.OPERATOR);
+
+    @Override
+    protected Styles analyze(StringBuilder text, SimpleAnalyzeManager<Void>.Delegate<Void> delegate) {
+        String src = text.toString();
+        int lineCount = 1;
+        for (int i = 0; i < src.length(); i++) {
+            if (src.charAt(i) == '\n') {
+                lineCount++;
+            }
+        }
+
+        ArrayList<List<Span>> lines = new ArrayList<>(lineCount);
+        for (int i = 0; i < lineCount; i++) {
+            lines.add(new ArrayList<>());
+        }
+
+        final int n = src.length();
+        int i = 0;
+        int line = 0;
+        int col = 0;
+
+        while (i < n) {
+            char c = src.charAt(i);
+
+            if (c == '\n') {
+                i++;
+                line++;
+                col = 0;
+                continue;
+            }
+
+            // 注释
+            if (c == '-' && i + 1 < n && src.charAt(i + 1) == '-') {
+                int startLine = line;
+                int startCol = col;
+                i += 2;
+                col += 2;
+                int endLine = line;
+                int endCol = col;
+                if (i + 1 < n && src.charAt(i) == '[' && src.charAt(i + 1) == '[') {
+                    i += 2;
+                    col += 2;
+                    while (i < n) {
+                        if (src.charAt(i) == '\n') {
+                            line++;
+                            col = 0;
+                            i++;
+                        } else if (src.charAt(i) == ']' && i + 1 < n && src.charAt(i + 1) == ']') {
+                            i += 2;
+                            col += 2;
+                            break;
+                        } else {
+                            i++;
+                            col++;
+                        }
+                    }
+                    endLine = line;
+                    endCol = col;
+                } else {
+                    while (i < n && src.charAt(i) != '\n') {
+                        i++;
+                        col++;
+                    }
+                    endLine = line;
+                    endCol = col;
+                }
+                addBlockSpan(lines, startLine, startCol, endLine, endCol, STYLE_COMMENT);
+                continue;
+            }
+
+            // 长字符串 [[ ... ]]
+            if (c == '[' && i + 1 < n && src.charAt(i + 1) == '[') {
+                int startLine = line;
+                int startCol = col;
+                i += 2;
+                col += 2;
+                while (i < n) {
+                    if (src.charAt(i) == '\n') {
+                        line++;
+                        col = 0;
+                        i++;
+                    } else if (src.charAt(i) == ']' && i + 1 < n && src.charAt(i + 1) == ']') {
+                        i += 2;
+                        col += 2;
+                        break;
+                    } else {
+                        i++;
+                        col++;
+                    }
+                }
+                addBlockSpan(lines, startLine, startCol, line, col, STYLE_LITERAL);
+                continue;
+            }
+
+            // 单/双引号字符串
+            if (c == '\'' || c == '"') {
+                char quote = c;
+                int startLine = line;
+                int startCol = col;
+                i++;
+                col++;
+                while (i < n) {
+                    char d = src.charAt(i);
+                    if (d == '\\' && i + 1 < n) {
+                        i += 2;
+                        col += 2;
+                        continue;
+                    }
+                    if (d == '\n') {
+                        line++;
+                        col = 0;
+                        i++;
+                        break;
+                    }
+                    i++;
+                    col++;
+                    if (d == quote) {
+                        break;
+                    }
+                }
+                addSpan(lines, startLine, startCol, STYLE_LITERAL);
+                continue;
+            }
+
+            // 数字
+            if (Character.isDigit(c) || (c == '.' && i + 1 < n && Character.isDigit(src.charAt(i + 1)))) {
+                int startLine = line;
+                int startCol = col;
+                while (i < n) {
+                    char d = src.charAt(i);
+                    if (Character.isLetterOrDigit(d) || d == '.' || d == '_') {
+                        i++;
+                        col++;
+                    } else {
+                        break;
+                    }
+                }
+                addSpan(lines, startLine, startCol, STYLE_LITERAL);
+                continue;
+            }
+
+            // 标识符 / 关键字
+            if (Character.isLetter(c) || c == '_') {
+                int startLine = line;
+                int startCol = col;
+                int start = i;
+                while (i < n) {
+                    char d = src.charAt(i);
+                    if (Character.isLetterOrDigit(d) || d == '_') {
+                        i++;
+                        col++;
+                    } else {
+                        break;
+                    }
+                }
+                if (isKeyword(src.substring(start, i))) {
+                    addSpan(lines, startLine, startCol, STYLE_KEYWORD);
+                }
+                continue;
+            }
+
+            // 运算符
+            if ("+-*/%^#=<>~&|(){}[];:,.".indexOf(c) >= 0) {
+                addSpan(lines, line, col, STYLE_OPERATOR);
+                i++;
+                col++;
+                continue;
+            }
+
+            i++;
+            col++;
+        }
+
+        fillDefaultSpan(lines);
+        return new Styles(new LuaSpans(lines));
+    }
+
+    /**
+     * 每行必须有一个 column=0 的起始 Span，且列号严格递增。
+     * 之前这里无条件往每行塞一个 column=0 的默认 Span，当行首正好是关键字/注释
+     * （例如粘贴的关键字表）时就会产生两个 column=0 的 Span，
+     * sora 的 TextRow.handleMultiStyledText 里 segmentEnd==lastEnd 不退位 → 死循环卡死。
+     * 现在只在行首没有 Span 时补默认 Span。
+     */
+    private static void fillDefaultSpan(ArrayList<List<Span>> lines) {
+        long defaultStyle = TextStyle.makeStyle(EditorColorScheme.TEXT_NORMAL);
+        for (List<Span> spans : lines) {
+            if (spans.isEmpty()) {
+                spans.add(SpanFactory.obtainNoExt(0, defaultStyle));
+            } else if (spans.get(0).getColumn() != 0) {
+                spans.add(0, SpanFactory.obtainNoExt(0, defaultStyle));
+            }
+        }
+    }
+
+    private static void addSpan(ArrayList<List<Span>> lines, int line, int col, long style) {
+        if (line < 0 || line >= lines.size()) {
+            return;
+        }
+        lines.get(line).add(SpanFactory.obtainNoExt(col, style));
+    }
+
+    /**
+     * 跨行注释/长字符串：每一行都要有样式 Span，否则中间行和结尾行会失去颜色。
+     * 开始行从 startCol 涂到行尾；中间行整行；结束行从 0 涂到 endCol，
+     * endCol 之后再补一个默认 Span，避免把 `]]` 后面的代码也染成注释色。
+     */
+    private static void addBlockSpan(ArrayList<List<Span>> lines, int startLine, int startCol,
+                                     int endLine, int endCol, long style) {
+        addSpan(lines, startLine, startCol, style);
+        if (endLine > startLine) {
+            for (int l = startLine + 1; l <= endLine; l++) {
+                addSpan(lines, l, 0, style);
+            }
+        }
+        long defaultStyle = TextStyle.makeStyle(EditorColorScheme.TEXT_NORMAL);
+        addSpan(lines, endLine, endCol, defaultStyle);
+    }
+
+    private static boolean isKeyword(String s) {
+        switch (s) {
+            case "and": case "break": case "do": case "else": case "elseif":
+            case "end": case "false": case "for": case "function": case "goto":
+            case "if": case "in": case "local": case "nil": case "not":
+            case "or": case "repeat": case "return": case "then": case "true":
+            case "until": case "while": case "self":
+                return true;
+            default:
+                return false;
+        }
+    }
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginLeft="@dimen/normal_size" android:layout_marginTop="@dimen/view_general_spacing" android:layout_marginRight="@dimen/normal_size" android:layout_marginHorizontal="@dimen/normal_size">
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/hint_module_display_name">
+            <com.google.android.material.textfield.TextInputEditText android:id="@id/module_display_name" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:hint="@string/hint_module_name" app:helperText="@string/prompt_module_name">
+            <com.google.android.material.textfield.TextInputEditText android:id="@id/module_name" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:hint="@string/title_author">
+            <com.google.android.material.textfield.TextInputEditText android:id="@id/author" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" android:maxLength="10" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:hint="@string/title_version">
+            <com.google.android.material.textfield.TextInputEditText android:id="@id/version" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" android:maxLength="10" android:inputType="numberDecimal" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:hint="@string/title_description">
+            <com.google.android.material.textfield.TextInputEditText android:id="@id/description" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.switchmaterial.SwitchMaterial android:id="@id/autoload" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:text="@string/title_autoload" />
+        <com.google.android.material.button.MaterialButton android:id="@id/create" android:layout_width="fill_parent" android:layout_height="@dimen/button_height" android:layout_marginTop="@dimen/components_padding" android:text="@string/create" style="@style/BigButton" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

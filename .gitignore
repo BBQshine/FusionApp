@@ -1,0 +1,25 @@
+# Build outputs
+/build/
+/app/build/
+/template/build/
+.gradle/
+.externalNativeBuild/
+.cxx/
+captures/
+
+# IDE
+.idea/
+*.iml
+*.hprof
+
+# Local machine config (contains local Android SDK path)
+local.properties
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini

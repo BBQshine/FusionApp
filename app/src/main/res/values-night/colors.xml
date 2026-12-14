@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ItemBackground">#ff303030</color>
+    <color name="bottomNavigationViewBackgroundColor">#ff1c1c1c</color>
+    <color name="colorPrimaryDark">#ff1c1c1c</color>
+    <color name="dialogBackground">#ff303030</color>
+    <color name="dialogTitleColor">#ffffffff</color>
+    <color name="divider_color">#ff383838</color>
+    <color name="iconColor">#ffffffff</color>
+    <color name="itemSecondaryTextColor">#fffcfaf2</color>
+    <color name="reverseBlack">#ffffffff</color>
+    <color name="textColorPrimary">#ffffffff</color>
+    <color name="textColorSecondary">#fffcfaf2</color>
+    <color name="toolbarIconTint">#ffffffff</color>
+    <color name="toolbarTextColor">#ffffffff</color>
+    <color name="windowBackground">#ff202020</color>
+    <color name="windowLightBackground">#ff303030</color>
+</resources>

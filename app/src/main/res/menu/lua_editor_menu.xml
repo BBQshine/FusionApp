@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:icon="@drawable/ic_action_play_24" android:id="@id/action_run" android:title="@string/run" app:showAsAction="always" />
+    <item android:icon="@drawable/ic_undo_white_24" android:id="@id/edit_undo" android:title="@string/edit_undo" app:showAsAction="always" />
+    <item android:icon="@drawable/ic_redo_white_24" android:id="@id/edit_redo" android:title="@string/edit_redo" app:showAsAction="always" />
+    <item android:id="@id/edit_code" android:visible="true" android:title="@string/code" app:showAsAction="never">
+        <menu android:id="@id/edit_code_items">
+            <item android:id="@id/edit_format" android:title="@string/edit_format" app:showAsAction="never" />
+            <item android:id="@id/edit_import_analysis" android:title="@string/edit_analysis" app:showAsAction="never" />
+            <item android:id="@id/edit_grammar_check" android:title="@string/edit_grammar_check" app:showAsAction="never" />
+            <item android:id="@id/action_code_cache" android:title="@string/code_retrospective" app:showAsAction="never" />
+            <item android:id="@id/action_replace" android:title="@string/title_replace" app:showAsAction="never" />
+        </menu>
+    </item>
+    <item android:id="@id/edit_group_go" android:visible="true" android:title="@string/go" app:showAsAction="never">
+        <menu android:id="@id/menu_go">
+            <item android:id="@id/edit_search" android:title="@string/search" app:showAsAction="never" />
+            <item android:id="@id/edit_jump" android:title="@string/jump" app:showAsAction="never" />
+            <item android:id="@id/edit_function" android:title="@string/edit_function" app:showAsAction="never" />
+        </menu>
+    </item>
+    <item android:id="@id/assist" android:title="@string/edit_assist" app:showAsAction="never">
+        <menu>
+            <item android:id="@id/action_go_apireader" android:title="@string/title_api_reader" app:showAsAction="never" />
+            <item android:id="@id/edit_manual" android:title="@string/edit_official_manual" app:showAsAction="never" />
+            <item android:id="@id/item_logcat" android:title="@string/label_logcat" app:showAsAction="never" />
+        </menu>
+    </item>
+    <item android:id="@id/item_create_module" android:title="@string/title_create_module" app:showAsAction="never" />
+    <item android:icon="@drawable/ic_editor_folder" android:id="@id/menu_editor_file" android:title="@string/files" app:showAsAction="always" />
+</menu>

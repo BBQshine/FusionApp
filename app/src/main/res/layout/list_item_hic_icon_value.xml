@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="center" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" style="@style/projectItemParentStyle"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <androidx.appcompat.widget.AppCompatImageView android:id="@id/icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingEnd="@dimen/item_padding" app:srcCompat="@drawable/ic_public_24dp" />
+    <androidx.appcompat.widget.AppCompatTextView android:textColor="@color/textColorPrimary" android:id="@id/name" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0" style="@style/projectItemTitleStyle" />
+    <androidx.appcompat.widget.AppCompatImageView android:id="@id/icon_value" android:layout_width="wrap_content" android:layout_height="wrap_content" app:srcCompat="@drawable/ic_add_24dp" />
+</LinearLayout>

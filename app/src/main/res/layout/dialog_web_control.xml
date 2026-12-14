@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:paddingLeft="@dimen/item_padding" android:paddingTop="@dimen/view_general_spacing" android:paddingRight="@dimen/item_padding" android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingHorizontal="@dimen/item_padding" app:layout_behavior="@string/appbar_scrolling_view_behavior"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/target_domain_name">
+        <com.google.android.material.textfield.TextInputEditText android:gravity="start" android:id="@id/domain_name_edttxt" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" android:inputType="textUri" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:hint="@string/block_elements">
+        <com.google.android.material.textfield.TextInputEditText android:textSize="14.0sp" android:gravity="start" android:id="@id/elements_edttxt" android:layout_width="fill_parent" android:layout_height="wrap_content" android:maxLines="5" android:minLines="3" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/js_inject" android:background="?selectableItemBackground" android:paddingTop="@dimen/view_normal_padding" android:paddingBottom="@dimen/view_normal_padding" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/small_padding" android:paddingVertical="@dimen/view_normal_padding">
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_logo_javascript" />
+        <TextView android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/javascript_inject" android:layout_weight="1.0" android:layout_marginStart="@dimen/item_title_padding_start" style="@style/projectItemTitleStyle" />
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_arrow_forward_24" />
+    </LinearLayout>
+</LinearLayout>

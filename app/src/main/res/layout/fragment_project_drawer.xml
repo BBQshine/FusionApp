@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="@color/windowBackground" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <androidx.recyclerview.widget.RecyclerView android:id="@id/recycler_view" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:background="@color/windowBackground" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <TextView android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/title_drawer_list" android:layout_weight="1.0" style="@style/PromptText" />
+        <ImageView android:id="@id/clear" android:background="?selectableItemBackgroundBorderless" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_baseline_clear_all_24" android:layout_marginEnd="@dimen/view_general_spacing" app:tint="@color/iconColor" />
+        <ImageView android:id="@id/add" android:background="?selectableItemBackgroundBorderless" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_add_24dp" android:layout_marginEnd="@dimen/view_general_spacing" />
+    </LinearLayout>
+    <androidx.recyclerview.widget.RecyclerView android:id="@id/drawer_recycler" android:background="@color/windowLightBackground" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingStart="@dimen/small_padding" android:paddingEnd="@dimen/small_padding" />
+</LinearLayout>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:paddingLeft="@dimen/inputbar_padding" android:paddingTop="@dimen/inputbar_vertical_padding" android:paddingRight="@dimen/inputbar_padding" android:paddingBottom="@dimen/inputbar_vertical_padding" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/inputbar_padding" android:paddingVertical="@dimen/inputbar_vertical_padding"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <androidx.cardview.widget.CardView android:id="@id/search_bar_ly" android:layout_width="fill_parent" android:layout_height="wrap_content" app:cardCornerRadius="4.0dip" app:cardElevation="0.0dip" app:layout_constraintLeft_toLeftOf="parent">
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="@dimen/searchbar_height">
+            <androidx.appcompat.widget.AppCompatImageView android:id="@id/fusion_home" android:background="?selectableItemBackgroundBorderless" android:layout_width="24.0dip" android:layout_height="24.0dip" android:src="@drawable/ic_arrow_left_24dp" android:onClick="onHomeButtonClick" android:layout_marginStart="@dimen/toolbar_icon_margin" />
+            <EditText android:textSize="14.0sp" android:id="@id/search_edit" android:background="@null" android:layout_width="0.0dip" android:layout_height="fill_parent" android:maxLines="1" android:singleLine="true" android:layout_weight="1.0" android:imeOptions="actionSearch" android:paddingStart="16.0dip" />
+            <LinearLayout android:orientation="horizontal" android:id="@id/fusion_toolbar_menus_group" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                <ImageView android:id="@id/menu" android:background="?selectableItemBackgroundBorderless" android:layout_width="@dimen/toolbar_icon_size" android:layout_height="@dimen/toolbar_icon_size" android:src="@drawable/ic_more_vert_white_24dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+</FrameLayout>

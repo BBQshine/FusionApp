@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector android:height="520.0dip" android:width="360.0dip" android:viewportWidth="360.0" android:viewportHeight="520.0"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <path android:fillColor="@color/windowLightBackground" android:pathData="M18,0L342,0A18,18 0,0 1,360 18L360,502A18,18 0,0 1,342 520L18,520A18,18 0,0 1,0 502L0,18A18,18 0,0 1,18 0z" />
+    <path android:fillColor="?colorAccent" android:pathData="M295.5,455.5m-42.5,0a42.5,42.5 0,1 1,85 0a42.5,42.5 0,1 1,-85 0" />
+    <path android:fillColor="@color/templateActionBarColor" android:pathData="M18,0H342a18,18 0,0 1,18 18V80a0,0 0,0 1,0 0H0a0,0 0,0 1,0 0V18A18,18 0,0 1,18 0Z" />
+    <path android:fillColor="@color/white" android:pathData="M26.329,40.328l15.381,-16.646 3.423,2.929 -10.786,11.478h22.933v4.244h-22.933l10.553,11.024 -3.523,3.169Z" />
+    <path android:fillColor="@color/white" android:pathData="M324,52.5A4.5,4.5 0,1 1,328.5 57,4.5 4.5,0 0,1 324,52.5ZM324,40.5A4.5,4.5 0,1 1,328.5 45,4.5 4.5,0 0,1 324,40.5ZM324,28.5A4.5,4.5 0,1 1,328.5 33,4.5 4.5,0 0,1 324,28.5Z" />
+    <path android:fillColor="@color/white" android:pathData="M294,443h3v25h-3z" />
+    <path android:fillColor="@color/white" android:pathData="M308,454l-0,3l-25,0l-0,-3z" />
+</vector>

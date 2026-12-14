@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView android:background="@color/windowBackground" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <androidx.recyclerview.widget.RecyclerView android:id="@id/recycler_view" android:background="@color/divider_color" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+        <LinearLayout android:orientation="horizontal" android:background="@color/windowBackground" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingEnd="@dimen/item_padding">
+            <TextView android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/project_item_browser_page_add" android:layout_weight="1.0" style="@style/PromptText" />
+            <androidx.appcompat.widget.AppCompatImageView android:layout_gravity="center_vertical" android:id="@id/add_browse_page" android:background="?selectableItemBackgroundBorderless" android:layout_width="@dimen/toolbar_icon_size" android:layout_height="@dimen/toolbar_icon_size" app:srcCompat="@drawable/ic_add_24dp" />
+        </LinearLayout>
+        <androidx.recyclerview.widget.RecyclerView android:id="@id/pages_recycler_view" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

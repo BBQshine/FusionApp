@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <corners android:radius="24.0dip" />
+            <solid android:color="#4c02dac5" />
+            <padding android:left="4.1999817dip" android:top="4.1999817dip" android:right="4.1999817dip" android:bottom="4.1999817dip" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <corners android:radius="16.0dip" />
+            <solid android:color="#8002dac5" />
+            <padding android:left="@dimen/dp_4" android:top="@dimen/dp_4" android:right="@dimen/dp_4" android:bottom="@dimen/dp_4" />
+        </shape>
+    </item>
+</layer-list>

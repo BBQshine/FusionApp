@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:padding="@dimen/item_padding" android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.core.widget.ContentLoadingProgressBar android:layout_gravity="center" android:id="@id/progressbar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/view_general_spacing" style="@style/Widget.AppCompat.ProgressBar" />
+    <TextView android:textColor="@color/textColorSecondary" android:id="@id/message" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+</LinearLayout>

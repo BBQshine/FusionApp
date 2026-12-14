@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<me.zhanghai.android.materialprogressbar.MaterialProgressBar android:id="@id/progress_horizontal" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="@dimen/progressbar_horizontal_height" android:indeterminate="true" app:mpb_progressStyle="horizontal" app:mpb_useIntrinsicPadding="false" style="@style/Widget.MaterialProgressBar.ProgressBar.Horizontal" xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

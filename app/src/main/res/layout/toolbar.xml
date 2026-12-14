@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_gravity="center_vertical" android:id="@id/fusion_toolbar_root" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/fusion_toolbar_parent" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <androidx.appcompat.widget.AppCompatImageView android:id="@id/fusion_home" android:background="?selectableItemBackgroundBorderless" android:layout_width="@dimen/toolbar_icon_size" android:layout_height="@dimen/toolbar_icon_size" android:onClick="onHomeButtonClick" android:layout_marginStart="@dimen/toolbar_icon_margin" />
+        <LinearLayout android:gravity="center_vertical" android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="?actionBarSize" android:layout_weight="1.0" android:layout_marginStart="24.0dip">
+            <TextView android:textColor="@color/white" android:ellipsize="end" android:id="@id/fusion_title" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/app_name" android:singleLine="true" />
+            <TextView android:textColor="@color/white" android:ellipsize="end" android:id="@id/fusion_subtitle" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/secondary_text_margin" android:singleLine="true" android:alpha="0.8" />
+        </LinearLayout>
+        <LinearLayout android:gravity="center_vertical" android:layout_gravity="right" android:orientation="horizontal" android:id="@id/fusion_toolbar_menus_group" android:layout_width="wrap_content" android:layout_height="fill_parent" android:layout_marginStart="@dimen/third_grid">
+            <ImageView android:id="@id/search" android:background="?selectableItemBackgroundBorderless" android:layout_width="@dimen/toolbar_icon_size" android:layout_height="@dimen/toolbar_icon_size" android:layout_marginEnd="@dimen/toolbar_icon_margin" />
+            <ImageView android:id="@id/menu" android:background="?selectableItemBackgroundBorderless" android:layout_width="@dimen/toolbar_icon_size" android:layout_height="@dimen/toolbar_icon_size" android:layout_marginEnd="@dimen/toolbar_icon_margin" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/search_bar_ly" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <ImageView android:id="@id/close_search_bar" android:background="?selectableItemBackgroundBorderless" android:layout_width="@dimen/toolbar_icon_size" android:layout_height="@dimen/toolbar_icon_size" android:layout_marginStart="@dimen/toolbar_icon_margin" android:layout_marginEnd="@dimen/toolbar_icon_margin" app:tint="@color/iconColor" />
+        <EditText android:gravity="start|center" android:id="@id/search_edit" android:background="@null" android:layout_width="0.0dip" android:layout_height="fill_parent" android:singleLine="true" android:layout_weight="1.0" android:inputType="text" android:imeOptions="actionSearch" />
+        <ImageView android:id="@id/delete_search_input" android:background="?selectableItemBackgroundBorderless" android:layout_width="@dimen/toolbar_icon_size" android:layout_height="@dimen/toolbar_icon_size" android:onClick="onClearSearchEditTextClick" android:alpha="0.0" android:layout_marginStart="@dimen/toolbar_icon_margin" android:layout_marginEnd="@dimen/toolbar_icon_margin" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory app:title="@string/title_build_settings">
+        <SwitchPreferenceCompat app:key="optimize_apk" app:summary="@string/summary_optimize_apk" app:title="@string/optimized_packaging" />
+        <SwitchPreferenceCompat app:defaultValue="true" app:key="encryption_lua" app:title="@string/encryption_lua" />
+        <SwitchPreferenceCompat app:key="auto_install" app:title="@string/title_auto_install" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/title_editor">
+        <SwitchPreferenceCompat app:defaultValue="false" app:key="abbreviation_method" app:summary="@string/summary_abbreviation_method" app:title="@string/title_abbreviation_method" />
+        <SwitchPreferenceCompat app:defaultValue="false" app:key="field_value_input" app:summary="@string/summary_field_value_input" app:title="@string/title_field_input" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/code_retrospective">
+        <SwitchPreferenceCompat app:defaultValue="true" app:key="code_auto_cache" app:summary="@string/summary_code_auto_cache" />
+        <ListPreference app:defaultValue="604800000" app:dependency="code_auto_cache" app:entries="@array/cache_entries" app:entryValues="@array/cache_values" app:key="code_cache_time" app:title="@string/cache_timing" />
+        <SwitchPreferenceCompat app:defaultValue="false" app:dependency="code_auto_cache" app:key="strong_cleanup" app:summary="@string/summary_strong_cleanup" app:title="@string/title_strong_cleanup" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/other_header">
+        <Preference app:key="about" app:title="@string/title_about" />
+    </PreferenceCategory>
+</PreferenceScreen>

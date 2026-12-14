@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout android:background="@color/windowLightBackground" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.appbar.AppBarLayout android:orientation="vertical" android:background="@color/colorPrimaryDark" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <com.google.android.material.appbar.MaterialToolbar android:theme="@style/Toolbar" android:id="@id/toolbar" android:layout_width="fill_parent" android:layout_height="wrap_content" app:title="@string/action_register" app:titleTextAppearance="@style/Toolbar.Title" />
+        <me.zhanghai.android.materialprogressbar.MaterialProgressBar android:id="@id/progress_horizontal" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="@dimen/progressbar_horizontal_height" android:indeterminate="true" app:mpb_progressStyle="horizontal" app:mpb_useIntrinsicPadding="false" style="@style/Widget.MaterialProgressBar.ProgressBar.Horizontal" />
+    </com.google.android.material.appbar.AppBarLayout>
+    <LinearLayout android:orientation="vertical" android:padding="@dimen/components_padding" android:layout_width="fill_parent" android:layout_height="fill_parent" app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        <com.google.android.material.textfield.TextInputLayout android:id="@id/user_name_input_layout" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText android:id="@id/user_name" android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/user_name" android:maxEms="14" android:singleLine="true" android:digits="1234567890qwertyuiopasdfghjklzxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@id/password_input_layout" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/normal_size" app:passwordToggleEnabled="true">
+            <com.google.android.material.textfield.TextInputEditText android:id="@id/user_password" android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/password" android:singleLine="true" android:digits="@string/password_digits" android:inputType="textPassword" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@id/email_input_layout" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/normal_size">
+            <com.google.android.material.textfield.TextInputEditText android:id="@id/user_email" android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/hint_input_email" android:singleLine="true" android:inputType="textEmailAddress" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/normal_size">
+            <com.google.android.material.textfield.TextInputLayout android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0">
+                <com.google.android.material.textfield.TextInputEditText android:id="@id/verification" android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/hint_image_verification_code" android:maxEms="4" android:singleLine="true" android:maxLength="15" android:inputType="textEmailAddress" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <TextView android:background="@color/divider_color" android:layout_width="2.0dip" android:layout_height="fill_parent" android:layout_marginTop="16.0dip" android:layout_marginBottom="16.0dip" android:layout_marginStart="16.0dip" android:layout_marginEnd="0.0dip" />
+            <ImageView android:textColor="?colorAccent" android:gravity="center" android:id="@id/verification_image" android:background="?selectableItemBackground" android:paddingLeft="@dimen/small_padding" android:paddingRight="@dimen/small_padding" android:layout_width="100.0dip" android:layout_height="fill_parent" android:adjustViewBounds="true" android:text="@string/action_send_verification_code" android:contentDescription="@string/verification_image" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@id/signup" android:layout_width="fill_parent" android:layout_height="@dimen/button_height" android:layout_marginTop="@dimen/components_padding" android:text="@string/action_register" android:onClick="onSignUpButtonClick" style="@style/BigButton" />
+    </LinearLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

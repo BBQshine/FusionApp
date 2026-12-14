@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item android:icon="@drawable/ic_view_compact_24" android:id="@id/nav_view" android:title="@string/page_view" />
+        <item android:icon="@drawable/ic_code_24dp" android:id="@id/nav_code" android:title="@string/code" />
+        <item android:icon="@drawable/ic_developer_board_24dp" android:id="@id/nav_manifest" android:title="@string/manifest" />
+        <item android:icon="@drawable/ic_baseline_palette_24" android:id="@id/nav_theme" android:title="@string/theme" />
+        <item android:icon="@drawable/ic_baseline_extension_24" android:id="@id/nav_module" android:title="@string/title_module" />
+        <item android:icon="@drawable/ic_build_24" android:id="@id/nav_bin" android:title="@string/build" />
+    </group>
+</menu>

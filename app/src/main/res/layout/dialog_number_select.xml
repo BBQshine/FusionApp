@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="@dimen/dialog_padding" android:paddingTop="@dimen/dialog_content_padding_top" android:paddingRight="@dimen/dialog_padding" android:paddingBottom="@dimen/dialog_content_padding_top" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/dialog_padding" android:paddingVertical="@dimen/dialog_content_padding_top"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/less" android:background="?selectableItemBackgroundBorderless" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_remove_24" />
+    <net.fusionapp.ui.view.SeekBar android:id="@id/seek_bar" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_marginLeft="@dimen/normal_size" android:layout_marginRight="@dimen/normal_size" android:layout_weight="1.0" android:layout_marginHorizontal="@dimen/normal_size" />
+    <ImageView android:id="@id/add" android:background="?selectableItemBackgroundBorderless" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_add_24dp" />
+</LinearLayout>

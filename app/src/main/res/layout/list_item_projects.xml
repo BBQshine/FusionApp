@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="fill_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="@dimen/dp_4"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="0.0dip">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/windowBackground"
+        android:foreground="?selectableItemBackground"
+        android:padding="@dimen/item_padding">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@id/icon"
+            android:layout_width="48.0dip"
+            android:layout_height="48.0dip"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintLeft_toLeftOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@id/name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24.0dip"
+            android:layout_marginBottom="4.0dip"
+            android:text="Demo 1.0"
+            android:textColor="@color/textColorPrimary"
+            android:textSize="17.0sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toTopOf="@id/info"
+            app:layout_constraintLeft_toRightOf="@id/icon"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@id/info"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="net.fusionapp.demo"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintLeft_toLeftOf="@id/name"
+            app:layout_constraintTop_toBottomOf="@id/name" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</com.google.android.material.card.MaterialCardView>

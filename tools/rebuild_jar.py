@@ -1,0 +1,112 @@
+"""Rebuild app/libs/fusionapp-libs.jar from the pristine full jar.
+
+Order: strip recompiled classes + R classes, then apply the three ASM patches
+(engine toast hook, RSASecurity key-dir removal, packager assets/icon.png removal),
+re-inject the full R$styleable (AGP only generates styleables used by app/libs,
+dropping the rest), and finally rename it to RStyleable so AGP's generated
+net.fusionapp.R$styleable cannot shadow it.
+"""
+import os
+import subprocess
+import sys
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FULL = os.path.join(ROOT, 'app', 'libs', 'fusionapp-libs-full.jar')
+OUT = os.path.join(ROOT, 'app', 'libs', 'fusionapp-libs.jar')
+STRIPPED = os.path.join(ROOT, 'build', 'jar-stripped.jar')
+TOOLS = os.path.join(ROOT, 'build', 'tools')
+ASM_LIB = os.path.join(ROOT, 'tools', 'lib')
+ASM = ';'.join([
+    os.path.join(ASM_LIB, 'asm-9.5.jar'),
+    os.path.join(ASM_LIB, 'asm-tree-9.5.jar'),
+    os.path.join(ASM_LIB, 'asm-commons-9.5.jar'),
+])
+COMPILED = os.path.join(ROOT, 'build', 'compiled-classes.txt')
+
+compiled = set()
+with open(COMPILED, encoding='utf-8') as fh:
+    compiled = {line.strip() for line in fh if line.strip()}
+
+# sora-editor 以独立 jar 提供这些类，jar 里不能重复打包
+KOTLIN_DUPES = {
+    'kotlin.KotlinNothingValueException',
+    'kotlin.KotlinNullPointerException',
+    'kotlin.NoWhenBranchMatchedException',
+    'kotlin.TypeCastException',
+    'kotlin.UninitializedPropertyAccessException',
+    'kotlin.io.AccessDeniedException',
+    'kotlin.io.FileAlreadyExistsException',
+    'kotlin.io.FileSystemException',
+    'kotlin.io.NoSuchFileException',
+}
+
+dropped_source = 0
+dropped_r = 0
+dropped_sora = 0
+styleable_data = None
+with zipfile.ZipFile(FULL) as zin, zipfile.ZipFile(STRIPPED, 'w', zipfile.ZIP_DEFLATED) as zout:
+    for item in zin.infolist():
+        name = item.filename
+        if name.endswith('.class'):
+            fq = name[:-6].replace('/', '.')
+            if fq == 'net.fusionapp.R$styleable':
+                # 先留一份，patches 之后重新注入并改名
+                styleable_data = zin.read(name)
+                dropped_r += 1
+                continue
+            if fq == 'net.fusionapp.R' or fq.startswith('net.fusionapp.R$'):
+                dropped_r += 1
+                continue
+            if fq in KOTLIN_DUPES or fq.startswith('androidx.collection.'):
+                dropped_sora += 1
+                continue
+            if fq in compiled:
+                dropped_source += 1
+                continue
+        zout.writestr(item, zin.read(name))
+
+print('stripped: source', dropped_source, 'R', dropped_r, 'sora-dupes', dropped_sora)
+
+steps = [
+    ('PatchEngineToast', 'jar-p1.jar'),
+    ('PatchRsaSecurity', 'jar-p2.jar'),
+    ('PatchBuilderAssetsIcon', 'jar-p3.jar'),
+]
+current = STRIPPED
+for cls, out_name in steps:
+    out = os.path.join(ROOT, 'build', out_name)
+    subprocess.check_call([
+        'java', '-cp', TOOLS + ';' + ASM, cls, current, out,
+    ])
+    current = out
+
+if styleable_data is None:
+    sys.exit('R$styleable not found in full jar')
+
+injected = os.path.join(ROOT, 'build', 'jar-p4-styleable.jar')
+with zipfile.ZipFile(current) as zin, zipfile.ZipFile(injected, 'w', zipfile.ZIP_DEFLATED) as zout:
+    for item in zin.infolist():
+        if item.filename == 'net/fusionapp/R$styleable.class':
+            continue
+        zout.writestr(item, zin.read(item.filename))
+    info = zipfile.ZipInfo('net/fusionapp/R$styleable.class')
+    info.compress_type = zipfile.ZIP_DEFLATED
+    zout.writestr(info, styleable_data)
+
+renamed = os.path.join(ROOT, 'build', 'jar-p5-renamed.jar')
+subprocess.check_call([
+    'java', '-cp', TOOLS + ';' + ASM, 'RenameStyleable', injected, renamed,
+])
+current = renamed
+
+if os.path.exists(OUT):
+    os.chmod(OUT, 0o666)
+    os.remove(OUT)
+os.replace(current, OUT)
+with zipfile.ZipFile(OUT) as z:
+    names = z.namelist()
+print('final entries:', len(names),
+      'R$styleable:', 'net/fusionapp/R$styleable.class' in names,
+      'RStyleable:', 'net/fusionapp/RStyleable.class' in names,
+      'MainActivity in jar:', 'net/fusionapp/MainActivity.class' in names)

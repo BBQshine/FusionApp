@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:paddingLeft="@dimen/dialog_padding" android:paddingRight="@dimen/dialog_padding" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/dialog_padding"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.textfield.TextInputLayout android:id="@id/name_input_layout" android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/hint_input_indicator_name" style="@style/Widget.Design.TextInputLayout">
+        <com.google.android.material.textfield.TextInputEditText android:id="@id/name_input" android:layout_width="fill_parent" android:layout_height="wrap_content" android:maxEms="5" android:singleLine="true" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/icon_parent" android:background="@color/windowBackground" android:padding="@dimen/view_general_spacing" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:foreground="?selectableItemBackground">
+        <androidx.appcompat.widget.AppCompatImageView android:id="@id/icon" android:layout_width="24.0dip" android:layout_height="24.0dip" android:src="@drawable/ic_add_24dp" android:elevation="0.0dip" />
+        <androidx.appcompat.widget.AppCompatTextView android:gravity="center" android:id="@id/name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/set_indicator_icon" android:layout_marginStart="8.0dip" style="@style/TextAppearance.MaterialComponents.Subtitle1" />
+    </LinearLayout>
+    <com.google.android.material.textfield.TextInputLayout android:id="@id/url_input_layout" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:hint="@string/hint_input_url">
+        <com.google.android.material.textfield.TextInputEditText android:id="@id/url_input" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" android:inputType="textUri" />
+    </com.google.android.material.textfield.TextInputLayout>
+</LinearLayout>

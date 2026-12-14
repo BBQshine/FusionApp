@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="web_view_images_items">
+        <item>@string/web_menu_look_info</item>
+        <item>@string/web_menu_look_image</item>
+        <item>@string/web_menu_save_image</item>
+        <item>@string/web_menu_share_image</item>
+        <item>@string/web_menu_share_link</item>
+    </string-array>
+    <string-array name="web_view_link_items">
+        <item>@string/web_menu_look_info</item>
+        <item>@string/web_menu_copy_link</item>
+        <item>@string/web_menu_open_link</item>
+        <item>@string/web_menu_share_link</item>
+    </string-array>
+</resources>

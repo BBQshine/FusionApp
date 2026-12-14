@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView android:background="@color/windowBackground" android:layout_width="fill_parent" android:layout_height="fill_parent" android:fillViewport="true"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <TextView android:background="@color/windowBackground" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/web_view_config" style="@style/PromptText" />
+        <androidx.recyclerview.widget.RecyclerView android:id="@id/recycler_view" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:background="@color/windowBackground" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <TextView android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/web_control" android:layout_weight="1.0" style="@style/PromptText" />
+            <ImageView android:id="@id/remove_web_control" android:background="?selectableItemBackgroundBorderless" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_baseline_delete_sweep_24" android:layout_marginEnd="@dimen/view_general_spacing" app:tint="@color/iconColor" />
+            <ImageView android:id="@id/add_web_control" android:background="?selectableItemBackgroundBorderless" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_add_24dp" android:layout_marginEnd="@dimen/view_general_spacing" />
+        </LinearLayout>
+        <androidx.recyclerview.widget.RecyclerView android:id="@id/web_control_recycler_view" android:background="@color/windowLightBackground" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

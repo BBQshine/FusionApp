@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:icon="@drawable/ic_action_play_24" android:id="@id/action_run" android:title="@string/run" app:showAsAction="ifRoom" />
+    <item android:icon="@drawable/ic_baseline_amp_stories_24" android:id="@id/action_page_switch" android:title="@string/page_switch" app:showAsAction="ifRoom" />
+    <item android:id="@id/action_page_new" android:title="@string/page_new" app:showAsAction="never" />
+    <item android:id="@id/action_page_remove" android:title="@string/page_remove" app:showAsAction="never" />
+</menu>

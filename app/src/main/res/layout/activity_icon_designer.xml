@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout android:id="@id/coordinator" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.appbar.AppBarLayout android:id="@id/appbar" android:background="@color/colorPrimaryDark" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <androidx.appcompat.widget.Toolbar android:id="@id/toolbar" android:layout_width="fill_parent" android:layout_height="wrap_content" app:layout_scrollFlags="enterAlways|scroll" app:title="@string/title_icon_designer" />
+    </com.google.android.material.appbar.AppBarLayout>
+    <androidx.core.widget.NestedScrollView android:layout_width="fill_parent" android:layout_height="fill_parent" app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        <LinearLayout android:orientation="vertical" android:paddingTop="@dimen/small_padding" android:layout_width="fill_parent" android:layout_height="fill_parent">
+            <FrameLayout android:layout_gravity="center_horizontal" android:id="@id/icon_layout" android:padding="@dimen/view_general_spacing" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                <com.google.android.material.card.MaterialCardView android:id="@id/icon_group" android:clipChildren="true" android:clipToPadding="true" android:layout_width="144.0dip" android:layout_height="144.0dip" app:cardBackgroundColor="?colorAccent" app:cardCornerRadius="@dimen/small_padding">
+                    <FrameLayout android:layout_gravity="center" android:id="@id/content_view" android:layout_width="96.0dip" android:layout_height="96.0dip">
+                        <TextView android:gravity="center" android:id="@id/text" android:layout_width="fill_parent" android:layout_height="fill_parent" android:autoSizeTextType="uniform" />
+                        <androidx.appcompat.widget.AppCompatImageView android:id="@id/icon" android:layout_width="fill_parent" android:layout_height="fill_parent" app:tint="@color/white" />
+                    </FrameLayout>
+                    <View android:id="@id/shadow" android:background="#44999999" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="72.0dip" />
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+            <LinearLayout android:paddingLeft="@dimen/normal_size" android:paddingTop="@dimen/view_normal_padding" android:paddingRight="@dimen/normal_size" android:paddingBottom="@dimen/view_normal_padding" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/normal_size" android:paddingHorizontal="@dimen/normal_size" android:paddingVertical="@dimen/view_normal_padding">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/title_round_radius" />
+                <net.fusionapp.ui.view.SeekBar android:id="@id/corner_radius" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout android:paddingLeft="@dimen/normal_size" android:paddingTop="@dimen/view_normal_padding" android:paddingRight="@dimen/normal_size" android:paddingBottom="@dimen/view_normal_padding" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/normal_size" android:paddingVertical="@dimen/view_normal_padding">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/title_content_size" />
+                <net.fusionapp.ui.view.SeekBar android:id="@id/content_size" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/recycler_view" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+    <com.google.android.material.floatingactionbutton.FloatingActionButton android:layout_gravity="end|bottom|center" android:id="@id/floating_action_button" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="@dimen/floating_action_button_marigin" android:src="@drawable/ic_check_white_24" android:tint="@color/white" android:contentDescription="@string/complete" app:backgroundTint="?colorAccent" app:fabSize="normal" />
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

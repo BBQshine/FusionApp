@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:icon="@drawable/ic_dashboard_black_24dp" android:id="@id/navigation_project" android:title="@string/title_project" />
+    <item android:icon="@drawable/ic_baseline_store_24" android:id="@id/navigation_market" android:title="@string/title_market" />
+    <item android:icon="@drawable/ic_account_circle_black_24" android:id="@id/navigation_mine" android:title="@string/title_mine" />
+</menu>

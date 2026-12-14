@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="@color/windowLightBackground" android:paddingLeft="@dimen/components_padding" android:paddingTop="@dimen/view_general_spacing" android:paddingRight="@dimen/components_padding" android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingHorizontal="@dimen/components_padding"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.card.MaterialCardView android:id="@id/icon_parent" android:layout_width="64.0dip" android:layout_height="64.0dip" app:cardBackgroundColor="@color/windowBackground">
+        <androidx.appcompat.widget.AppCompatImageView android:layout_gravity="center" android:id="@id/icon" android:layout_width="56.0dip" android:layout_height="56.0dip" app:srcCompat="@drawable/icon" />
+    </com.google.android.material.card.MaterialCardView>
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/normal_size" android:hint="@string/hint_app_name">
+        <com.google.android.material.textfield.TextInputEditText android:id="@id/app_name" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/item_padding" android:hint="@string/hint_app_package">
+        <com.google.android.material.textfield.TextInputEditText android:id="@id/app_package_name" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/item_padding" android:layout_marginBottom="@dimen/item_padding" android:layout_marginVertical="@dimen/item_padding">
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="0.0dip" android:layout_height="wrap_content" android:hint="@string/hint_ver_code" android:layout_weight="1.0">
+            <com.google.android.material.textfield.TextInputEditText android:id="@id/app_version_code" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="0.0dip" android:layout_height="wrap_content" android:hint="@string/hint_ver_name" android:layout_weight="1.0">
+            <com.google.android.material.textfield.TextInputEditText android:id="@id/app_version_name" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+    <LinearLayout android:gravity="center_vertical" android:id="@id/theme_select" android:background="?selectableItemBackground" android:padding="@dimen/view_general_spacing" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_color_lens_24dp" />
+        <TextView android:id="@id/theme_tvw" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/theme" android:layout_weight="1.0" android:layout_marginStart="@dimen/view_general_spacing" style="@style/projectItemTitleStyle" />
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_arrow_forward_24" />
+    </LinearLayout>
+    <LinearLayout android:gravity="center_vertical" android:id="@id/permission" android:background="?selectableItemBackground" android:padding="@dimen/view_general_spacing" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_baseline_admin_panel_settings_24" />
+        <TextView android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/permission_settings" android:layout_weight="1.0" android:layout_marginStart="@dimen/view_general_spacing" style="@style/projectItemTitleStyle" />
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_arrow_forward_24" />
+    </LinearLayout>
+</LinearLayout>

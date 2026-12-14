@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="api_reador_menu">
+        <item>复制</item>
+        <item>详情</item>
+    </string-array>
+    <string-array name="cache_entries">
+        <item>一周</item>
+        <item>一月</item>
+        <item>永久</item>
+    </string-array>
+    <string-array name="cache_values">
+        <item>604800000</item>
+        <item>2592000000</item>
+        <item>-114514</item>
+    </string-array>
+    <string-array name="class_detail_items">
+        <item>方法</item>
+        <item>字段</item>
+        <item>接口</item>
+        <item>父类</item>
+        <item>子类</item>
+    </string-array>
+    <string-array name="drawer_options">
+        <item>编辑</item>
+        <item>删除</item>
+        <item>在前添加</item>
+        <item>在后添加</item>
+    </string-array>
+    <string-array name="file_browser_file_menu">
+        <item>删除</item>
+        <item>重命名</item>
+    </string-array>
+    <string-array name="file_browser_menu">
+        <item>刷新</item>
+        <item>新建</item>
+    </string-array>
+    <string-array name="fixed_icon_names">
+        <item>抽屉栏</item>
+        <item>菜单/更多</item>
+        <item>搜索</item>
+        <item>删除/清空</item>
+        <item>返回/退出</item>
+    </string-array>
+    <string-array name="icons_library_action_items">
+        <item>保存到相册</item>
+        <item>保存SVG文件</item>
+        <item>分享</item>
+        <item>制作图标</item>
+    </string-array>
+    <string-array name="indicator_gravity">
+        <item>上方</item>
+        <item>下方</item>
+    </string-array>
+    <string-array name="indicator_styles">
+        <item>填充文本样式</item>
+        <item>自适应文本样式</item>
+        <item>自适应文本(水滴)</item>
+        <item>包裹样式</item>
+        <item>图标样式</item>
+        <item>仅图标样式</item>
+        <item>图标样式(含指示器)</item>
+        <item>仅图标样式(含指示器)</item>
+    </string-array>
+    <string-array name="material_icons_library_dir_names">
+        <item>行动</item>
+        <item>警示</item>
+        <item>媒体</item>
+        <item>通讯</item>
+        <item>内容</item>
+        <item>设备</item>
+        <item>编辑器</item>
+        <item>文件</item>
+        <item>硬件</item>
+        <item>图片</item>
+        <item>地图</item>
+        <item>导航</item>
+        <item>通知</item>
+        <item>场所</item>
+        <item>社交</item>
+        <item>切换</item>
+    </string-array>
+    <array name="mine_item_icons">
+        <item>@drawable/ic_baseline_brush_urayanagi_24dp</item>
+        <item>@drawable/ic_baseline_subtitles_boshi_24dp</item>
+        <item>@drawable/ic_baseline_menu_book_24</item>
+        <item>@drawable/ic_baseline_api_24</item>
+        <item>@drawable/ic_baseline_brightness_3_24dp</item>
+        <item>@drawable/ic_baseline_settings_24</item>
+    </array>
+    <string-array name="mine_item_titles">
+        <item>图标设计</item>
+        <item>图标仓库</item>
+        <item>教学手册</item>
+        <item>API阅览器</item>
+        <item>夜间模式</item>
+        <item>设置</item>
+    </string-array>
+    <string-array name="module_menu">
+        <item>删除</item>
+    </string-array>
+    <string-array name="project_theme_keys">
+        <item>colorPrimary</item>
+        <item>colorAccent</item>
+        <item>textColorPrimary</item>
+        <item>textColorSecondary</item>
+        <item>windowBackground</item>
+        <item>searchBarTextColor</item>
+        <item>searchBarBackgroundColor</item>
+        <item>toolbarTitleSize</item>
+        <item>toolbarSubtitleSize</item>
+        <item>toolbarTitleBold</item>
+        <item>itemTextColor</item>
+        <item>itemIconTint</item>
+        <item>dividerColor</item>
+        <item>avatarSize</item>
+        <item>avatarCornerSize</item>
+        <item>headerMainTextSize</item>
+        <item>headerMainTextBold</item>
+        <item>headerSecondaryTextSize</item>
+        <item>width</item>
+        <item>lineColors</item>
+        <item>titleNormalColor</item>
+        <item>titleSelectedColor</item>
+        <item>textSize</item>
+        <item>background</item>
+    </string-array>
+    <string-array name="project_theme_names">
+        <item>主色</item>
+        <item>强调色</item>
+        <item>主文本色</item>
+        <item>副文本色</item>
+        <item>窗体背景色</item>
+        <item>搜索栏文本色</item>
+        <item>搜索栏背景色</item>
+        <item>标题大小</item>
+        <item>副标题大小</item>
+        <item>标题粗体</item>
+        <item>项目文本色</item>
+        <item>项目图标色</item>
+        <item>分割线色</item>
+        <item>头像大小</item>
+        <item>头像弧度</item>
+        <item>页眉主文本大小</item>
+        <item>页眉主文本粗体</item>
+        <item>页眉副文本大小</item>
+        <item>宽度</item>
+        <item>指示线条颜色列表</item>
+        <item>标题正常色</item>
+        <item>标题选中色</item>
+        <item>文本大小</item>
+        <item>背景色</item>
+    </string-array>
+    <string-array name="project_transform_names">
+        <item>正常</item>
+        <item>层叠淡入淡出</item>
+        <item>缩放平移</item>
+        <item>百褶裙</item>
+        <item>旋转</item>
+        <item>立方体</item>
+        <item>纸片</item>
+        <item>背景到前景</item>
+        <item>前景到背景</item>
+    </string-array>
+    <string-array name="project_view_modules">
+        <item>页与指示器</item>
+        <item>浏览器与脚本</item>
+        <item>应用栏</item>
+        <item>侧滑栏</item>
+        <item>其它</item>
+    </string-array>
+    <string-array name="projects_menu">
+        <item>删除</item>
+        <item>导出</item>
+    </string-array>
+    <string-array name="shadow_direction">
+        <item>横向</item>
+        <item>纵向</item>
+        <item>斜向</item>
+    </string-array>
+    <string-array name="theme_config_item_names">
+        <item>配色</item>
+        <item>应用栏风格</item>
+        <item>侧滑栏风格</item>
+        <item>指示器风格</item>
+    </string-array>
+    <string-array name="toolbar_config_items">
+        <item>启用应用栏</item>
+        <item>应用栏样式</item>
+        <item>自动隐藏</item>
+        <item>Home按钮</item>
+        <item>搜索功能</item>
+        <item>标题</item>
+        <item>子标题</item>
+    </string-array>
+    <string-array name="toolbar_styles">
+        <item>默认风格</item>
+        <item>输入栏风格</item>
+        <item>内聚输入栏风格</item>
+    </string-array>
+    <string-array name="ui_templates">
+        <item>基础</item>
+        <item>空白</item>
+        <item>自定义视图</item>
+        <item>侧滑栏</item>
+        <item>底栏</item>
+        <item>标签栏</item>
+    </string-array>
+    <string-array name="ui_templates_dir">
+        <item>basic</item>
+        <item>empty</item>
+        <item>custom</item>
+        <item>drawer</item>
+        <item>bottom</item>
+        <item>tab</item>
+    </string-array>
+    <string-array name="web_view_dark_mode">
+        <item>关闭</item>
+        <item>跟随主题</item>
+        <item>开启</item>
+    </string-array>
+    <string-array name="web_view_images_items">
+        <item>@string/web_menu_look_info</item>
+        <item>@string/web_menu_look_image</item>
+        <item>@string/web_menu_save_image</item>
+        <item>@string/web_menu_share_image</item>
+        <item>@string/web_menu_share_link</item>
+    </string-array>
+    <string-array name="web_view_link_items">
+        <item>@string/web_menu_look_info</item>
+        <item>@string/web_menu_copy_link</item>
+        <item>@string/web_menu_open_link</item>
+        <item>@string/web_menu_share_link</item>
+    </string-array>
+    <string-array name="web_view_open_other_app">
+        <item>询问用户</item>
+        <item>直接打开</item>
+        <item>禁止打开</item>
+    </string-array>
+    <string-array name="web_view_ua_code_items">
+        <item>default</item>
+        <item>iphone</item>
+        <item>macbook</item>
+        <item>chrome</item>
+    </string-array>
+    <string-array name="web_view_ua_items">
+        <item>默认</item>
+        <item>Safari (iPhone)</item>
+        <item>Safari（MacBook）</item>
+        <item>Chrome（PC）</item>
+        <item>自定义</item>
+    </string-array>
+</resources>
