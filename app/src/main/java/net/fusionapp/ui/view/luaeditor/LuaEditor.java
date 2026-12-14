@@ -1,6 +1,7 @@
 package net.fusionapp.ui.view.luaeditor;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.InputType;
@@ -59,12 +60,83 @@ public class LuaEditor extends FrameLayout {
         editor.setWordwrap(false);
         editor.setUndoEnabled(true);
         editor.setEditorLanguage(language);
+        dark = detectDarkMode();
         applyScheme();
         addView(editor);
     }
 
+    /** 当前 IDE 是否为深色模式（跟随 IDE 的深色/浅色设置，而不是系统暗色）。 */
+    private boolean detectDarkMode() {
+        try {
+            return net.fusionapp.g.j.a.c(getContext());
+        } catch (Throwable ignored) {
+            int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return mode == Configuration.UI_MODE_NIGHT_YES;
+        }
+    }
+
+    @Override
+    protected void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        boolean nowDark = detectDarkMode();
+        if (nowDark != dark) {
+            dark = nowDark;
+            applyScheme();
+        }
+    }
+
+    /**
+     * Lua 专用配色（参考色随 IDE 深色/浅色模式切换）：
+     * 深色：背景 #282828、注释 #859988、关键字 #D69875、函数/require/import #78A8D8、
+     * 字符串 #74B888、类名 #639CD9、括号 #BBBBBB、普通变量 #CCCCCC；
+     * 浅色：背景 #FFFFFF、注释 #72A872、关键字 #B36B3E、函数/require/import #4678B3、
+     * 字符串 #509968、类名 #3872B9、括号 #444444、普通变量 #333333。
+     */
     private void applyScheme() {
         EditorColorScheme scheme = dark ? new SchemeDarcula() : new SchemeEclipse();
+        int background;
+        int text;
+        int comment;
+        int keyword;
+        int function;
+        int literal;
+        int identifier;
+        int bracket;
+        if (dark) {
+            background = 0xFF282828;
+            text = 0xFFCCCCCC;
+            comment = 0xFF808080;
+            keyword = 0xFFD69875;
+            function = 0xFF78A8D8;
+            literal = 0xFF74B888;
+            identifier = 0xFF639CD9;
+            bracket = 0xFFBBBBBB;
+        } else {
+            background = 0xFFFFFFFF;
+            text = 0xFF333333;
+            comment = 0xFF808080;
+            keyword = 0xFFB36B3E;
+            function = 0xFF4678B3;
+            literal = 0xFF509968;
+            identifier = 0xFF3872B9;
+            bracket = 0xFF444444;
+        }
+        // 基础主题只用 Darcula / Eclipse 的非 token 色（行号、选区、补全窗等），
+        // token 颜色全部用上面这套 Lua 专用色覆盖。
+        scheme.setColor(EditorColorScheme.WHOLE_BACKGROUND, background);
+        scheme.setColor(EditorColorScheme.TEXT_NORMAL, text);
+        scheme.setColor(EditorColorScheme.COMMENT, comment);
+        scheme.setColor(EditorColorScheme.KEYWORD, keyword);
+        scheme.setColor(EditorColorScheme.FUNCTION_NAME, function);
+        scheme.setColor(EditorColorScheme.LITERAL, literal);
+        scheme.setColor(EditorColorScheme.IDENTIFIER_NAME, identifier);
+        scheme.setColor(LuaAnalyzeManager.COLOR_BRACKET, bracket);
+        scheme.setColor(EditorColorScheme.OPERATOR, text);
+        scheme.setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND, background);
+        scheme.setColor(EditorColorScheme.LINE_NUMBER, dark ? 0xFF6F7F72 : 0xFF9AA89A);
+        scheme.setColor(EditorColorScheme.LINE_NUMBER_CURRENT, text);
+        scheme.setColor(EditorColorScheme.LINE_DIVIDER, dark ? 0xFF3A3A3A : 0xFFE6E6E6);
+        scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND, dark ? 0xFF3E4A5C : 0xFFB5D5FF);
         editor.setColorScheme(scheme);
     }
 
@@ -195,9 +267,9 @@ public class LuaEditor extends FrameLayout {
         J0(false);
         try {
             String src = editor.getText().toString();
-            // 旧实现：a.c(text, this.o)，缩进宽度 o 默认为 4；传 0 等于不做缩进，看起来就是“格式化没反应”
+            // 2 空格缩进；该格式化器对 else/elseif/case/default 使用半档缩进（width/2 = 1 格）
             CharSequence formatted = net.fusionapp.ui.view.luaeditor.myopicmobile.textwarrior.common.a
-                    .c(src, 4);
+                    .c(src, 2);
             if (formatted == null) {
                 return;
             }
@@ -205,10 +277,16 @@ public class LuaEditor extends FrameLayout {
             if (out.equals(src)) {
                 return;
             }
-            int caret = editor.getCursor().getLeft();
+            int scrollX = editor.getOffsetX();
+            int scrollY = editor.getOffsetY();
+            int caretLine = editor.getCursor().getLeftLine();
+            int caretColumn = editor.getCursor().getLeftColumn();
             editor.setText(out);
-            int pos = Math.max(0, Math.min(caret, out.length()));
-            editor.setSelection(pos, pos);
+            int line = Math.max(0, Math.min(caretLine, editor.getLineCount() - 1));
+            int col = Math.max(0, Math.min(caretColumn, editor.getText().getColumnCount(line)));
+            editor.setSelection(line, col, false);
+            editor.getScroller().startScroll(scrollX, scrollY, 0, 0, 0);
+            editor.invalidate();
         } catch (Throwable ignored) {
         }
     }

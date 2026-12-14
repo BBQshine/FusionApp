@@ -18,14 +18,24 @@ import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
  */
 public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
 
+    /** 自定义色号（sora 建议自定义语言从 256 起）：括号符号 ()[]{}。 */
+    public static final int COLOR_BRACKET = 256;
+
     private static final long STYLE_KEYWORD = TextStyle.makeStyle(
             EditorColorScheme.KEYWORD, 0, true, false, false);
     private static final long STYLE_COMMENT = TextStyle.makeStyle(
             EditorColorScheme.COMMENT, 0, false, true, false);
+    /** 字符串与数字：颜色由 LuaEditor 的 LITERAL 色决定。 */
     private static final long STYLE_LITERAL = TextStyle.makeStyle(
             EditorColorScheme.LITERAL);
-    private static final long STYLE_OPERATOR = TextStyle.makeStyle(
-            EditorColorScheme.OPERATOR);
+    /** 函数调用/定义名，以及 require / import。 */
+    private static final long STYLE_FUNCTION = TextStyle.makeStyle(
+            EditorColorScheme.FUNCTION_NAME);
+    /** 类名/类型名（首字母大写）。 */
+    private static final long STYLE_TYPE = TextStyle.makeStyle(
+            EditorColorScheme.IDENTIFIER_NAME);
+    /** 括号符号。 */
+    private static final long STYLE_BRACKET = TextStyle.makeStyle(COLOR_BRACKET);
 
     @Override
     protected Styles analyze(StringBuilder text, SimpleAnalyzeManager<Void>.Delegate<Void> delegate) {
@@ -181,15 +191,24 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                         break;
                     }
                 }
-                if (isKeyword(src.substring(start, i))) {
+                String word = src.substring(start, i);
+                if (isKeyword(word)) {
                     addSpan(lines, startLine, startCol, STYLE_KEYWORD);
+                } else if (word.equals("require") || word.equals("import")) {
+                    addSpan(lines, startLine, startCol, STYLE_FUNCTION);
+                } else if (isCall(src, i)) {
+                    // 函数调用 / 函数定义名：名字后（可隔空格）紧跟 '('
+                    addSpan(lines, startLine, startCol, STYLE_FUNCTION);
+                } else if (Character.isUpperCase(word.charAt(0))) {
+                    // 类名 / 类型名（import 进来的 Java 类，如 Snackbar、ArrayList）
+                    addSpan(lines, startLine, startCol, STYLE_TYPE);
                 }
                 continue;
             }
 
-            // 运算符
-            if ("+-*/%^#=<>~&|(){}[];:,.".indexOf(c) >= 0) {
-                addSpan(lines, line, col, STYLE_OPERATOR);
+            // 括号符号 ()[]{}
+            if ("()[]{}".indexOf(c) >= 0) {
+                addSpan(lines, line, col, STYLE_BRACKET);
                 i++;
                 col++;
                 continue;
@@ -243,6 +262,15 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
         }
         long defaultStyle = TextStyle.makeStyle(EditorColorScheme.TEXT_NORMAL);
         addSpan(lines, endLine, endCol, defaultStyle);
+    }
+
+    /** 标识符后（允许空白）紧跟左括号，视为函数调用/定义名。 */
+    private static boolean isCall(String src, int from) {
+        int k = from;
+        while (k < src.length() && (src.charAt(k) == ' ' || src.charAt(k) == '\t')) {
+            k++;
+        }
+        return k < src.length() && src.charAt(k) == '(';
     }
 
     private static boolean isKeyword(String s) {

@@ -5,24 +5,6 @@
 ---
 ---
 ---
-require("import")
-import "android.os.Environment"
-import "net.fusionapp.core.util.ThreadSupport"
---jies辰 修改
-import "java.io.File"
-local ConfinFilePath=activity.getExternalFilesDir(nil).absolutePath.."/don't_show_dialog"
- if not File(ConfinFilePath).exists() then
- task(1000,function()
-  import "com.google.android.material.dialog.MaterialAlertDialogBuilder"
-  MaterialAlertDialogBuilder(this)
-  .setTitle("小柒夏改版 更改内容提示")
-  .setMessage('【小柒夏改版】\n\n- 支持 64 位（arm64-v8a）\n- 修改打包后的各种颜色，蓝色相对更通用。FusionApp 本体颜色也进行了更改，但有些颜色（主要是图标）不会改\n- 打包后的应用加入了“scheme”协议，可以通过 Web 启动应用\n- 新增单行判断语句 when\n- 自带模块：Make FusionApp Great Again \n- 打包支持加密aly文件')
-  .setPositiveButton("不再显示",function()
-   io.open(ConfinFilePath,"w"):write(""):close()
-  end)
-  .show()
- end)
-end
 
 function fiximport(path, classes)
     require "import"

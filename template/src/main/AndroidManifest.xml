@@ -1,32 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-    <application android:allowBackup="true" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:extractNativeLibs="true" android:icon="@drawable/icon" android:label="FusionCore" android:largeHeap="true" android:name="net.fusionapp.core.FusionApplication" android:networkSecurityConfig="@xml/network_security_config" android:persistent="true" android:resizeableActivity="true" android:supportsPictureInPicture="true" android:supportsRtl="true" android:theme="@style/ApplicationTheme" android:usesCleartextTraffic="true">
-        <activity android:configChanges="keyboardHidden|orientation" android:name="net.fusionapp.core.WelcomeActivity">
+<manifest xmlns:tools="http://schemas.android.com/tools"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:name="net.fusionapp.core.FusionApplication"
+        android:allowBackup="true"
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+        android:extractNativeLibs="true"
+        android:icon="@drawable/icon"
+        android:label="FusionCore"
+        android:largeHeap="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:persistent="true"
+        android:resizeableActivity="true"
+        android:supportsPictureInPicture="true"
+        android:supportsRtl="true"
+        android:theme="@style/ApplicationTheme"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="28">
+        <activity
+            android:name="net.fusionapp.core.WelcomeActivity"
+            android:exported="true"
+            android:configChanges="keyboardHidden|orientation">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="fusion"/>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="fusion" />
             </intent-filter>
         </activity>
-        <provider android:authorities="net.fusionapp.core.FileProvider" android:exported="false" android:grantUriPermissions="true" android:name="net.fusionapp.core.MyFileProvider">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/web_files_public"/>
+        <provider
+            android:name="net.fusionapp.core.MyFileProvider"
+            android:authorities="net.fusionapp.core.FileProvider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/web_files_public" />
         </provider>
-        <activity android:configChanges="orientation|screenSize|uiMode" android:hardwareAccelerated="true" android:label="FusionCore" android:name="net.fusionapp.core.FusionActivity" android:theme="@style/AppTheme" android:windowSoftInputMode="stateAlwaysHidden"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:launchMode="standard" android:name="net.fusionapp.core.webcore.ActionActivity" android:theme="@style/actionActivity" android:windowSoftInputMode="stateAlwaysHidden"/>
-        <meta-data android:name="android.vendor.full_screen" android:value="true"/>
-        <provider android:authorities="net.fusionapp.core.DownloadFileProvider" android:exported="false" android:grantUriPermissions="true" android:name="com.download.library.DownloadFileProvider">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/download_files_public"/>
+
+        <activity
+            android:name="net.fusionapp.core.FusionActivity"
+            android:configChanges="orientation|screenSize|uiMode"
+            android:hardwareAccelerated="true"
+            android:label="FusionCore"
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity
+            android:name="net.fusionapp.core.webcore.ActionActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false"
+            android:launchMode="standard"
+            android:theme="@style/actionActivity"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+
+        <meta-data
+            android:name="android.vendor.full_screen"
+            android:value="true" />
+        <provider
+            android:name="com.download.library.DownloadFileProvider"
+            android:authorities="net.fusionapp.core.DownloadFileProvider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/download_files_public" />
         </provider>
-        <receiver android:exported="false" android:name="com.download.library.NotificationCancelReceiver"/>
-        <provider android:authorities="net.fusionapp.core.lifecycle-process" android:exported="false" android:multiprocess="true" android:name="androidx.lifecycle.ProcessLifecycleOwnerInitializer"/>
+        <receiver
+            android:name="com.download.library.NotificationCancelReceiver"
+            android:exported="false" />
+        <provider
+            android:name="androidx.lifecycle.ProcessLifecycleOwnerInitializer"
+            android:authorities="net.fusionapp.core.lifecycle-process"
+            android:exported="false"
+            android:multiprocess="true" />
     </application>
 </manifest>

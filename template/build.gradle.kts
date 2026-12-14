@@ -83,12 +83,17 @@ fun sha256(file: File): String {
 
 val injectEngineDex = tasks.register("injectEngineDex") {
     group = "build"
-    description = "把 engine/classes.dex 塞回 release APK 并用 debug key 重新签名"
-    dependsOn("packageRelease")
+    description = "把 engine/classes.dex 与模板模块类合并成单个 classes.dex 并用 debug key 重新签名"
+    dependsOn("packageRelease", "compileReleaseJavaWithJavac")
     val apkDir = layout.buildDirectory.dir("outputs/apk/release")
     val engine = engineDex.asFile
+    val moduleClassesDir = layout.buildDirectory.dir(
+        "intermediates/javac/release/compileReleaseJavaWithJavac/classes"
+    )
+    val mergedDexDir = layout.buildDirectory.dir("intermediates/templateMergedDex")
     val engineHash = providers.provider { if (engine.exists()) sha256(engine) else "" }
     inputs.file(engineDex)
+    inputs.dir(moduleClassesDir)
     outputs.upToDateWhen { false }
 
     doLast {
@@ -111,11 +116,51 @@ val injectEngineDex = tasks.register("injectEngineDex") {
                     "to regenerate the module APK"
             )
         }
-        // classes.dex from the module itself: the crash logger that the engine dex calls into.
+        // classes.dex from the module itself must exist (sanity check that packageRelease is the module APK).
         if (current == null) {
             throw GradleException("template-release.apk has no classes.dex (crash logger missing)")
         }
-        val moduleDex = current
+
+        // 模块源码（CrashLogger / LuaErrorRecovery）单独编译成的 class，不含 AGP 生成的 R 类，
+        // 避免与引擎 dex 里已有的 net.fusionapp.core.R 重名。用 D8 与引擎 dex 合并成单个 dex。
+        val classFiles = moduleClassesDir.get().asFile.walkTopDown()
+            .filter { it.isFile && it.extension == "class" }
+            .toList()
+        if (classFiles.isEmpty()) {
+            throw GradleException(
+                "template module classes not found: ${moduleClassesDir.get().asFile.absolutePath}"
+            )
+        }
+        val dexOut = mergedDexDir.get().asFile
+        dexOut.deleteRecursively()
+        dexOut.mkdirs()
+        val d8Cmd = mutableListOf(
+            File(buildTools, "d8.bat").absolutePath,
+            "--min-api", "23",
+            "--no-desugaring",
+            "--output", dexOut.absolutePath,
+            engine.absolutePath
+        )
+        classFiles.forEach { d8Cmd.add(it.absolutePath) }
+        val d8Proc = ProcessBuilder(d8Cmd).redirectErrorStream(true).start()
+        val d8Log = d8Proc.inputStream.bufferedReader().readText()
+        if (d8Proc.waitFor() != 0) {
+            throw GradleException("d8 merge failed: $d8Log")
+        }
+        val mergedDex = File(dexOut, "classes.dex")
+        if (!mergedDex.exists()) {
+            throw GradleException("d8 merge produced no classes.dex: $d8Log")
+        }
+        val extraDex = dexOut.listFiles { f ->
+            f.isFile && f.name.matches(Regex("classes\\d*\\.dex")) && f.name != "classes.dex"
+        } ?: emptyArray()
+        if (extraDex.isNotEmpty()) {
+            throw GradleException(
+                "merged template exceeds one dex (65536 method/field refs): " +
+                    extraDex.joinToString { it.name }
+            )
+        }
+        val mergedBytes = mergedDex.readBytes()
 
         val tmp = File(srcApk.parentFile, "template-release.unsigned.apk")
         ZipFile(srcApk).use { src ->
@@ -138,13 +183,8 @@ val injectEngineDex = tasks.register("injectEngineDex") {
                     out.closeEntry()
                 }
                 out.putNextEntry(ZipEntry("classes.dex"))
-                out.write(engineBytes)
+                out.write(mergedBytes)
                 out.closeEntry()
-                if (moduleDex != null) {
-                    out.putNextEntry(ZipEntry("classes2.dex"))
-                    out.write(moduleDex)
-                    out.closeEntry()
-                }
             }
         }
 
@@ -175,8 +215,8 @@ val injectEngineDex = tasks.register("injectEngineDex") {
         tmp.delete()
         aligned.delete()
         logger.lifecycle(
-            "injected engine/classes.dex (${engineBytes.size} bytes) + module classes2.dex " +
-                "(${moduleDex.size} bytes) -> ${outApk.name}"
+            "merged engine/classes.dex (${engineBytes.size} bytes) + ${classFiles.size} module class " +
+                "files -> single classes.dex (${mergedBytes.size} bytes) -> ${outApk.name}"
         )
     }
 }

@@ -142,20 +142,46 @@ public final class DebugConsole {
         log(true, false, message);
     }
 
-    private static void log(boolean system, boolean error, String message) {
-        LogEntry entry = new LogEntry(System.currentTimeMillis(),
-                system ? LogEntry.SOURCE_SYSTEM : LogEntry.SOURCE_LUA, error,
-                message == null ? "" : message);
-        ConsoleOverlay overlay = active;
-        if (overlay != null) {
-            overlay.add(entry, true);
-            return;
-        }
-        synchronized (pending) {
-            pending.add(entry);
-            while (pending.size() > MAX_PENDING) {
-                pending.remove(0);
+    private static String lastErrorMessage;
+    private static long lastErrorTime;
+
+    /** Same error reported twice (explicit error() then its propagating pcall) is one entry. */
+    private static boolean isDuplicateError(String message) {
+        long now = SystemClock.uptimeMillis();
+        if (lastErrorMessage != null && now - lastErrorTime < 800) {
+            if (message.equals(lastErrorMessage)
+                    || message.contains(lastErrorMessage)
+                    || lastErrorMessage.contains(message)) {
+                return true;
             }
+        }
+        lastErrorMessage = message;
+        lastErrorTime = now;
+        return false;
+    }
+
+    private static void log(boolean system, boolean error, String message) {
+        try {
+            String text = message == null ? "" : message;
+            if (error && isDuplicateError(text)) {
+                return;
+            }
+            LogEntry entry = new LogEntry(System.currentTimeMillis(),
+                    system ? LogEntry.SOURCE_SYSTEM : LogEntry.SOURCE_LUA, error, text);
+            ConsoleOverlay overlay = active;
+            if (overlay != null) {
+                overlay.add(entry, true);
+                return;
+            }
+            synchronized (pending) {
+                pending.add(entry);
+                while (pending.size() > MAX_PENDING) {
+                    pending.remove(0);
+                }
+            }
+        } catch (Throwable t) {
+            // Console bookkeeping must never break the Lua VM or the preview.
+            Log.w(TAG, "log failed", t);
         }
     }
 

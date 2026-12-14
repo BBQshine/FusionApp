@@ -3,37 +3,60 @@ package com.luajava;
 import net.fusionapp.debug.DebugConsole;
 
 /**
- * Lua state that installs the preview debug console hooks when the engine registers its globals.
+ * Lua state that installs the preview debug console hooks when the engine registers its
+ * globals.
  *
  * <p>Only created by the IDE build (see {@link LuaStateFactory}); the packaged app uses the
  * untouched engine dex, so it never hooks anything.</p>
+ *
+ * <p>Only {@code print} is replaced by a Java function. {@code error}/{@code assert} are
+ * wrapped by small Lua closures that log through a Java function and then call the original
+ * native error function, so raising an error never long-jumps across a JNI frame (doing that
+ * from Java was what made importing a missing class crash the preview).</p>
  */
 public class DebugLuaState extends LuaState {
 
     private boolean hookNotified;
 
+    /**
+     * Lua side wrapper installed once after the standard libraries exist. It keeps the exact
+     * native semantics (values and levels are forwarded) and only adds logging.
+     */
+    private static final String HOOK_LUA =
+            "local oerror, oassert = error, assert\n" +
+            "local log = __fa2_log_error\n" +
+            "error = function(msg, level)\n" +
+            "  if type(msg) == 'string' then log(msg) else log('error: ' .. tostring(msg)) end\n" +
+            "  return oerror(msg, level)\n" +
+            "end\n" +
+            "assert = function(...)\n" +
+            "  local n = select('#', ...)\n" +
+            "  local ok = n > 0 and (...)\n" +
+            "  if ok then return ... end\n" +
+            "  local e = select(2, ...)\n" +
+            "  if e == nil then e = 'assertion failed!' end\n" +
+            "  if type(e) == 'string' then log(e) else log('assert: ' .. tostring(e)) end\n" +
+            "  return oerror(e, 0)\n" +
+            "end\n";
+
     public DebugLuaState() {
         super();
     }
-
-    boolean errorRaisedFromHook;
 
     /**
      * Runtime errors (nil call, nil field, bad argument...) surface here: the engine runs page
      * scripts and callbacks through {@code pcall}, so a non-zero status is exactly an uncaught
      * Lua error. The message handler (debug.traceback) already left the text on top of the stack;
      * read it without popping so the engine's own error reporting stays intact.
-     *
-     * <p>Explicit {@code error()}/{@code assert()} are already logged by the ConsoleFunction that
-     * raised them, so the propagating copy is skipped to avoid a duplicate entry.</p>
      */
     @Override
     public synchronized int pcall(int nArgs, int nResults, int errFunc) {
         int status = super.pcall(nArgs, nResults, errFunc);
-        boolean loggedAlready = errorRaisedFromHook;
-        errorRaisedFromHook = false;
-        if (status != 0 && !loggedAlready) {
-            DebugConsole.logLua(true, readTopError(status));
+        if (status != 0) {
+            try {
+                DebugConsole.logLua(true, readTopError(status));
+            } catch (Throwable ignored) {
+            }
         }
         return status;
     }
@@ -43,7 +66,10 @@ public class DebugLuaState extends LuaState {
     public synchronized int LloadFile(String path) {
         int status = super.LloadFile(path);
         if (status != 0) {
-            DebugConsole.logLua(true, readTopError(status));
+            try {
+                DebugConsole.logLua(true, readTopError(status));
+            } catch (Throwable ignored) {
+            }
         }
         return status;
     }
@@ -52,7 +78,10 @@ public class DebugLuaState extends LuaState {
     public synchronized int LloadString(String code) {
         int status = super.LloadString(code);
         if (status != 0) {
-            DebugConsole.logLua(true, readTopError(status));
+            try {
+                DebugConsole.logLua(true, readTopError(status));
+            } catch (Throwable ignored) {
+            }
         }
         return status;
     }
@@ -61,7 +90,10 @@ public class DebugLuaState extends LuaState {
     public synchronized int LloadBuffer(byte[] buffer, String name) {
         int status = super.LloadBuffer(buffer, name);
         if (status != 0) {
-            DebugConsole.logLua(true, readTopError(status));
+            try {
+                DebugConsole.logLua(true, readTopError(status));
+            } catch (Throwable ignored) {
+            }
         }
         return status;
     }
@@ -84,12 +116,13 @@ public class DebugLuaState extends LuaState {
             super.setGlobal(name);
             if (!hookNotified) {
                 hookNotified = true;
-                // openLibs() already installed the native error/assert; wrap them once here so
-                // explicit error()/assert() calls also reach the console.
-                pushJavaFunction(new ConsoleFunction(this, "error"));
-                super.setGlobal("error");
-                pushJavaFunction(new ConsoleFunction(this, "assert"));
-                super.setGlobal("assert");
+                int top = getTop();
+                pushJavaFunction(new LogErrorFunction(this));
+                super.setGlobal("__fa2_log_error");
+                if (super.LloadString(HOOK_LUA) == 0) {
+                    super.pcall(0, 0, 0);
+                }
+                setTop(top);
                 DebugConsole.onLuaHookInstalled();
             }
             return;
@@ -113,23 +146,7 @@ public class DebugLuaState extends LuaState {
         return text == null ? typeName : text;
     }
 
-    private static boolean isTruthy(LuaState state, int index) {
-        int type = state.type(index);
-        if (type == LUA_TNIL || type == LUA_TNONE) {
-            return false;
-        }
-        if (type == LUA_TBOOLEAN) {
-            return state.toBoolean(index);
-        }
-        return true;
-    }
-
-    private static void markHandled(LuaState state) {
-        if (state instanceof DebugLuaState) {
-            ((DebugLuaState) state).errorRaisedFromHook = true;
-        }
-    }
-
+    /** Replacement for the global {@code print}; must never throw into the Lua VM. */
     private static final class ConsoleFunction extends JavaFunction {
 
         private final String name;
@@ -141,44 +158,39 @@ public class DebugLuaState extends LuaState {
 
         @Override
         public int execute() {
-            LuaState state = this.L;
-            int top = state.getTop();
-            if ("assert".equals(name)) {
-                if (top >= 2 && isTruthy(state, 2)) {
-                    for (int i = 2; i <= top; i++) {
-                        state.pushValue(i);
+            try {
+                LuaState state = this.L;
+                int top = state.getTop();
+                StringBuilder builder = new StringBuilder();
+                for (int i = 2; i <= top; i++) {
+                    if (i > 2) {
+                        builder.append('\t');
                     }
-                    return Math.max(0, top - 1);
+                    builder.append(argumentText(state, i));
                 }
-                String message = top >= 3 ? argumentText(state, 3) : "assertion failed!";
-                DebugConsole.logLua(true, message);
-                markHandled(state);
-                state.pushString(message);
-                state.error();
-                return 1;
+                DebugConsole.logLua(false, builder.toString());
+            } catch (Throwable ignored) {
             }
-            StringBuilder builder = new StringBuilder();
-            for (int i = 2; i <= top; i++) {
-                if (i > 2) {
-                    builder.append('\t');
+            return 0;
+        }
+    }
+
+    /** Lua {@code error}/{@code assert} wrappers call this before raising the real error. */
+    private static final class LogErrorFunction extends JavaFunction {
+
+        LogErrorFunction(LuaState state) {
+            super(state);
+        }
+
+        @Override
+        public int execute() {
+            try {
+                LuaState state = this.L;
+                if (state.getTop() >= 2) {
+                    DebugConsole.logLua(true, argumentText(state, 2));
                 }
-                builder.append(argumentText(state, i));
+            } catch (Throwable ignored) {
             }
-            String text = builder.toString();
-            if ("error".equals(name)) {
-                // Raise the original value so tables/numbers survive pcall, like native error().
-                String shown = top >= 2 ? argumentText(state, 2) : "";
-                DebugConsole.logLua(true, shown.isEmpty() ? "error" : shown);
-                if (top >= 2) {
-                    state.pushValue(2);
-                } else {
-                    state.pushString("");
-                }
-                markHandled(state);
-                state.error();
-                return 1;
-            }
-            DebugConsole.logLua(false, text);
             return 0;
         }
     }
