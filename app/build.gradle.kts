@@ -117,7 +117,26 @@ val syncCoreTemplate by tasks.registering {
     }
 }
 
+val cleanupCoreTemplate by tasks.registering {
+    group = "build"
+    description = "Delete the temporary template app.apk from generated assets after packaging"
+    doLast {
+        val outDir = generatedTemplateAssets.get().asFile
+        val apk = outDir.resolve("app.apk")
+        if (apk.delete()) {
+            logger.lifecycle("removed temporary template asset: ${apk.absolutePath}")
+        }
+        // 目录空了就一起删掉；下次构建会由 syncCoreTemplate 重新生成。
+        outDir.delete()
+    }
+}
+
 // 让 assets 合并（以及所有先于它的任务）等模板就绪；preBuild 兜底。
 tasks.named("preBuild") { dependsOn(syncCoreTemplate) }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
     .configureEach { dependsOn(syncCoreTemplate) }
+
+// 测试运行（assembleDebug）和构建 release IDE（assembleRelease）后，
+// APK 已经打包完，再删除生成的临时模板 app.apk。
+tasks.matching { it.name == "assembleDebug" || it.name == "assembleRelease" }
+    .configureEach { finalizedBy(cleanupCoreTemplate) }
