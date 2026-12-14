@@ -88,14 +88,15 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2-r2`（最新） | `FusionApp-2.0.0-beta8.7.2-r2-arm64.apk` | 12,357,815 字节 | `8b32b0dba939184c4f691b9ded6979116f2c375151d7c004d37741a408fb02f8` |
+| `v2.0.0-beta8.7.2-r3`（最新） | `FusionApp-2.0.0-beta8.7.2-r3-arm64.apk` | 12,357,816 字节 | `8c819eb0b73f26da2794fefdb97d5be3a092f549e68fd9834bc4886ee310629d` |
+| `v2.0.0-beta8.7.2-r2` | `FusionApp-2.0.0-beta8.7.2-r2-arm64.apk` | 12,357,815 字节 | `8b32b0dba939184c4f691b9ded6979116f2c375151d7c004d37741a408fb02f8` |
 | `v2.0.0-beta8.7.2`（旧） | `FusionApp-2.0.0-beta8.7.2-arm64.apk` | 12,354,270 字节 | `45696f9db0ccb3d212010282cb3604f5c2b89fac5036aa4485f8db9ae9e3ea7d` |
 
 **安装注意**
 
-- 两版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
-- `r2` 为最新构建（含第 44–52 节修复），可覆盖安装本仓库上一版（同签名）；旧版 `v2.0.0-beta8.7.2` 保留作历史版本。
-- `v2.0.0-beta8.7.2-r2` 对应 tag 指向 `396f9bf`；`v2.0.0-beta8.7.2` 对应 `79155df`。
+- 三版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
+- `r3` 为最新构建（含第 44–52 节修复与 `recycler` 自适应高度），可覆盖安装本仓库此前版本（同签名）；`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -293,7 +294,7 @@ android.enableResourceOptimizations=false
 | 清单组件 | 37 个 application / activity / service / provider / receiver 均能在 dex 中找到 |
 | dex 内部引用（`tools/VerifyLinks.java`） | 10014 个类，仅 4 处指向 API 33+ 已移除的框架方法（原包同样如此） |
 | 模板单 dex | 5,599,012 字节 / 5,177 类 / 44,102 method refs / 36,787 field refs |
-| 发布包 `v2.0.0-beta8.7.2-r2` | 12,357,815 字节；内嵌模板与 `template-release-injected.apk` 一致（3,402,465 字节，单 `classes.dex`） |
+| 发布包 `v2.0.0-beta8.7.2-r3` | 12,357,816 字节；内嵌模板与 `template-release-injected.apk` 一致（3,402,465 字节，单 `classes.dex`，`recycler` 高度 `wrap_content`） |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之 SHA-256 一致 |
 | 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步均验证通过 |
 
@@ -306,7 +307,7 @@ android.enableResourceOptimizations=false
 
 > 下文括号中的 `#NN` 对应旧版逐轮修复日志的章节；完整现象、根因与真机验证记录见 [396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)。
 
-**最新修复（#44–#52）**
+**最新修复（#44–#52 及后续）**
 
 - 修复 SSL 证书错误弹窗崩溃：错误码被当作字符串资源 ID，先转字符串再显示（IDE + 模板引擎）（#44）
 - 修复编辑器搜索框为空时点“下一个 / 上一个”崩溃（#45）
@@ -317,6 +318,8 @@ android.enableResourceOptimizations=false
 - 修复 Api 浏览器点类无反应（`onCreateViewHolder` / `e` 虚分派）（#50）
 - 修复图标设计器图标在模板 Splash 中被裁切（#51）
 - 修复 Lua 的 WindowInsets 回调异常时返回 null 导致 IDE 崩溃（#52）
+- 模板 `recycler.xml` 根布局高度由固定 `50dip` 改为 `wrap_content`
+- 构建完成后自动清理生成的临时模板 `app.apk`（`cleanupCoreTemplate`）
 
 **构建与打包**
 
