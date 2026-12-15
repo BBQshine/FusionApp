@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout android:id="@+id/permission_drawer" android:layout_width="fill_parent" android:layout_height="fill_parent" android:background="@color/windowBackground"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <com.google.android.material.appbar.AppBarLayout android:background="@color/colorPrimaryDark" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <com.google.android.material.appbar.MaterialToolbar android:theme="@style/Toolbar" android:id="@id/toolbar" android:layout_width="fill_parent" android:layout_height="wrap_content" app:title="权限编辑器" />
+        </com.google.android.material.appbar.AppBarLayout>
+        <FrameLayout android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0">
+            <net.fusionapp.ui.view.luaeditor.LuaCodeEditor android:id="@+id/permission_editor" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/permission_dictionary_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end" android:layout_margin="@dimen/normal_size" android:text="权限词典" android:textColor="#ffffffff" android:elevation="6.0dip" app:backgroundTint="@color/colorAccent" app:cornerRadius="24.0dip" app:icon="@drawable/ic_baseline_menu_book_24" app:iconGravity="textStart" app:iconTint="#ffffffff" />
+        </FrameLayout>
+        <TextView android:textSize="12.0sp" android:textColor="?android:textColorSecondary" android:ellipsize="end" android:gravity="center_vertical" android:id="@+id/permission_status" android:background="@color/windowLightBackground" android:paddingLeft="12.0dip" android:paddingTop="7.0dip" android:paddingRight="12.0dip" android:paddingBottom="7.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="正在检查语法…" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:id="@+id/permission_sidebar" android:background="@color/windowLightBackground" android:clickable="true" android:focusable="true" android:layout_width="320.0dip" android:layout_height="fill_parent" android:layout_gravity="start">
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="16.0dip" android:paddingTop="12.0dip" android:paddingRight="8.0dip" android:paddingBottom="8.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <ImageView android:layout_width="28.0dip" android:layout_height="28.0dip" android:src="@drawable/ic_baseline_admin_panel_settings_24" android:contentDescription="常用权限" />
+            <TextView android:textSize="18.0sp" android:textStyle="bold" android:textColor="@color/textColorPrimary" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_marginStart="10.0dip" android:text="常用权限" android:layout_weight="1.0" />
+            <ImageButton android:id="@+id/permission_dictionary_close" android:background="?selectableItemBackgroundBorderless" android:layout_width="40.0dip" android:layout_height="40.0dip" android:src="@drawable/ic_close_24dp" android:contentDescription="关闭" />
+        </LinearLayout>
+        <TextView android:textSize="12.0sp" android:textColor="@color/textColorSecondary" android:paddingLeft="16.0dip" android:paddingRight="16.0dip" android:paddingBottom="8.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="点选权限会追加到项目的 permission.xml" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/permission_search_layout" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginLeft="12.0dip" android:layout_marginRight="12.0dip" android:hint="搜索：中文名 / 英文短名" app:startIconDrawable="@drawable/ic_search_24" style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/permission_search" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" android:imeOptions="actionSearch" android:inputType="text" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/permission_list" android:paddingLeft="8.0dip" android:paddingTop="4.0dip" android:paddingRight="8.0dip" android:paddingBottom="12.0dip" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+    </LinearLayout>
+</androidx.drawerlayout.widget.DrawerLayout>

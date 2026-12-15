@@ -27,7 +27,6 @@ import io.github.rosemoe.sora.event.SelectionChangeEvent;
 import io.github.rosemoe.sora.event.SubscriptionReceipt;
 import io.github.rosemoe.sora.text.CharPosition;
 import io.github.rosemoe.sora.text.Content;
-import io.github.rosemoe.sora.widget.CodeEditor;
 import io.github.rosemoe.sora.widget.EditorSearcher;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
 import io.github.rosemoe.sora.widget.schemes.SchemeDarcula;
@@ -42,7 +41,7 @@ import net.fusionapp.ui.view.luaeditor.myopicmobile.textwarrior.common.h;
  */
 public class LuaEditor extends FrameLayout {
 
-    private final CodeEditor editor;
+    private final LuaCodeEditor editor;
     private final LuaLanguage language = new LuaLanguage();
     private String filePath;
     private boolean dark = true;
@@ -52,7 +51,7 @@ public class LuaEditor extends FrameLayout {
 
     public LuaEditor(Context context, AttributeSet attrs) {
         super(context, attrs);
-        editor = new CodeEditor(context);
+        editor = new LuaCodeEditor(context);
         editor.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         editor.setTextSize(16f);
@@ -138,6 +137,7 @@ public class LuaEditor extends FrameLayout {
         scheme.setColor(EditorColorScheme.LINE_DIVIDER, dark ? 0xFF3A3A3A : 0xFFE6E6E6);
         scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND, dark ? 0xFF3E4A5C : 0xFFB5D5FF);
         editor.setColorScheme(scheme);
+        editor.setIndentGuideColor(dark ? 0x55FFFFFF : 0x33000000);
     }
 
     // ------------------------------------------------------------------ 文本
@@ -561,6 +561,7 @@ public class LuaEditor extends FrameLayout {
 
     public void setFilePath(String path) {
         this.filePath = path;
+        language.setSourceFile(path);
     }
 
     public String getFilePath() {

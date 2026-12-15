@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
@@ -55,6 +57,7 @@
         <activity android:name="net.fusionapp.devutil.design.IconDesignerActivity"/>
         <activity android:name="net.fusionapp.ui.GeneralActivity"/>
         <activity android:name="net.fusionapp.editor.ui.fragment.viewedit.webco.TextEditorActivity"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:label="权限编辑器" android:name="net.fusionapp.editor.ui.activity.PermissionEditorActivity" android:windowSoftInputMode="stateAlwaysHidden|adjustResize"/>
         <activity android:name="com.yalantis.ucrop.UCropActivity" android:screenOrientation="portrait" android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
         <activity android:label="@string/title_activity_login" android:name="net.fusionapp.user.login.LoginActivity"/>
         <activity android:name="net.fusionapp.user.forgetpassword.RetrievePasswordActivity"/>
@@ -71,6 +74,7 @@
         <activity android:excludeFromRecents="true" android:exported="false" android:launchMode="singleTask" android:name="net.fusionapp.crash.ErrorActivity" android:process=":crash" android:theme="@style/ErrorTheme"/>
         <activity android:exported="true" android:label="@string/app_name" android:name="net.fusionapp.MainActivity"/>
         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:launchMode="standard" android:name="net.fusionapp.core.webcore.ActionActivity" android:theme="@style/actionActivity" android:windowSoftInputMode="stateAlwaysHidden"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:excludeFromRecents="true" android:exported="false" android:name="net.fusionapp.core.webcore.WebMediaPermissionActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <provider android:authorities="net.fusionapp.FileProvider" android:exported="false" android:grantUriPermissions="true" android:name="net.fusionapp.core.MyFileProvider">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/web_files_public"/>
         </provider>

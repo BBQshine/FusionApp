@@ -1,0 +1,506 @@
+package net.fusionapp.editor.ui.activity;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.textfield.TextInputEditText;
+
+import net.fusionapp.R;
+import net.fusionapp.permission.PermissionDictionary;
+import net.fusionapp.permission.PermissionXml;
+import net.fusionapp.permission.XmlAnalyzeManager;
+import net.fusionapp.permission.XmlLanguage;
+import net.fusionapp.project.g;
+import net.fusionapp.ui.view.luaeditor.LuaCodeEditor;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import io.github.rosemoe.sora.event.ContentChangeEvent;
+import io.github.rosemoe.sora.event.SubscriptionReceipt;
+import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
+import io.github.rosemoe.sora.widget.schemes.SchemeDarcula;
+import io.github.rosemoe.sora.widget.schemes.SchemeEclipse;
+
+/** Per-project XML permission editor opened from the manifest settings page. */
+public final class PermissionEditorActivity extends net.fusionapp.a {
+
+    public static final String EXTRA_PROJECT_DIR = "project_dir";
+
+    private static final int COLOR_OK = 0xFF4CAF50;
+    private static final int COLOR_ERROR = 0xFFEF5350;
+    private static final long VALIDATION_DELAY_MS = 220L;
+
+    private File projectDir;
+    private File permissionFile;
+    private String savedText = "";
+    private LuaCodeEditor editor;
+    private TextView statusView;
+    private DrawerLayout drawer;
+    private PermissionAdapter adapter;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private SubscriptionReceipt<ContentChangeEvent> contentReceipt;
+
+    private final Runnable validateRunnable = this::validateNow;
+
+    public static void openFromProject(Activity activity, g projectInfo) {
+        if (activity == null || projectInfo == null) {
+            return;
+        }
+        File dir = projectInfo.j();
+        if (dir == null || !dir.isDirectory()) {
+            return;
+        }
+        open(activity, dir);
+    }
+
+    public static void open(Activity activity, File projectDir) {
+        if (activity == null || projectDir == null) {
+            return;
+        }
+        PermissionXml.ensure(projectDir);
+        PermissionXml.ensureDefault(activity, projectDir);
+        Intent intent = new Intent(activity, PermissionEditorActivity.class);
+        intent.putExtra(EXTRA_PROJECT_DIR, projectDir.getAbsolutePath());
+        activity.startActivity(intent);
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        String path = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_PROJECT_DIR);
+        if (path == null || path.isEmpty()) {
+            finish();
+            return;
+        }
+        projectDir = new File(path);
+        if (!projectDir.isDirectory()) {
+            finish();
+            return;
+        }
+
+        setContentView(R.layout.activity_permission_editor);
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        ActionBar actionBar = getSupportActionBar();
+        if (actionBar != null) {
+            actionBar.setDisplayHomeAsUpEnabled(true);
+            actionBar.setTitle("权限编辑器");
+            actionBar.setSubtitle("permission.xml");
+        }
+
+        PermissionXml.ensure(projectDir);
+        permissionFile = PermissionXml.fileFor(projectDir);
+        if (!permissionFile.exists()) {
+            PermissionXml.ensureDefault(this, projectDir);
+        }
+        savedText = PermissionXml.read(permissionFile);
+        PermissionXml.ValidationResult initial = PermissionXml.validate(savedText);
+        List<String> extraNames = initial.valid
+                ? initial.permissionNames : Collections.<String>emptyList();
+
+        editor = findViewById(R.id.permission_editor);
+        statusView = findViewById(R.id.permission_status);
+        drawer = findViewById(R.id.permission_drawer);
+        setupEditor();
+        setupDictionary(extraNames);
+
+        editor.setText(savedText);
+        editor.setSelection(0, 0);
+        contentReceipt = editor.subscribeEvent(ContentChangeEvent.class, (event, unsubscribe) -> {
+            handler.removeCallbacks(validateRunnable);
+            handler.postDelayed(validateRunnable, VALIDATION_DELAY_MS);
+        });
+        validateNow();
+    }
+
+    private void setupEditor() {
+        editor.setTextSize(13f);
+        editor.setTypefaceText(Typeface.MONOSPACE);
+        editor.setWordwrap(false);
+        editor.setUndoEnabled(true);
+        editor.setLineNumberEnabled(true);
+        editor.setPinLineNumber(true);
+        editor.setEditorLanguage(new XmlLanguage());
+        applyEditorScheme();
+    }
+
+    private void applyEditorScheme() {
+        boolean dark;
+        try {
+            dark = net.fusionapp.g.j.a.c(this);
+        } catch (Throwable ignored) {
+            dark = (getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        }
+        EditorColorScheme scheme = dark ? new SchemeDarcula() : new SchemeEclipse();
+        int background;
+        int text;
+        int comment;
+        int tag;
+        int attribute;
+        int literal;
+        int punctuation;
+        if (dark) {
+            background = 0xFF282828;
+            text = 0xFFCCCCCC;
+            comment = 0xFF808080;
+            tag = 0xFFD69875;
+            attribute = 0xFF78A8D8;
+            literal = 0xFF74B888;
+            punctuation = 0xFFBBBBBB;
+        } else {
+            background = 0xFFFFFFFF;
+            text = 0xFF333333;
+            comment = 0xFF808080;
+            tag = 0xFFB36B3E;
+            attribute = 0xFF4678B3;
+            literal = 0xFF509968;
+            punctuation = 0xFF444444;
+        }
+        scheme.setColor(EditorColorScheme.WHOLE_BACKGROUND, background);
+        scheme.setColor(EditorColorScheme.TEXT_NORMAL, text);
+        scheme.setColor(EditorColorScheme.COMMENT, comment);
+        scheme.setColor(EditorColorScheme.KEYWORD, tag);
+        scheme.setColor(EditorColorScheme.IDENTIFIER_NAME, attribute);
+        scheme.setColor(EditorColorScheme.LITERAL, literal);
+        scheme.setColor(XmlAnalyzeManager.COLOR_XML_PUNCTUATION, punctuation);
+        scheme.setColor(EditorColorScheme.OPERATOR, text);
+        scheme.setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND, background);
+        scheme.setColor(EditorColorScheme.LINE_NUMBER, dark ? 0xFF6F7F72 : 0xFF9AA89A);
+        scheme.setColor(EditorColorScheme.LINE_NUMBER_CURRENT, text);
+        scheme.setColor(EditorColorScheme.LINE_DIVIDER, dark ? 0xFF3A3A3A : 0xFFE6E6E6);
+        scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND,
+                dark ? 0xFF3E4A5C : 0xFFB5D5FF);
+        editor.setColorScheme(scheme);
+        editor.setIndentGuideColor(dark ? 0x55FFFFFF : 0x33000000);
+    }
+
+    private void setupDictionary(List<String> extraNames) {
+        List<PermissionDictionary.Entry> entries =
+                PermissionDictionary.load(this, extraNames);
+        adapter = new PermissionAdapter(entries, this::addPermission);
+        RecyclerView listView = findViewById(R.id.permission_list);
+        listView.setLayoutManager(new LinearLayoutManager(this));
+        listView.setAdapter(adapter);
+
+        TextInputEditText search = findViewById(R.id.permission_search);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                adapter.filter(s == null ? "" : s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
+        View button = findViewById(R.id.permission_dictionary_button);
+        button.setOnClickListener(v -> drawer.openDrawer(GravityCompat.START));
+        View close = findViewById(R.id.permission_dictionary_close);
+        close.setOnClickListener(v -> drawer.closeDrawer(GravityCompat.START));
+    }
+
+    private void validateNow() {
+        handler.removeCallbacks(validateRunnable);
+        if (editor == null || statusView == null) {
+            return;
+        }
+        String text = editor.getText().toString();
+        PermissionXml.ValidationResult result = PermissionXml.validate(text);
+        if (!result.valid) {
+            statusView.setTextColor(COLOR_ERROR);
+            statusView.setText("第 " + result.line + " 行：" + result.message);
+        } else {
+            statusView.setTextColor(COLOR_OK);
+            int count = result.permissionNames.size();
+            statusView.setText(count == 0 ? "语法正确" : "语法正确，共 " + count + " 个权限");
+            updateIncluded(result.permissionNames);
+        }
+    }
+
+    private void updateIncluded(List<String> permissionNames) {
+        if (adapter != null) {
+            adapter.setIncluded(permissionNames);
+        }
+    }
+
+    private void addPermission(PermissionDictionary.Entry entry) {
+        String current = editor.getText().toString();
+        PermissionXml.ValidationResult check = PermissionXml.validate(current);
+        if (!check.valid) {
+            showValidationError(check);
+            Toast.makeText(this, "请先修正 XML 语法错误", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (check.permissionNames.contains(entry.fullName)) {
+            Toast.makeText(this, "已在权限列表中：" + entry.label, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        StringBuilder addition = new StringBuilder();
+        if (!current.isEmpty() && !current.endsWith("\n")) {
+            addition.append('\n');
+        }
+        String label = entry.label == null ? "" : entry.label
+                .replace("--", "- -").replace('\r', ' ').replace('\n', ' ').trim();
+        if (!label.isEmpty()) {
+            addition.append("<!-- ").append(label).append(" -->\n");
+        }
+        addition.append("<uses-permission android:name=\"").append(entry.fullName).append("\" />\n");
+        String updated = current + addition;
+        editor.setText(updated);
+        moveCursorToEnd();
+        validateNow();
+        Toast.makeText(this, "已添加：" + entry.label, Toast.LENGTH_SHORT).show();
+    }
+
+    private void moveCursorToEnd() {
+        String text = editor.getText().toString();
+        int line = 0;
+        int column = 0;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '\n') {
+                line++;
+                column = 0;
+            } else {
+                column++;
+            }
+        }
+        editor.setSelection(line, column);
+    }
+
+    private void formatXml() {
+        String text = editor.getText().toString();
+        PermissionXml.ValidationResult check = PermissionXml.validate(text);
+        if (!check.valid) {
+            showValidationError(check);
+            return;
+        }
+        try {
+            String formatted = PermissionXml.format(text);
+            editor.setText(formatted);
+            editor.setSelection(0, 0);
+            validateNow();
+            Toast.makeText(this, "已格式化", Toast.LENGTH_SHORT).show();
+        } catch (IllegalArgumentException e) {
+            Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private boolean save(boolean finishAfter) {
+        String text = editor.getText().toString();
+        PermissionXml.ValidationResult check = PermissionXml.validate(text);
+        if (!check.valid) {
+            showValidationError(check);
+            Toast.makeText(this, "XML 语法错误，无法保存", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        try {
+            PermissionXml.write(permissionFile, text);
+            savedText = text;
+            Toast.makeText(this, R.string.save_success, Toast.LENGTH_SHORT).show();
+            if (finishAfter) {
+                finish();
+            }
+            return true;
+        } catch (IOException e) {
+            Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            return false;
+        }
+    }
+
+    private void showValidationError(PermissionXml.ValidationResult result) {
+        if (statusView != null) {
+            statusView.setTextColor(COLOR_ERROR);
+            statusView.setText("第 " + result.line + " 行：" + result.message);
+        }
+        if (drawer != null) {
+            drawer.closeDrawer(GravityCompat.START);
+        }
+    }
+
+    private boolean isDirty() {
+        return editor != null && !editor.getText().toString().equals(savedText);
+    }
+
+    private void handleBack() {
+        if (drawer != null && drawer.isDrawerOpen(GravityCompat.START)) {
+            drawer.closeDrawer(GravityCompat.START);
+            return;
+        }
+        if (!isDirty()) {
+            finish();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.content_changed_whether_to_save)
+                .setPositiveButton(R.string.save, (dialog, which) -> save(true))
+                .setNegativeButton("不保存", (dialog, which) -> finish())
+                .setNeutralButton(R.string.cancel, null)
+                .show();
+    }
+
+    @Override
+    public void onBackPressed() {
+        handleBack();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.permission_editor_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+        if (id == android.R.id.home) {
+            handleBack();
+            return true;
+        }
+        if (id == R.id.save) {
+            save(false);
+            return true;
+        }
+        if (id == R.id.edit_format) {
+            formatXml();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        if (contentReceipt != null) {
+            contentReceipt.unsubscribe();
+            contentReceipt = null;
+        }
+        super.onDestroy();
+    }
+
+    private static final class PermissionViewHolder extends RecyclerView.ViewHolder {
+        final TextView title;
+        final TextView summary;
+        final ImageView icon;
+
+        PermissionViewHolder(@NonNull View itemView) {
+            super(itemView);
+            title = itemView.findViewById(R.id.title);
+            summary = itemView.findViewById(R.id.summary_tvw);
+            icon = itemView.findViewById(R.id.icon);
+        }
+    }
+
+    private static final class PermissionAdapter
+            extends RecyclerView.Adapter<PermissionViewHolder> {
+
+        private final List<PermissionDictionary.Entry> all;
+        private final List<PermissionDictionary.Entry> visible = new ArrayList<>();
+        private final Set<String> included = new HashSet<>();
+        private final OnPermissionClickListener listener;
+
+        PermissionAdapter(List<PermissionDictionary.Entry> all,
+                          OnPermissionClickListener listener) {
+            this.all = all;
+            this.visible.addAll(all);
+            this.listener = listener;
+        }
+
+        @NonNull
+        @Override
+        public PermissionViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View view = android.view.LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.list_item_permission, parent, false);
+            return new PermissionViewHolder(view);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PermissionViewHolder holder, int position) {
+            PermissionDictionary.Entry entry = visible.get(position);
+            holder.title.setText(entry.label);
+            String summary = entry.shortName;
+            if (!entry.description.isEmpty()) {
+                summary += " · " + entry.description;
+            }
+            holder.summary.setText(summary);
+            boolean added = included.contains(entry.fullName);
+            holder.icon.setImageResource(added
+                    ? R.drawable.ic_mtrl_checked_circle
+                    : R.drawable.ic_baseline_admin_panel_settings_24);
+            holder.itemView.setOnClickListener(v -> listener.onClick(entry));
+        }
+
+        @Override
+        public int getItemCount() {
+            return visible.size();
+        }
+
+        void filter(String query) {
+            String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+            visible.clear();
+            if (needle.isEmpty()) {
+                visible.addAll(all);
+            } else {
+                for (PermissionDictionary.Entry entry : all) {
+                    if (entry.label.toLowerCase(Locale.ROOT).contains(needle)
+                            || entry.shortName.toLowerCase(Locale.ROOT).contains(needle)
+                            || entry.fullName.toLowerCase(Locale.ROOT).contains(needle)
+                            || entry.description.toLowerCase(Locale.ROOT).contains(needle)) {
+                        visible.add(entry);
+                    }
+                }
+            }
+            notifyDataSetChanged();
+        }
+
+        void setIncluded(List<String> names) {
+            Set<String> next = names == null ? new HashSet<>() : new HashSet<>(names);
+            if (next.equals(included)) {
+                return;
+            }
+            included.clear();
+            included.addAll(next);
+            notifyDataSetChanged();
+        }
+    }
+
+    private interface OnPermissionClickListener {
+        void onClick(PermissionDictionary.Entry entry);
+    }
+}

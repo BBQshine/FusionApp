@@ -37,6 +37,9 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
     /** 括号符号。 */
     private static final long STYLE_BRACKET = TextStyle.makeStyle(COLOR_BRACKET);
 
+    private static final long STYLE_DEFAULT = TextStyle.makeStyle(
+            EditorColorScheme.TEXT_NORMAL);
+
     @Override
     protected Styles analyze(StringBuilder text, SimpleAnalyzeManager<Void>.Delegate<Void> delegate) {
         String src = text.toString();
@@ -157,6 +160,7 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                     }
                 }
                 addSpan(lines, startLine, startCol, STYLE_LITERAL);
+                addSpan(lines, line, col, STYLE_DEFAULT);
                 continue;
             }
 
@@ -174,6 +178,7 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                     }
                 }
                 addSpan(lines, startLine, startCol, STYLE_LITERAL);
+                addSpan(lines, line, col, STYLE_DEFAULT);
                 continue;
             }
 
@@ -194,14 +199,18 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                 String word = src.substring(start, i);
                 if (isKeyword(word)) {
                     addSpan(lines, startLine, startCol, STYLE_KEYWORD);
+                    addSpan(lines, line, col, STYLE_DEFAULT);
                 } else if (word.equals("require") || word.equals("import")) {
                     addSpan(lines, startLine, startCol, STYLE_FUNCTION);
+                    addSpan(lines, line, col, STYLE_DEFAULT);
                 } else if (isCall(src, i)) {
                     // 函数调用 / 函数定义名：名字后（可隔空格）紧跟 '('
                     addSpan(lines, startLine, startCol, STYLE_FUNCTION);
+                    addSpan(lines, line, col, STYLE_DEFAULT);
                 } else if (Character.isUpperCase(word.charAt(0))) {
                     // 类名 / 类型名（import 进来的 Java 类，如 Snackbar、ArrayList）
                     addSpan(lines, startLine, startCol, STYLE_TYPE);
+                    addSpan(lines, line, col, STYLE_DEFAULT);
                 }
                 continue;
             }
@@ -209,6 +218,7 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
             // 括号符号 ()[]{}
             if ("()[]{}".indexOf(c) >= 0) {
                 addSpan(lines, line, col, STYLE_BRACKET);
+                addSpan(lines, line, col + 1, STYLE_DEFAULT);
                 i++;
                 col++;
                 continue;

@@ -3,7 +3,9 @@
 Order: strip recompiled classes + R classes, then apply the ASM patches
 (engine toast hook, RSASecurity key-dir removal, packager assets/icon.png removal,
 SSL dialog setMessage(int) fix, non-engine pager adapter cast fix,
-Lua callback exception fallback, per-page editor state, project list refresh),
+Lua callback exception fallback, per-page editor state, project list refresh,
+AgentWeb media permissions, AgentWeb video fullscreen immersive mode,
+project permission.xml bootstrap and packaging permission replacement),
 re-inject the full R$styleable (AGP only generates styleables used by app/libs,
 dropping the rest), and finally rename it to RStyleable so AGP's generated
 net.fusionapp.R$styleable cannot shadow it.
@@ -79,6 +81,11 @@ steps = [
     ('PatchLuaCallbackFallback', 'jar-p3-callback.jar'),
     ('PatchEditorPageState', 'jar-p3-editor-page-state.jar'),
     ('PatchProjectListRefresh', 'jar-p3-project-list-refresh.jar'),
+    ('PatchAgentWebPermission', 'jar-p3-agentweb-permission.jar'),
+    ('PatchAgentWebVideoFullscreen', 'jar-p3-agentweb-video-fullscreen.jar'),
+    ('PatchProjectPermissionBootstrap', 'jar-p3-project-permission-bootstrap.jar'),
+    ('PatchManifestPermissionEntry', 'jar-p3-manifest-permission-entry.jar'),
+    ('PatchPackagingPermissionXml', 'jar-p3-packaging-permission-xml.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="abc_action_bar_home_description">Navigate home</string>
     <string name="abc_action_bar_up_description">Navigate up</string>
     <string name="abc_action_menu_overflow_description">More options</string>
@@ -27,11 +27,11 @@
     <string name="abc_shareactionprovider_share_with">Share with</string>
     <string name="abc_shareactionprovider_share_with_application">Share with %s</string>
     <string name="abc_toolbar_collapse_description">Collapse</string>
-    <string name="action_authorize">授权</string>
-    <string name="action_file">文件</string>
-    <string name="action_folder">文件夹</string>
-    <string name="action_forget_password">忘记密码？</string>
-    <string name="action_import">导入</string>
+    <string name="action_authorize" translatable="false">授权</string>
+    <string name="action_file" translatable="false">文件</string>
+    <string name="action_folder" translatable="false">文件夹</string>
+    <string name="action_forget_password" translatable="false">忘记密码？</string>
+    <string name="action_import" translatable="false">导入</string>
     <string name="action_register">注册</string>
     <string name="action_send_verification_code">发送验证码</string>
     <string name="action_sign_in">登录</string>
@@ -351,10 +351,10 @@ MD5：%s"</string>
     <string name="open_other_app">打开其它应用</string>
     <string name="optimized_packaging">优化打包</string>
     <string name="options">选项</string>
-    <string name="original_text">原文本</string>
+    <string name="original_text" translatable="false">原文本</string>
     <string name="other_header">其它</string>
     <string name="other_login">其它登录方式</string>
-    <string name="overflow_icon">溢出图标</string>
+    <string name="overflow_icon" translatable="false">溢出图标</string>
     <string name="page_name">页面名称</string>
     <string name="page_new">新建页面</string>
     <string name="page_remove">删除页面</string>
@@ -424,7 +424,7 @@ MD5：%s"</string>
     <string name="resource_initing">初始化资源</string>
     <string name="retry">重试</string>
     <string name="run">运行</string>
-    <string name="sakuraft_tech_all_rights_resreved">Copyright © 2021 花筏科技 版权所有（一只小柒夏修改版）</string>
+    <string name="sakuraft_tech_all_rights_resreved">Copyright © 2021 花筏科技 版权所有</string>
     <string name="save">保存</string>
     <string name="save_success">保存成功</string>
     <string name="search">搜索</string>

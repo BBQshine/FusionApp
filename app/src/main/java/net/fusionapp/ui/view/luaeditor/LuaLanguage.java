@@ -2,16 +2,10 @@ package net.fusionapp.ui.view.luaeditor;
 
 import android.os.Bundle;
 
-import java.util.HashSet;
-import java.util.Set;
-
 import io.github.rosemoe.sora.lang.EmptyLanguage;
 import io.github.rosemoe.sora.lang.Language;
 import io.github.rosemoe.sora.lang.analysis.AnalyzeManager;
-import io.github.rosemoe.sora.lang.completion.CompletionHelper;
-import io.github.rosemoe.sora.lang.completion.CompletionItemKind;
 import io.github.rosemoe.sora.lang.completion.CompletionPublisher;
-import io.github.rosemoe.sora.lang.completion.SimpleCompletionItem;
 import io.github.rosemoe.sora.lang.format.Formatter;
 import io.github.rosemoe.sora.lang.smartEnter.NewlineHandler;
 import io.github.rosemoe.sora.text.CharPosition;
@@ -23,32 +17,12 @@ import io.github.rosemoe.sora.widget.SymbolPairMatch;
  */
 public class LuaLanguage implements Language {
 
-    private static final String[] KEYWORDS = {
-            "and", "break", "do", "else", "elseif", "end", "false", "for", "function",
-            "goto", "if", "in", "local", "nil", "not", "or", "repeat", "return",
-            "then", "true", "until", "while", "self"
-    };
-
-    private static final String[] BUILTINS = {
-            "assert", "collectgarbage", "dofile", "error", "getmetatable", "ipairs",
-            "load", "loadfile", "loadstring", "next", "pairs", "pcall", "print",
-            "rawequal", "rawget", "rawlen", "rawset", "require", "select", "setmetatable",
-            "tonumber", "tostring", "type", "unpack", "xpcall",
-            "string.byte", "string.char", "string.find", "string.format", "string.gmatch",
-            "string.gsub", "string.len", "string.lower", "string.match", "string.rep",
-            "string.reverse", "string.sub", "string.upper",
-            "table.concat", "table.insert", "table.remove", "table.sort", "table.unpack",
-            "math.abs", "math.ceil", "math.floor", "math.max", "math.min", "math.random",
-            "math.randomseed", "math.sqrt",
-            "os.clock", "os.date", "os.difftime", "os.getenv", "os.remove", "os.rename",
-            "os.time",
-            "io.open", "io.read", "io.write", "io.close",
-            "coroutine.create", "coroutine.resume", "coroutine.status", "coroutine.wrap",
-            "coroutine.yield",
-            "luajava.new", "luajava.bindClass", "luajava.newInstance", "import"
-    };
-
     private final LuaAnalyzeManager manager = new LuaAnalyzeManager();
+    private final LuaCompletionEngine completionEngine = new LuaCompletionEngine();
+
+    public void setSourceFile(String path) {
+        completionEngine.setSourceFile(path);
+    }
 
     @Override
     public AnalyzeManager getAnalyzeManager() {
@@ -63,28 +37,7 @@ public class LuaLanguage implements Language {
     @Override
     public void requireAutoComplete(ContentReference content, CharPosition position,
                                     CompletionPublisher publisher, Bundle extraArguments) {
-        String prefix = CompletionHelper.computePrefix(content, position, LuaLanguage::isIdentifierPart);
-        if (prefix.isEmpty()) {
-            return;
-        }
-        Set<String> added = new HashSet<>();
-        int prefixLength = prefix.length();
-        for (String keyword : KEYWORDS) {
-            if (keyword.startsWith(prefix) && added.add(keyword)) {
-                publisher.addItem(new SimpleCompletionItem(keyword, "关键字", prefixLength, keyword)
-                        .kind(CompletionItemKind.Keyword));
-            }
-        }
-        for (String builtin : BUILTINS) {
-            if (builtin.startsWith(prefix) && added.add(builtin)) {
-                publisher.addItem(new SimpleCompletionItem(builtin, "内置", prefixLength, builtin)
-                        .kind(CompletionItemKind.Function));
-            }
-        }
-    }
-
-    private static boolean isIdentifierPart(char c) {
-        return Character.isLetterOrDigit(c) || c == '_' || c == '.';
+        completionEngine.complete(content, position, publisher);
     }
 
     /**

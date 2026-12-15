@@ -1051,6 +1051,9 @@ public class LuaEditorFragmentEditor extends s {
         }
         LuaEditor luaEditor = (LuaEditor) view.findViewById(R.id.editor);
         this.d = luaEditor;
+        if (this.f2433f != null) {
+            this.d.setFilePath(this.f2433f.getAbsolutePath());
+        }
         if (this.f2434g && !this.f2435h) {
             luaEditor.setLanguage(net.fusionapp.ui.view.luaeditor.myopicmobile.textwarrior.common.i.E());
         } else if (this.f2435h) {
@@ -1114,6 +1117,9 @@ public class LuaEditorFragmentEditor extends s {
             p0();
         }
         this.f2433f = file;
+        if (this.d != null) {
+            this.d.setFilePath(file.getAbsolutePath());
+        }
         try {
             String q = org.apache.commons.io.b.q(file, Charset.defaultCharset());
             if (this.f2434g) {
