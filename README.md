@@ -45,6 +45,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 开发辅助 | API 浏览器（类 / 成员索引，复制 `import` 代码）、Lua 官方手册、导入分析（后台执行 + 预建索引）、语法查错、类详情 |
 | 预览调试台 | 仅 IDE 预览时出现的悬浮控制台，捕获 `print`/`error`/`assert` 与运行时 / 语法错误 |
 | 稳定性 | Splash 防白屏、ErrorActivity、崩溃日志、覆盖安装自动刷新资源 |
+| 工具页 | Lua 教学手册（`assets/manual/code.zip`：分类 / 全文搜索 / 代码 Dialog + 一键复制 + 语法高亮）、项目内替换（`.lua` / `.aly` 字面量批量替换） |
 | 账号 | 登录 / 注册 / 找回密码 |
 
 ### Lua 代码编辑器
@@ -88,16 +89,17 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2-r4`（最新） | `FusionApp-2.0.0-beta8.7.2-r4-arm64.apk` | 12,358,661 字节 | `0601cbd16250753c1424f9964aa8ba77f2b193800686c19af7534df721dd7668` |
+| `v2.0.0-beta8.7.2-r5`（最新） | `FusionApp-2.0.0-beta8.7.2-r5-arm64.apk` | 12,650,036 字节 | `6008ee6ff9535366cee67ed3ec83d3605a094ac9c28f8c197a35f0a5f161aa00` |
+| `v2.0.0-beta8.7.2-r4` | `FusionApp-2.0.0-beta8.7.2-r4-arm64.apk` | 12,358,661 字节 | `0601cbd16250753c1424f9964aa8ba77f2b193800686c19af7534df721dd7668` |
 | `v2.0.0-beta8.7.2-r3` | `FusionApp-2.0.0-beta8.7.2-r3-arm64.apk` | 12,357,816 字节 | `8c819eb0b73f26da2794fefdb97d5be3a092f549e68fd9834bc4886ee310629d` |
 | `v2.0.0-beta8.7.2-r2` | `FusionApp-2.0.0-beta8.7.2-r2-arm64.apk` | 12,357,815 字节 | `8b32b0dba939184c4f691b9ded6979116f2c375151d7c004d37741a408fb02f8` |
 | `v2.0.0-beta8.7.2`（旧） | `FusionApp-2.0.0-beta8.7.2-arm64.apk` | 12,354,270 字节 | `45696f9db0ccb3d212010282cb3604f5c2b89fac5036aa4485f8db9ae9e3ea7d` |
 
 **安装注意**
 
-- 四版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
-- `r4` 为最新构建（含第 44–52 节修复、`recycler` 自适应高度、模板构建竞态修复与编辑器跨页面状态修复），可覆盖安装本仓库此前版本（同签名）；`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- 五版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
+- `r5` 为最新构建（新增工具页：Lua 教学手册、项目内替换；修复导入项目列表不刷新与预览多页返回后调试器消失），可覆盖安装本仓库此前版本（同签名）；`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -107,15 +109,15 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 FA2/
 ├── app/                          # IDE 本体（:app，net.fusionapp）
 │   ├── libs/
-│   │   ├── fusionapp-libs.jar    # 未重编类的原始字节码（参与编译 + 7 处 ASM 补丁）
+│   │   ├── fusionapp-libs.jar    # 未重编类的原始字节码（参与编译 + 8 处 ASM 补丁）
 │   │   ├── fusionapp-libs-full.jar  # 原始全量 jar（工具基准，不参与编译）
 │   │   ├── editor-0.24.4.aar     # sora-editor
 │   │   ├── kotlin-stdlib-2.2.21.jar
 │   │   └── collection-1.5.0.jar
 │   └── src/main/
-│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / sync 等，259 个 .java）
+│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / sync 等，264 个 .java）
 │       ├── res/                  # 全量资源（资源 ID 与原包对齐）
-│       ├── assets/               # fusionproject、lua、preloadjs、project 及 templates/modules/material-icons.zip
+│       ├── assets/               # fusionproject、lua、preloadjs、project、manual/code.zip 及 templates/modules/material-icons.zip
 │       ├── jniLibs/arm64-v8a/    # 18 个 .so
 │       └── resources/lua/        # ★ 原包根目录的 22 个 lua，打包后回到 APK 根目录 lua/
 ├── template/                     # 打包模板（:template，net.fusionapp.core）
@@ -206,7 +208,7 @@ gradlew.bat :app:assembleRelease
 
 1. `apktool` 解包 → 资源 / 清单 / assets 原样进入 `app/src/main`。
 2. `jadx` 反编译；`dex2jar` 把 dex 合成 `fusionapp-libs-full.jar`。
-3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（259 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
+3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（264 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
 4. 从全量 jar 中删除已重编的 class 与 R 类，得到 `app/libs/fusionapp-libs.jar`，作为“其余所有类”的字节码来源参与 dex。
 
 这样产物中每个类只出现一次：没有 duplicate class，也不需要为几千个三方类补源码。`net.fusionapp.R$styleable` 例外——AGP 生成的 `R` 不含 styleable，而自定义 View 运行期需要它，因此从 jar 中保留。
@@ -234,7 +236,7 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 
 ### 4. ASM 字节码补丁
 
-对 `app/libs/fusionapp-libs.jar` 打了 7 处补丁（`tools/rebuild_jar.py` 可从 full jar 一键重建）：
+对 `app/libs/fusionapp-libs.jar` 打了 8 处补丁（`tools/rebuild_jar.py` 可从 full jar 一键重建）：
 
 1. **引擎错误 Toast 挂钩**（`PatchEngineToast.java`）：IDE 预览里调试台已捕获的错误，引擎不再重复弹 Toast。
 2. **RSASecurity 静态初始化**（`PatchRsaSecurity.java`）：不再在外部私有目录创建 `PublicKey` / `PrivateKey` 空目录。
@@ -243,6 +245,7 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 5. **BasePagerAdapter 返回键保护**（`PatchFusionUiCoreManager.java`）：`getFragment` 检查适配器类型、索引与元素类型，非引擎适配器返回 null。
 6. **Lua 回调异常兜底**（`PatchLuaCallbackFallback.java`）：回调抛异常时，返回类型为 `WindowInsets` / `WindowInsetsCompat` 则回退为传入实例，避免 NPE。
 7. **编辑器跨页面状态**（`PatchEditorPageState.java`）：编辑器切换项目页面时按页面保存 / 恢复文件列表与当前文件（`EditorPageState.onPageChanged`）。
+8. **导入项目后刷新工程列表**（`PatchProjectListRefresh.java`）：把 `ProjectFragment.B(File)` 替换为 `ProjectListRefresh.refresh(projectViewModel)`，从磁盘重新读取工程列表。
 
 > ⚠️ 修改 `app/src/main/java` 或重新生成 jar 后，需要按顺序运行
 > `tools/reduce_sources.py` → `tools/strip_jar_sora.py` → `tools/strip_jar.py`（或直接用
@@ -296,9 +299,9 @@ android.enableResourceOptimizations=false
 | 清单组件 | 37 个 application / activity / service / provider / receiver 均能在 dex 中找到 |
 | dex 内部引用（`tools/VerifyLinks.java`） | 10014 个类，仅 4 处指向 API 33+ 已移除的框架方法（原包同样如此） |
 | 模板单 dex | 5,599,012 字节 / 5,177 类 / 44,102 method refs / 36,787 field refs |
-| 发布包 `v2.0.0-beta8.7.2-r4` | 12,358,661 字节；内嵌模板与 `template-release-injected.apk` 一致（3,402,465 字节，单 `classes.dex`，`recycler` 高度 `wrap_content`）；IDE 内含 `EditorPageState` |
+| 发布包 `v2.0.0-beta8.7.2-r5` | 12,650,036 字节；内嵌模板与 `template-release-injected.apk` 一致（3,402,465 字节，单 `classes.dex`）；新增 `assets/manual/code.zip`，IDE 内含 `LuaManualActivity` / `ProjectReplaceActivity` / `ProjectListRefresh` 等 |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之 SHA-256 一致 |
-| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步均验证通过 |
+| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页（手册 / 项目内替换）均验证通过 |
 
 > 那 4 处框架 API：`WebSettings.setAppCache*`、`SSLCertificateSocketFactory.getHttpSocketFactory`、
 > `WebChromeClient.onReachedMaxAppCacheSize`。在 Android 9 / 10 等旧系统上仍存在，Android 13+ 已删除；若运行到对应代码路径会抛异常，与原包行为一致。
@@ -324,6 +327,11 @@ android.enableResourceOptimizations=false
 - 构建完成后自动清理生成的临时模板 `app.apk`（`cleanupCoreTemplate`）
 - 修复删除 `template/build` 后构建报“模板注入产物不存在”（`syncCoreTemplate` 只依赖 `:template:injectEngineDex`）
 - 修复代码编辑器切换页面后仍显示上一页面文件 / 标签（新增 `EditorPageState` 与 `PatchEditorPageState`）
+- 修复导入项目后工程列表不刷新（`ProjectListRefresh` + `PatchProjectListRefresh`）（#57）
+- 修复预览进入第二页再返回第一页后调试器消失（每个 `FusionActivity` 独立 `ConsoleOverlay`）（#58）
+- 底部导航“市场”改为“工具”，新增 Lua 教学手册 / 项目内替换卡片（#59–#63）
+- Lua 教学手册：读取 `assets/manual/code.zip`，分类筛选 + 全文搜索，标题列表 + 代码 Dialog（行号 / 高亮 / 一键复制）（#60–#62）
+- 项目内替换：警告确认、工程选择、递归替换 `.lua` / `.aly` 字面量并统计结果（#63）
 
 **构建与打包**
 
@@ -418,7 +426,7 @@ android.enableResourceOptimizations=false
 | `reduce_sources.py` | 迭代 javac，把编译不过的源码移出到 `decompiled/java/` |
 | `strip_jar.py` | 从全量 jar 删除已重编 class 与 R 类（保留 `R$styleable`），生成 `fusionapp-libs.jar` |
 | `strip_jar_sora.py` | 删除与 sora-editor 依赖重复的 kotlin / androidx.collection 类 |
-| `rebuild_jar.py` | 从 `fusionapp-libs-full.jar` 一键重建当前 jar（strip + 7 个 ASM 补丁） |
+| `rebuild_jar.py` | 从 `fusionapp-libs-full.jar` 一键重建当前 jar（strip + 8 个 ASM 补丁） |
 | `check_stubs.py` | 回归闸门：编译源码集中不得残留 jadx `Method not decompiled` 桩 |
 | `inject_styleable.py` | 把 full jar 的 `net.fusionapp/R$styleable.class` 注入当前 jar |
 | `MemberDiff.java` | 对比重编类与原始 jar 的成员差异；`refs` 模式检查悬空引用 |
@@ -430,6 +438,7 @@ android.enableResourceOptimizations=false
 | `PatchFusionUiCoreManager.java` | ASM 补丁：`getFragment` 适配器类型 / 越界保护 |
 | `PatchLuaCallbackFallback.java` | ASM 补丁：Lua 回调异常时回退 WindowInsets 实例 |
 | `PatchEditorPageState.java` | ASM 补丁：切换项目页面时保存 / 恢复编辑器文件状态 |
+| `PatchProjectListRefresh.java` | ASM 补丁：导入工程后刷新工程列表 |
 | `PublicizeKotlin.java` | 把 Kotlin 类 / 成员从包私有改为 public，便于 javac 编译 |
 | `RenameStyleable.java` | 处理 `R$styleable` 被 AGP 生成类遮蔽的问题 |
 | `lib/asm-9.5.jar` 等 | 上述 Java 工具依赖的 ASM |
