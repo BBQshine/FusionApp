@@ -41,7 +41,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | Lua 代码编辑器 | 基于 sora-editor 0.24.4（已补丁）：高亮、补全（内置库 / Android 类方法 / 用户函数）、缩进参考线、格式化、自动缩进、自动保存、文件浏览 |
 | 界面配置 | 页面 / 布局可视化选择与编辑（`UISelectorActivity`、`TextEditorActivity`） |
 | 打包 APK | 将工程资源、页面与图标注入模板引擎，生成可安装的独立 APK（“打包”/“优化打包”） |
-| 资源库 | 工程模板（`templates.zip`）、模块（`modules.zip`）、Material 图标、图标设计器 |
+| 资源库 | 工程模板（`templates.zip`）、模块（`modules.zip`）、Material 图标 |
+| 图标设计器 | 新设计器：快速 / 高级面板、蒙版与渐变、颜色 / 大小 / 变换 / 阴影、972 个本地 material 图标 + Iconfont 搜索、取色器、SVG 导入、192px PNG 导出 |
 | 开发辅助 | API 浏览器（类 / 成员索引，复制 `import` 代码）、Lua 官方手册、导入分析（后台执行 + 预建索引）、语法查错、类详情 |
 | 预览调试台 | 仅 IDE 预览时出现的悬浮控制台，捕获 `print`/`error`/`assert` 与运行时 / 语法错误 |
 | 稳定性 | Splash 防白屏、ErrorActivity、崩溃日志、覆盖安装自动刷新资源 |
@@ -96,7 +97,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2-r6`（最新） | `FusionApp-2.0.0-beta8.7.2-r6-arm64.apk` | 12,689,474 字节 | `1c81f7561dc0998a8cd8914ef826d3d01db51b900291f9e84f436a29d97defae` |
+| `v2.0.0-beta8.7.2-r7`（最新） | `FusionApp-2.0.0-beta8.7.2-r7-arm64.apk` | 12,728,081 字节 | `7c65fd781b79d3c63e775a7d43069cb35128b33d2b0b06513ee7a619681c991f` |
+| `v2.0.0-beta8.7.2-r6` | `FusionApp-2.0.0-beta8.7.2-r6-arm64.apk` | 12,689,474 字节 | `1c81f7561dc0998a8cd8914ef826d3d01db51b900291f9e84f436a29d97defae` |
 | `v2.0.0-beta8.7.2-r5` | `FusionApp-2.0.0-beta8.7.2-r5-arm64.apk` | 12,650,036 字节 | `6008ee6ff9535366cee67ed3ec83d3605a094ac9c28f8c197a35f0a5f161aa00` |
 | `v2.0.0-beta8.7.2-r4` | `FusionApp-2.0.0-beta8.7.2-r4-arm64.apk` | 12,358,661 字节 | `0601cbd16250753c1424f9964aa8ba77f2b193800686c19af7534df721dd7668` |
 | `v2.0.0-beta8.7.2-r3` | `FusionApp-2.0.0-beta8.7.2-r3-arm64.apk` | 12,357,816 字节 | `8c819eb0b73f26da2794fefdb97d5be3a092f549e68fd9834bc4886ee310629d` |
@@ -105,9 +107,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 **安装注意**
 
-- 六版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
-- `r6` 为最新构建（新增代码补全、缩进参考线、项目级 `permission.xml` 权限编辑器、WebView 图片上传 / 相机麦克风 / 视频全屏；修复 Release `R$styleable` 重复定义等），可覆盖安装本仓库此前版本（同签名）；`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- 七版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
+- `r7` 为最新构建（修复模板 `AppTheme` 窗口背景残留图标；新建项目默认包名改为 `com.example.`；替换为 icon.zip 的新图标设计器），可覆盖安装本仓库此前版本（同签名）；`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -117,14 +119,14 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 FA2/
 ├── app/                          # IDE 本体（:app，net.fusionapp）
 │   ├── libs/
-│   │   ├── fusionapp-libs.jar    # 未重编类的原始字节码（参与编译 + 13 处 ASM 补丁）
+│   │   ├── fusionapp-libs.jar    # 未重编类的原始字节码（参与编译 + 15 处 ASM 补丁）
 │   │   ├── fusionapp-libs-full.jar  # 原始全量 jar（工具基准，不参与编译）
 │   │   ├── editor-0.24.4.aar     # sora-editor（已补丁选择柄滚动速度）
 │   │   ├── editor-0.24.4-original.aar # 上游原始 AAR（patch 基准）
 │   │   ├── kotlin-stdlib-2.2.21.jar
 │   │   └── collection-1.5.0.jar
 │   └── src/main/
-│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / sync 等，274 个 .java）
+│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / sync 等，289 个 .java）
 │       ├── res/                  # 全量资源（资源 ID 与原包对齐）
 │       ├── assets/               # fusionproject、lua、preloadjs、project、manual/code.zip、pm/permission.xml 及 templates/modules/material-icons.zip
 │       ├── jniLibs/arm64-v8a/    # 18 个 .so
@@ -217,7 +219,7 @@ gradlew.bat :app:assembleRelease
 
 1. `apktool` 解包 → 资源 / 清单 / assets 原样进入 `app/src/main`。
 2. `jadx` 反编译；`dex2jar` 把 dex 合成 `fusionapp-libs-full.jar`。
-3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（274 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
+3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（289 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
 4. 从全量 jar 中删除已重编的 class 与 R 类，得到 `app/libs/fusionapp-libs.jar`，作为“其余所有类”的字节码来源参与 dex。
 
 这样产物中每个类只出现一次：没有 duplicate class，也不需要为几千个三方类补源码。jar 里的 `R$styleable` 以私有类 `net.fusionapp.RStyleable` 的形式保留（避免与 AGP 生成的 `R$styleable` 冲突，Release 构建也不会重复定义），自定义 View 运行期使用它。
@@ -245,7 +247,7 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 
 ### 4. ASM 字节码补丁
 
-对 `app/libs/fusionapp-libs.jar` 打了 13 处补丁（`tools/rebuild_jar.py` 可从 full jar 一键重建）：
+对 `app/libs/fusionapp-libs.jar` 打了 15 处补丁（`tools/rebuild_jar.py` 可从 full jar 一键重建）：
 
 1. **引擎错误 Toast 挂钩**（`PatchEngineToast.java`）：IDE 预览里调试台已捕获的错误，引擎不再重复弹 Toast。
 2. **RSASecurity 静态初始化**（`PatchRsaSecurity.java`）：不再在外部私有目录创建 `PublicKey` / `PrivateKey` 空目录。
@@ -260,6 +262,8 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 11. **项目权限清单初始化**（`PatchProjectPermissionBootstrap.java`）：加载工程时确保存在 `permission.xml`，新建工程从 `assets/pm/permission.xml` 复制。
 12. **清单权限入口**（`PatchManifestPermissionEntry.java`）：把旧的“权限设定”对话框入口替换为 `PermissionEditorActivity`（XML 编辑器）。
 13. **打包替换权限**（`PatchPackagingPermissionXml.java`）：打包时用项目 `permission.xml` 替换模板清单权限，并从临时 assets 中删除该文件。
+14. **默认项目包名**（`PatchDefaultProjectPackage.java`）：把 `net.fusionapp.ui.f.e.a` 的 `"myapp.%s"` 常量改为 `"com.example.%s"`。
+15. **默认包名回退**（`PatchDefaultProjectPackageFallback.java`）：新建项目对话框的 `onTextChanged` 在格式化结果为 `com.example.` 时回退为 `com.example.app`。
 
 > ⚠️ 修改 `app/src/main/java` 或重新生成 jar 后，需要按顺序运行
 > `tools/reduce_sources.py` → `tools/strip_jar_sora.py` → `tools/strip_jar.py`（或直接用
@@ -317,9 +321,10 @@ android.enableResourceOptimizations=false
 | dex 内部引用（`tools/VerifyLinks.java`） | 10014 个类，仅 4 处指向 API 33+ 已移除的框架方法（原包同样如此） |
 | 模板单 dex | 5,607,976 字节 / 5,183 类 / 44,158 method refs / 36,824 field refs |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
-| 发布包 `v2.0.0-beta8.7.2-r6` | 12,689,474 字节；内嵌模板与 `template-release-injected.apk` 一致（3,406,561 字节，单 `classes.dex`）；含 `assets/pm/permission.xml`；IDE 内含 `LuaCodeEditor` / `LuaCompletionEngine` / `PermissionEditorActivity` / `PermissionXml` / `WebMediaPermissionActivity` 等 |
+| 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
+| 发布包 `v2.0.0-beta8.7.2-r7` | 12,728,081 字节；内嵌模板与 `template-release-injected.apk` 一致（3,406,561 字节，单 `classes.dex`）；`AppTheme` 窗口背景为 `@color/white`；IDE 内含 `com/icon/designer/*` 新图标设计器 |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之 SHA-256 一致 |
-| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限均验证通过 |
+| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器均验证通过 |
 
 > 那 4 处框架 API：`WebSettings.setAppCache*`、`SSLCertificateSocketFactory.getHttpSocketFactory`、
 > `WebChromeClient.onReachedMaxAppCacheSize`。在 Android 9 / 10 等旧系统上仍存在，Android 13+ 已删除；若运行到对应代码路径会抛异常，与原包行为一致。
@@ -357,6 +362,9 @@ android.enableResourceOptimizations=false
 - WebView：图片上传 / 相机麦克风权限；视频全屏沉浸与方向恢复（#75–#76）
 - 清单权限改为项目级 `permission.xml`：XML 编辑器 + 打包替换（#77）
 - 修复 Release 构建 `R$styleable` 重复定义（jar 只保留 `RStyleable`）（#78）
+- 修复打包 App 主页面残留开屏图标：模板 `AppTheme` 的 `windowBackground` 改为 `@color/white`（#79）
+- 新建项目默认包名 `myapp.` → `com.example.`，空名回退 `com.example.app`（#80 #81）
+- 用 icon.zip 的新图标设计器替换旧版（`com.icon.designer.*` + 兼容入口 `IconDesignerActivity`）（#82）
 
 **构建与打包**
 
@@ -452,7 +460,7 @@ android.enableResourceOptimizations=false
 | `reduce_sources.py` | 迭代 javac，把编译不过的源码移出到 `decompiled/java/` |
 | `strip_jar.py` | 从全量 jar 删除已重编 class 与 R 类（保留 `RStyleable`），生成 `fusionapp-libs.jar` |
 | `strip_jar_sora.py` | 删除与 sora-editor 依赖重复的 kotlin / androidx.collection 类 |
-| `rebuild_jar.py` | 从 `fusionapp-libs-full.jar` 一键重建当前 jar（strip + 13 个 ASM 补丁） |
+| `rebuild_jar.py` | 从 `fusionapp-libs-full.jar` 一键重建当前 jar（strip + 15 个 ASM 补丁；剥离旧 `IconDesignerActivity`） |
 | `check_stubs.py` | 回归闸门：编译源码集中不得残留 jadx `Method not decompiled` 桩 |
 | `inject_styleable.py` | 历史一次性工具：注入 full jar 的 `R$styleable.class`（现由 `RenameStyleable` 重命名为 `RStyleable`） |
 | `MemberDiff.java` | 对比重编类与原始 jar 的成员差异；`refs` 模式检查悬空引用 |
@@ -470,6 +478,8 @@ android.enableResourceOptimizations=false
 | `PatchProjectPermissionBootstrap.java` | ASM 补丁：项目 `permission.xml` 初始化 |
 | `PatchManifestPermissionEntry.java` | ASM 补丁：权限设定入口改为 XML 编辑器 |
 | `PatchPackagingPermissionXml.java` | ASM 补丁：打包时用项目权限 XML 替换模板权限 |
+| `PatchDefaultProjectPackage.java` | ASM 补丁：默认项目包名 `myapp.` 改为 `com.example.` |
+| `PatchDefaultProjectPackageFallback.java` | ASM 补丁：包名空值回退 `com.example.app` |
 | `PatchSoraEdgeScroll.java` | ASM 补丁：sora-editor `EditorTouchEventHandler` 阈值 / 初始步长 |
 | `patch_editor_aar.py` | 用 ASM 补丁 sora-editor AAR（选择柄边缘滚动速度），输出 `editor-0.24.4.aar` |
 | `patch_template_http_guard.py` | 模板引擎补丁：HttpGuard（抓包时改写 URL） |
