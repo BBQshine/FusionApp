@@ -38,7 +38,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 能力 | 说明 |
 | --- | --- |
 | 工程管理 | 新建 / 打开 / 导入工程；页面（`pages/*/main.lua`）、`view.json`、`control.json`、主题（`theme/*.json`）、应用图标 |
-| Lua 代码编辑器 | 基于 sora-editor 0.24.4：高亮、补全、格式化、自动缩进、自动保存、文件浏览 |
+| Lua 代码编辑器 | 基于 sora-editor 0.24.4（已补丁）：高亮、补全（内置库 / Android 类方法 / 用户函数）、缩进参考线、格式化、自动缩进、自动保存、文件浏览 |
 | 界面配置 | 页面 / 布局可视化选择与编辑（`UISelectorActivity`、`TextEditorActivity`） |
 | 打包 APK | 将工程资源、页面与图标注入模板引擎，生成可安装的独立 APK（“打包”/“优化打包”） |
 | 资源库 | 工程模板（`templates.zip`）、模块（`modules.zip`）、Material 图标、图标设计器 |
@@ -46,6 +46,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 预览调试台 | 仅 IDE 预览时出现的悬浮控制台，捕获 `print`/`error`/`assert` 与运行时 / 语法错误 |
 | 稳定性 | Splash 防白屏、ErrorActivity、崩溃日志、覆盖安装自动刷新资源 |
 | 工具页 | Lua 教学手册（`assets/manual/code.zip`：分类 / 全文搜索 / 代码 Dialog + 一键复制 + 语法高亮）、项目内替换（`.lua` / `.aly` 字面量批量替换） |
+| 权限清单 | 项目级 `permission.xml`：XML 编辑器（语法检查 / 格式化 / 权限词典），打包时替换模板清单权限 |
+| WebView | 图片上传、相机 / 麦克风权限；视频全屏沉浸式（隐藏系统栏、退出恢复方向） |
 | 账号 | 登录 / 注册 / 找回密码 |
 
 ### Lua 代码编辑器
@@ -56,7 +58,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 - **自动缩进**：2 空格；`getIndentAdvance()` 按块平衡计算 `if/for/while/function/repeat/switch/{` 与 `end/until/}`，`else/elseif` 不改变平衡
 - **格式化**：逐行整理缩进（2 空格，`else` 半档），格式化后保持光标与滚动位置
 - **自动保存**：1.5 秒防抖，`onPause` / `onStop` / 切文件时兜底写盘
-- **补全**：Lua 关键字 + `string` / `table` / `math` / `os` / `io` / `coroutine` / `luajava` 等常用库
+- **补全**：Lua 标准库、`http` / `cjson` / `import` 等内置模块，Android / Java 类、方法与字段，用户自定义函数
+- **缩进参考线**：按 2 空格层级绘制，跟随缩放 / 行高变化；滚动后位置正确
+- **选择柄自动滚动**：修复 sora-editor 边缘滚动加速不生效的问题（`isSameSign` 阈值 / 初始步长 8dp → 12dp）
 - **搜索**：内置搜索；空查询时点“下一个 / 上一个”不再崩溃
 - **语法查错**：“代码 → 语法查错”用本地 `loadstring` 只编译不执行，不再下载远程脚本
 - **导航**：转到 → 函数 弹出函数列表
@@ -75,6 +79,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 - 打包产物底座 `net.fusionapp.core`：资源 / 清单 / Lua / so 可修改，引擎类使用原始 dex（不重新编译）
 - 构建时由 D8 合并引擎 dex 与模块类（`CrashLogger`、`LuaErrorRecovery`、`LuaCallbackFallback`）→ **单一 `classes.dex`**（5,599,012 字节）
 - 引擎补丁：`LuaApplication` 目录私有化、崩溃日志、SSL 弹窗错误码转字符串、`BasePagerAdapter` 返回键保护、WindowInsets 回调兜底
+- WebView 图片上传 / 相机麦克风权限、视频全屏沉浸式（与 IDE 侧一致）
+- 模板 `Http` 请求内置 `HttpGuard`：检测到抓包 / TLS MITM 时把 URL 改写为 `https://www.baidu.com/`，回调 `content` 返回 `nil`（仅模板启用）
+- 打包时清单权限由项目 `permission.xml` 替换；生成的 App assets 不包含该文件
 - 模板 Splash 跟随系统深浅色；运行期错误写入外部私有目录 `files/crash/`
 - 遇到 `Invalid base64 text` 时自动 `recreate()` 自愈（每进程最多一次）
 - 模板资源 ID 与原模板完全一致（`template/stable-ids.txt`，3063 项）
@@ -89,7 +96,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2-r5`（最新） | `FusionApp-2.0.0-beta8.7.2-r5-arm64.apk` | 12,650,036 字节 | `6008ee6ff9535366cee67ed3ec83d3605a094ac9c28f8c197a35f0a5f161aa00` |
+| `v2.0.0-beta8.7.2-r6`（最新） | `FusionApp-2.0.0-beta8.7.2-r6-arm64.apk` | 12,689,474 字节 | `1c81f7561dc0998a8cd8914ef826d3d01db51b900291f9e84f436a29d97defae` |
+| `v2.0.0-beta8.7.2-r5` | `FusionApp-2.0.0-beta8.7.2-r5-arm64.apk` | 12,650,036 字节 | `6008ee6ff9535366cee67ed3ec83d3605a094ac9c28f8c197a35f0a5f161aa00` |
 | `v2.0.0-beta8.7.2-r4` | `FusionApp-2.0.0-beta8.7.2-r4-arm64.apk` | 12,358,661 字节 | `0601cbd16250753c1424f9964aa8ba77f2b193800686c19af7534df721dd7668` |
 | `v2.0.0-beta8.7.2-r3` | `FusionApp-2.0.0-beta8.7.2-r3-arm64.apk` | 12,357,816 字节 | `8c819eb0b73f26da2794fefdb97d5be3a092f549e68fd9834bc4886ee310629d` |
 | `v2.0.0-beta8.7.2-r2` | `FusionApp-2.0.0-beta8.7.2-r2-arm64.apk` | 12,357,815 字节 | `8b32b0dba939184c4f691b9ded6979116f2c375151d7c004d37741a408fb02f8` |
@@ -97,9 +105,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 **安装注意**
 
-- 五版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
-- `r5` 为最新构建（新增工具页：Lua 教学手册、项目内替换；修复导入项目列表不刷新与预览多页返回后调试器消失），可覆盖安装本仓库此前版本（同签名）；`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- 六版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
+- `r6` 为最新构建（新增代码补全、缩进参考线、项目级 `permission.xml` 权限编辑器、WebView 图片上传 / 相机麦克风 / 视频全屏；修复 Release `R$styleable` 重复定义等），可覆盖安装本仓库此前版本（同签名）；`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -109,15 +117,16 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 FA2/
 ├── app/                          # IDE 本体（:app，net.fusionapp）
 │   ├── libs/
-│   │   ├── fusionapp-libs.jar    # 未重编类的原始字节码（参与编译 + 8 处 ASM 补丁）
+│   │   ├── fusionapp-libs.jar    # 未重编类的原始字节码（参与编译 + 13 处 ASM 补丁）
 │   │   ├── fusionapp-libs-full.jar  # 原始全量 jar（工具基准，不参与编译）
-│   │   ├── editor-0.24.4.aar     # sora-editor
+│   │   ├── editor-0.24.4.aar     # sora-editor（已补丁选择柄滚动速度）
+│   │   ├── editor-0.24.4-original.aar # 上游原始 AAR（patch 基准）
 │   │   ├── kotlin-stdlib-2.2.21.jar
 │   │   └── collection-1.5.0.jar
 │   └── src/main/
-│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / sync 等，264 个 .java）
+│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / sync 等，274 个 .java）
 │       ├── res/                  # 全量资源（资源 ID 与原包对齐）
-│       ├── assets/               # fusionproject、lua、preloadjs、project、manual/code.zip 及 templates/modules/material-icons.zip
+│       ├── assets/               # fusionproject、lua、preloadjs、project、manual/code.zip、pm/permission.xml 及 templates/modules/material-icons.zip
 │       ├── jniLibs/arm64-v8a/    # 18 个 .so
 │       └── resources/lua/        # ★ 原包根目录的 22 个 lua，打包后回到 APK 根目录 lua/
 ├── template/                     # 打包模板（:template，net.fusionapp.core）
@@ -125,7 +134,7 @@ FA2/
 │   │   ├── classes.dex           # 引擎字节码（已打补丁，不重编）
 │   │   ├── classes-original.dex  # 原始引擎备份
 │   │   └── original-app.apk      # 原始模板备份
-│   ├── src/main/                 # CrashLogger / LuaErrorRecovery / LuaCallbackFallback 源码 + 资源 / 清单 / lua / so
+│   ├── src/main/                 # CrashLogger / LuaCallbackFallback / HttpGuard / WebMediaPermission* 等源码 + 资源 / 清单 / lua / so
 │   └── stable-ids.txt            # 模板资源 ID 表（3063 项）
 ├── decompiled/java/              # 无法编译的 jadx 参考源码（254 个 .java，不参与编译）
 ├── tools/                        # 逆向、补丁与校验脚本
@@ -208,10 +217,10 @@ gradlew.bat :app:assembleRelease
 
 1. `apktool` 解包 → 资源 / 清单 / assets 原样进入 `app/src/main`。
 2. `jadx` 反编译；`dex2jar` 把 dex 合成 `fusionapp-libs-full.jar`。
-3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（264 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
+3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（274 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
 4. 从全量 jar 中删除已重编的 class 与 R 类，得到 `app/libs/fusionapp-libs.jar`，作为“其余所有类”的字节码来源参与 dex。
 
-这样产物中每个类只出现一次：没有 duplicate class，也不需要为几千个三方类补源码。`net.fusionapp.R$styleable` 例外——AGP 生成的 `R` 不含 styleable，而自定义 View 运行期需要它，因此从 jar 中保留。
+这样产物中每个类只出现一次：没有 duplicate class，也不需要为几千个三方类补源码。jar 里的 `R$styleable` 以私有类 `net.fusionapp.RStyleable` 的形式保留（避免与 AGP 生成的 `R$styleable` 冲突，Release 构建也不会重复定义），自定义 View 运行期使用它。
 
 ### 2. 资源 ID 对齐（关键）
 
@@ -236,7 +245,7 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 
 ### 4. ASM 字节码补丁
 
-对 `app/libs/fusionapp-libs.jar` 打了 8 处补丁（`tools/rebuild_jar.py` 可从 full jar 一键重建）：
+对 `app/libs/fusionapp-libs.jar` 打了 13 处补丁（`tools/rebuild_jar.py` 可从 full jar 一键重建）：
 
 1. **引擎错误 Toast 挂钩**（`PatchEngineToast.java`）：IDE 预览里调试台已捕获的错误，引擎不再重复弹 Toast。
 2. **RSASecurity 静态初始化**（`PatchRsaSecurity.java`）：不再在外部私有目录创建 `PublicKey` / `PrivateKey` 空目录。
@@ -246,6 +255,11 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 6. **Lua 回调异常兜底**（`PatchLuaCallbackFallback.java`）：回调抛异常时，返回类型为 `WindowInsets` / `WindowInsetsCompat` 则回退为传入实例，避免 NPE。
 7. **编辑器跨页面状态**（`PatchEditorPageState.java`）：编辑器切换项目页面时按页面保存 / 恢复文件列表与当前文件（`EditorPageState.onPageChanged`）。
 8. **导入项目后刷新工程列表**（`PatchProjectListRefresh.java`）：把 `ProjectFragment.B(File)` 替换为 `ProjectListRefresh.refresh(projectViewModel)`，从磁盘重新读取工程列表。
+9. **AgentWeb 媒体权限**（`PatchAgentWebPermission.java`）：给 `DefaultChromeClient` 增加 `onPermissionRequest()`，把相机 / 麦克风权限交给 `WebMediaPermissionHelper` 申请并 `grant()`。
+10. **AgentWeb 视频全屏**（`PatchAgentWebVideoFullscreen.java`）：进入视频全屏前 `WebVideoFullscreenHelper.enter()` 隐藏系统栏，退出时 `exit()` 恢复系统 UI 与屏幕方向。
+11. **项目权限清单初始化**（`PatchProjectPermissionBootstrap.java`）：加载工程时确保存在 `permission.xml`，新建工程从 `assets/pm/permission.xml` 复制。
+12. **清单权限入口**（`PatchManifestPermissionEntry.java`）：把旧的“权限设定”对话框入口替换为 `PermissionEditorActivity`（XML 编辑器）。
+13. **打包替换权限**（`PatchPackagingPermissionXml.java`）：打包时用项目 `permission.xml` 替换模板清单权限，并从临时 assets 中删除该文件。
 
 > ⚠️ 修改 `app/src/main/java` 或重新生成 jar 后，需要按顺序运行
 > `tools/reduce_sources.py` → `tools/strip_jar_sora.py` → `tools/strip_jar.py`（或直接用
@@ -256,9 +270,9 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 把引擎 dex 经 dex2jar 转回 jar 再交给 D8 会破坏个别类的校验器语义（实测 `WindowInsetsCompat$BuilderImpl29` 在 Android 15 上 `VerifyError`，模板一启动就崩）。因此：
 
 - 引擎保留原始 dex（`template/engine/classes.dex`），只通过 apktool 改 smali 打补丁，再重建 dex。
-- 模板模块只编译 `CrashLogger` / `LuaErrorRecovery` / `LuaCallbackFallback` 这几个类。
+- 模板模块编译 `CrashLogger` / `LuaErrorRecovery` / `LuaCallbackFallback` / `HttpGuard` / `WebMediaPermission*` / `WebVideoFullscreenHelper` 等类。
 - `injectEngineDex` 用 build-tools 的 `d8.bat` 把引擎 dex（dex 输入）与模块 class 直接合并成**唯一的** `classes.dex`，检测到生成第二个 dex 时直接报错，不会静默回到多 dex。
-- 合并后引擎的 5173 个类逐类对比，**0 条指令差异**，只新增了 4 个模块类（`CrashLogger`、`LuaErrorRecovery`、`LuaErrorRecovery$1`、`LuaCallbackFallback`）。
+- D8 合并不会重新编译引擎类（合并前后引擎指令一致），只新增模板模块自己的类（`CrashLogger`、`LuaErrorRecovery`、`LuaCallbackFallback`、`HttpGuard`、`WebMediaPermission*`、`WebVideoFullscreenHelper` 等）。
 
 引擎补丁记录（由 `tools/patch_template_*.py` 生成）：
 
@@ -270,6 +284,9 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 | `patch_template_ssl.py` | SSL 错误弹窗把错误码转成字符串 |
 | `patch_template_pager_cast.py` | `getFragment` 适配器类型 / 越界保护 |
 | `patch_template_lua_callback.py` | Lua 回调异常时回退 WindowInsets 实例 |
+| `patch_template_http_guard.py` | 模板 Http 请求在检测到抓包时把 URL 改写为 `https://www.baidu.com/` |
+| `patch_template_video_fullscreen.py` | 模板 WebView 视频全屏：隐藏系统栏、退出恢复方向 |
+| `patch_template_webview_permissions.py` | 模板 WebView `onPermissionRequest`：处理相机 / 麦克风权限 |
 
 ### 6. 关闭 release 资源优化
 
@@ -298,10 +315,11 @@ android.enableResourceOptimizations=false
 | 根目录 `lua/` | 22 个文件，SHA-256 与原包一致 |
 | 清单组件 | 37 个 application / activity / service / provider / receiver 均能在 dex 中找到 |
 | dex 内部引用（`tools/VerifyLinks.java`） | 10014 个类，仅 4 处指向 API 33+ 已移除的框架方法（原包同样如此） |
-| 模板单 dex | 5,599,012 字节 / 5,177 类 / 44,102 method refs / 36,787 field refs |
-| 发布包 `v2.0.0-beta8.7.2-r5` | 12,650,036 字节；内嵌模板与 `template-release-injected.apk` 一致（3,402,465 字节，单 `classes.dex`）；新增 `assets/manual/code.zip`，IDE 内含 `LuaManualActivity` / `ProjectReplaceActivity` / `ProjectListRefresh` 等 |
+| 模板单 dex | 5,607,976 字节 / 5,183 类 / 44,158 method refs / 36,824 field refs |
+| Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
+| 发布包 `v2.0.0-beta8.7.2-r6` | 12,689,474 字节；内嵌模板与 `template-release-injected.apk` 一致（3,406,561 字节，单 `classes.dex`）；含 `assets/pm/permission.xml`；IDE 内含 `LuaCodeEditor` / `LuaCompletionEngine` / `PermissionEditorActivity` / `PermissionXml` / `WebMediaPermissionActivity` 等 |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之 SHA-256 一致 |
-| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页（手册 / 项目内替换）均验证通过 |
+| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限均验证通过 |
 
 > 那 4 处框架 API：`WebSettings.setAppCache*`、`SSLCertificateSocketFactory.getHttpSocketFactory`、
 > `WebChromeClient.onReachedMaxAppCacheSize`。在 Android 9 / 10 等旧系统上仍存在，Android 13+ 已删除；若运行到对应代码路径会抛异常，与原包行为一致。
@@ -332,6 +350,13 @@ android.enableResourceOptimizations=false
 - 底部导航“市场”改为“工具”，新增 Lua 教学手册 / 项目内替换卡片（#59–#63）
 - Lua 教学手册：读取 `assets/manual/code.zip`，分类筛选 + 全文搜索，标题列表 + 代码 Dialog（行号 / 高亮 / 一键复制）（#60–#62）
 - 项目内替换：警告确认、工程选择、递归替换 `.lua` / `.aly` 字面量并统计结果（#63）
+- 模板防抓包：仅模板保留 `HttpGuard`，检测到抓包时改写 Lua Http URL，回调 `content` 返回 `nil`（#64–#67）
+- 编辑器：选择柄边缘自动滚动加速（补丁 sora-editor AAR）（#68）
+- 编辑器：缩进参考线、缩放 / 滚动偏移修复（`LuaCodeEditor`）（#69–#73）
+- 代码补全：内置库 / Android 类方法 / 用户函数（`LuaCompletionEngine`）（#74）
+- WebView：图片上传 / 相机麦克风权限；视频全屏沉浸与方向恢复（#75–#76）
+- 清单权限改为项目级 `permission.xml`：XML 编辑器 + 打包替换（#77）
+- 修复 Release 构建 `R$styleable` 重复定义（jar 只保留 `RStyleable`）（#78）
 
 **构建与打包**
 
@@ -380,6 +405,7 @@ android.enableResourceOptimizations=false
 - **自愈不是根因修复**：`Invalid base64 text` 只会重试一次；如果打包产物文件确实损坏，第二次仍会报错。
 - **无自动化测试**：验证依赖 `tools/` 下的校验脚本与真机手工回归。
 - **IDE 自身仍是多 dex**（约 17 个），单 dex 只针对打包模板。
+- **防抓包范围有限**：仅模板的 Lua `Http` 请求在检测到抓包时改写 URL（WebView / 自行建立的网络栈不受控）；IDE 预览不启用。
 
 ---
 
@@ -424,11 +450,11 @@ android.enableResourceOptimizations=false
 | `patch_template_pager_cast.py` | 模板引擎补丁：`getFragment` 适配器类型 / 越界保护 |
 | `patch_template_lua_callback.py` | 模板引擎补丁：Lua 回调异常时回退 WindowInsets 实例 |
 | `reduce_sources.py` | 迭代 javac，把编译不过的源码移出到 `decompiled/java/` |
-| `strip_jar.py` | 从全量 jar 删除已重编 class 与 R 类（保留 `R$styleable`），生成 `fusionapp-libs.jar` |
+| `strip_jar.py` | 从全量 jar 删除已重编 class 与 R 类（保留 `RStyleable`），生成 `fusionapp-libs.jar` |
 | `strip_jar_sora.py` | 删除与 sora-editor 依赖重复的 kotlin / androidx.collection 类 |
-| `rebuild_jar.py` | 从 `fusionapp-libs-full.jar` 一键重建当前 jar（strip + 8 个 ASM 补丁） |
+| `rebuild_jar.py` | 从 `fusionapp-libs-full.jar` 一键重建当前 jar（strip + 13 个 ASM 补丁） |
 | `check_stubs.py` | 回归闸门：编译源码集中不得残留 jadx `Method not decompiled` 桩 |
-| `inject_styleable.py` | 把 full jar 的 `net.fusionapp/R$styleable.class` 注入当前 jar |
+| `inject_styleable.py` | 历史一次性工具：注入 full jar 的 `R$styleable.class`（现由 `RenameStyleable` 重命名为 `RStyleable`） |
 | `MemberDiff.java` | 对比重编类与原始 jar 的成员差异；`refs` 模式检查悬空引用 |
 | `VerifyLinks.java` | 对 APK 的 dex 做全量内部引用解析检查 |
 | `PatchEngineToast.java` | ASM 补丁：IDE 引擎错误 Toast 挂钩调试台 |
@@ -439,6 +465,16 @@ android.enableResourceOptimizations=false
 | `PatchLuaCallbackFallback.java` | ASM 补丁：Lua 回调异常时回退 WindowInsets 实例 |
 | `PatchEditorPageState.java` | ASM 补丁：切换项目页面时保存 / 恢复编辑器文件状态 |
 | `PatchProjectListRefresh.java` | ASM 补丁：导入工程后刷新工程列表 |
+| `PatchAgentWebPermission.java` | ASM 补丁：AgentWeb `onPermissionRequest` 媒体权限 |
+| `PatchAgentWebVideoFullscreen.java` | ASM 补丁：AgentWeb 视频全屏系统栏 / 方向 |
+| `PatchProjectPermissionBootstrap.java` | ASM 补丁：项目 `permission.xml` 初始化 |
+| `PatchManifestPermissionEntry.java` | ASM 补丁：权限设定入口改为 XML 编辑器 |
+| `PatchPackagingPermissionXml.java` | ASM 补丁：打包时用项目权限 XML 替换模板权限 |
+| `PatchSoraEdgeScroll.java` | ASM 补丁：sora-editor `EditorTouchEventHandler` 阈值 / 初始步长 |
+| `patch_editor_aar.py` | 用 ASM 补丁 sora-editor AAR（选择柄边缘滚动速度），输出 `editor-0.24.4.aar` |
+| `patch_template_http_guard.py` | 模板引擎补丁：HttpGuard（抓包时改写 URL） |
+| `patch_template_video_fullscreen.py` | 模板引擎补丁：视频全屏隐藏系统栏 / 恢复方向 |
+| `patch_template_webview_permissions.py` | 模板引擎补丁：WebView 相机 / 麦克风权限 |
 | `PublicizeKotlin.java` | 把 Kotlin 类 / 成员从包私有改为 public，便于 javac 编译 |
 | `RenameStyleable.java` | 处理 `R$styleable` 被 AGP 生成类遮蔽的问题 |
 | `lib/asm-9.5.jar` 等 | 上述 Java 工具依赖的 ASM |
