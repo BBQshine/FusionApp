@@ -6,7 +6,7 @@ SSL dialog setMessage(int) fix, non-engine pager adapter cast fix,
 Lua callback exception fallback, per-page editor state, project list refresh,
 AgentWeb media permissions, AgentWeb video fullscreen immersive mode,
 project permission.xml bootstrap and packaging permission replacement,
-default new-project package prefix and its empty-name fallback),
+default new-project package prefix and its empty-name fallback, DEX migration hook),
 re-inject the full R$styleable (AGP only generates styleables used by app/libs,
 dropping the rest), and finally rename it to RStyleable so AGP's generated
 net.fusionapp.R$styleable cannot shadow it.
@@ -97,6 +97,7 @@ steps = [
     ('PatchPackagingPermissionXml', 'jar-p3-packaging-permission-xml.jar'),
     ('PatchDefaultProjectPackage', 'jar-p3-default-project-package.jar'),
     ('PatchDefaultProjectPackageFallback', 'jar-p3-default-project-package-fallback.jar'),
+    ('PatchDexMigration', 'jar-p3-dex-migration.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

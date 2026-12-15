@@ -41,6 +41,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | Lua 代码编辑器 | 基于 sora-editor 0.24.4（已补丁）：高亮、补全（内置库 / Android 类方法 / 用户函数）、缩进参考线、格式化、自动缩进、自动保存、文件浏览 |
 | 界面配置 | 页面 / 布局可视化选择与编辑（`UISelectorActivity`、`TextEditorActivity`） |
 | 打包 APK | 将工程资源、页面与图标注入模板引擎，生成可安装的独立 APK（“打包”/“优化打包”） |
+| DEX迁移 | 设置项：开启后打包时把项目 `libs` 中的 dex 依次迁移为 APK 根目录 `classes2.dex`…；`libs` 里还有其他文件时只移走 dex 并保留目录（默认关闭，关闭时原样打包） |
 | 资源库 | 工程模板（`templates.zip`）、模块（`modules.zip`）、Material 图标 |
 | 图标设计器 | 新设计器：快速 / 高级面板、蒙版与渐变、颜色 / 大小 / 变换 / 阴影、972 个本地 material 图标 + Iconfont 搜索、取色器、SVG 导入、192px PNG 导出 |
 | 开发辅助 | API 浏览器（类 / 成员索引，复制 `import` 代码）、Lua 官方手册、导入分析（后台执行 + 预建索引）、语法查错、类详情 |
@@ -247,7 +248,7 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 
 ### 4. ASM 字节码补丁
 
-对 `app/libs/fusionapp-libs.jar` 打了 15 处补丁（`tools/rebuild_jar.py` 可从 full jar 一键重建）：
+对 `app/libs/fusionapp-libs.jar` 打了 16 处补丁（`tools/rebuild_jar.py` 可从 full jar 一键重建）：
 
 1. **引擎错误 Toast 挂钩**（`PatchEngineToast.java`）：IDE 预览里调试台已捕获的错误，引擎不再重复弹 Toast。
 2. **RSASecurity 静态初始化**（`PatchRsaSecurity.java`）：不再在外部私有目录创建 `PublicKey` / `PrivateKey` 空目录。
@@ -264,6 +265,7 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 13. **打包替换权限**（`PatchPackagingPermissionXml.java`）：打包时用项目 `permission.xml` 替换模板清单权限，并从临时 assets 中删除该文件。
 14. **默认项目包名**（`PatchDefaultProjectPackage.java`）：把 `net.fusionapp.ui.f.e.a` 的 `"myapp.%s"` 常量改为 `"com.example.%s"`。
 15. **默认包名回退**（`PatchDefaultProjectPackageFallback.java`）：新建项目对话框的 `onTextChanged` 在格式化结果为 `com.example.` 时回退为 `com.example.app`。
+16. **DEX 迁移**（`PatchDexMigration.java`）：打包器复制完项目资源后调用 `DexMigration.migrate(Context, assets)`；设置 `dex_migration` 开启时把 `assets/libs` 下的 `*.dex` 依次移动为 APK 根目录 `classes2.dex`、`classes3.dex`…，`libs` 变空才删除目录，否则保留其余文件；关闭时不做改动。
 
 > ⚠️ 修改 `app/src/main/java` 或重新生成 jar 后，需要按顺序运行
 > `tools/reduce_sources.py` → `tools/strip_jar_sora.py` → `tools/strip_jar.py`（或直接用
@@ -325,6 +327,7 @@ android.enableResourceOptimizations=false
 | 发布包 `v2.0.0-beta8.7.2-r7` | 12,728,081 字节；内嵌模板与 `template-release-injected.apk` 一致（3,406,561 字节，单 `classes.dex`）；`AppTheme` 窗口背景为 `@color/white`；IDE 内含 `com/icon/designer/*` 新图标设计器 |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之 SHA-256 一致 |
 | 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器均验证通过 |
+| DEX迁移（设置项） | 真机验证：开启后 `libs` 仅含 dex → APK 根目录 `classes2/3/4.dex` 且 `assets/libs` 被删除；`libs` 含其他文件 → dex 仍迁移、保留 `libs`（仅剩其他文件）；关闭后 `assets/libs` 原样打包；迁移后的 APK 可安装启动 |
 
 > 那 4 处框架 API：`WebSettings.setAppCache*`、`SSLCertificateSocketFactory.getHttpSocketFactory`、
 > `WebChromeClient.onReachedMaxAppCacheSize`。在 Android 9 / 10 等旧系统上仍存在，Android 13+ 已删除；若运行到对应代码路径会抛异常，与原包行为一致。
@@ -379,6 +382,7 @@ android.enableResourceOptimizations=false
 - 模板崩溃日志：Lua 错误写 `lua-*.log` 且不弹 Toast，Java 崩溃沿用引擎 `crash-*.log`（#15）
 - 模板 Splash、深浅色切换与运行时切换崩溃修复（#33 #34 #35）
 - 修复打包应用后台久置回前台白屏 / 卡死（#36）
+- 新增 IDE 设置“DEX迁移”：开启后打包时把项目 `libs` 中的 dex 迁移为 APK 根目录 `classes2.dex` / `classes3.dex`…（仅剩空目录则删除 `libs`，否则保留其他文件；关闭后原样打包）
 
 **IDE 功能与稳定性**
 
@@ -387,6 +391,7 @@ android.enableResourceOptimizations=false
 - 修复 IDE 预览 `import` 不存在类时闪退，调试台改为 Lua 闭包包装 `error` / `assert`（#39）
 - 新增预览调试控制台：`print`/`error`/`assert` 钩子、`pcall`/`load*` 错误捕获、日志分割线、Toast 抑制（#14）
 - 启动 Splash 与 ErrorActivity 崩溃捕捉（#31 #32）
+- 修复图片信息等 `MaterialAlertDialog` 在 Android 16/17 上的 `WindowDecorActionBar` 空指针崩溃：应用主题显式关闭框架层 ActionBar，并覆盖 `materialAlertDialogTheme` / `alertDialogTheme`
 
 **代码编辑器**
 
@@ -460,7 +465,7 @@ android.enableResourceOptimizations=false
 | `reduce_sources.py` | 迭代 javac，把编译不过的源码移出到 `decompiled/java/` |
 | `strip_jar.py` | 从全量 jar 删除已重编 class 与 R 类（保留 `RStyleable`），生成 `fusionapp-libs.jar` |
 | `strip_jar_sora.py` | 删除与 sora-editor 依赖重复的 kotlin / androidx.collection 类 |
-| `rebuild_jar.py` | 从 `fusionapp-libs-full.jar` 一键重建当前 jar（strip + 15 个 ASM 补丁；剥离旧 `IconDesignerActivity`） |
+| `rebuild_jar.py` | 从 `fusionapp-libs-full.jar` 一键重建当前 jar（strip + 16 个 ASM 补丁；剥离旧 `IconDesignerActivity`） |
 | `check_stubs.py` | 回归闸门：编译源码集中不得残留 jadx `Method not decompiled` 桩 |
 | `inject_styleable.py` | 历史一次性工具：注入 full jar 的 `R$styleable.class`（现由 `RenameStyleable` 重命名为 `RStyleable`） |
 | `MemberDiff.java` | 对比重编类与原始 jar 的成员差异；`refs` 模式检查悬空引用 |
@@ -478,6 +483,7 @@ android.enableResourceOptimizations=false
 | `PatchProjectPermissionBootstrap.java` | ASM 补丁：项目 `permission.xml` 初始化 |
 | `PatchManifestPermissionEntry.java` | ASM 补丁：权限设定入口改为 XML 编辑器 |
 | `PatchPackagingPermissionXml.java` | ASM 补丁：打包时用项目权限 XML 替换模板权限 |
+| `PatchDexMigration.java` | ASM 补丁：打包时挂接 DEX 迁移（设置项 `dex_migration`） |
 | `PatchDefaultProjectPackage.java` | ASM 补丁：默认项目包名 `myapp.` 改为 `com.example.` |
 | `PatchDefaultProjectPackageFallback.java` | ASM 补丁：包名空值回退 `com.example.app` |
 | `PatchSoraEdgeScroll.java` | ASM 补丁：sora-editor `EditorTouchEventHandler` 阈值 / 初始步长 |

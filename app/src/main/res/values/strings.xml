@@ -439,6 +439,7 @@ MD5：%s"</string>
     <string name="summary_add_group">加入交流群，与群友共讨技术</string>
     <string name="summary_code_auto_cache">智能的缓存代码，开启后，在编辑器菜单栏点击\"回溯\"可查看历史代码。</string>
     <string name="summary_collapsed_preference_list">%1$s, %2$s</string>
+    <string name="summary_dex_migration">开启后打包时将 libs 目录中的 dex 迁移到 APK 根目录并重命名；关闭后 libs 目录按原样打包</string>
     <string name="summary_field_value_input">键入基本类型的静态字段时直接使用对应值。</string>
     <string name="summary_interface" formatted="false">%d个方法，%d个字段</string>
     <string name="summary_optimize_apk">打包时自动删除APK内未被引用的文件</string>
@@ -507,6 +508,7 @@ MD5：%s"</string>
     <string name="title_create_module">创建模块</string>
     <string name="title_create_new">新建</string>
     <string name="title_description">描述</string>
+    <string name="title_dex_migration">DEX迁移</string>
     <string name="title_drawer_list">侧滑栏列表</string>
     <string name="title_editor">编辑器</string>
     <string name="title_editors">编辑器</string>
