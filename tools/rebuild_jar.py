@@ -5,7 +5,8 @@ Order: strip recompiled classes + R classes, then apply the ASM patches
 SSL dialog setMessage(int) fix, non-engine pager adapter cast fix,
 Lua callback exception fallback, per-page editor state, project list refresh,
 AgentWeb media permissions, AgentWeb video fullscreen immersive mode,
-project permission.xml bootstrap and packaging permission replacement),
+project permission.xml bootstrap and packaging permission replacement,
+default new-project package prefix and its empty-name fallback),
 re-inject the full R$styleable (AGP only generates styleables used by app/libs,
 dropping the rest), and finally rename it to RStyleable so AGP's generated
 net.fusionapp.R$styleable cannot shadow it.
@@ -48,10 +49,17 @@ KOTLIN_DUPES = {
 dropped_source = 0
 dropped_r = 0
 dropped_sora = 0
+dropped_old_icon_designer = 0
 styleable_data = None
 with zipfile.ZipFile(FULL) as zin, zipfile.ZipFile(STRIPPED, 'w', zipfile.ZIP_DEFLATED) as zout:
     for item in zin.infolist():
         name = item.filename
+        if (name.startswith('net/fusionapp/devutil/design/IconDesignerActivity')
+                and name.endswith('.class')):
+            # Replaced by app source net.fusionapp.devutil.design.IconDesignerActivity
+            # extending com.icon.designer.IconDesignerActivity.
+            dropped_old_icon_designer += 1
+            continue
         if name.endswith('.class'):
             fq = name[:-6].replace('/', '.')
             if fq == 'net.fusionapp.R$styleable':
@@ -70,7 +78,8 @@ with zipfile.ZipFile(FULL) as zin, zipfile.ZipFile(STRIPPED, 'w', zipfile.ZIP_DE
                 continue
         zout.writestr(item, zin.read(name))
 
-print('stripped: source', dropped_source, 'R', dropped_r, 'sora-dupes', dropped_sora)
+print('stripped: source', dropped_source, 'R', dropped_r, 'sora-dupes', dropped_sora,
+      'old-icon-designer', dropped_old_icon_designer)
 
 steps = [
     ('PatchEngineToast', 'jar-p1.jar'),
@@ -86,6 +95,8 @@ steps = [
     ('PatchProjectPermissionBootstrap', 'jar-p3-project-permission-bootstrap.jar'),
     ('PatchManifestPermissionEntry', 'jar-p3-manifest-permission-entry.jar'),
     ('PatchPackagingPermissionXml', 'jar-p3-packaging-permission-xml.jar'),
+    ('PatchDefaultProjectPackage', 'jar-p3-default-project-package.jar'),
+    ('PatchDefaultProjectPackageFallback', 'jar-p3-default-project-package-fallback.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

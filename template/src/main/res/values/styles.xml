@@ -23,7 +23,7 @@
         <item name="textInputStyle">@style/Widget.Design.TextInputLayout</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="android:windowBackground">@drawable/splash_window_background</item>
+        <item name="android:windowBackground">@color/white</item>
     </style>
     <style name="ApplicationTheme" parent="@style/Theme.MaterialComponents.Light.NoActionBar">
         <item name="colorAccent">@color/colorAccent</item>
