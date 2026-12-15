@@ -1,11 +1,14 @@
 package net.fusionapp.ui.f.c;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import net.fusionapp.R;
+import net.fusionapp.ui.fragment.manual.LuaManualActivity;
+import net.fusionapp.ui.fragment.tools.ProjectReplaceActivity;
 
 /* compiled from: MarketFragment.java */
 /* loaded from: classes2.dex */
@@ -16,6 +19,25 @@ public class a extends net.fusionapp.ui.f.a {
 
     @Override // androidx.fragment.app.Fragment
     public View onCreateView(@NonNull LayoutInflater layoutInflater, ViewGroup viewGroup, Bundle bundle) {
-        return layoutInflater.inflate(R.layout.fragment_dashboard, viewGroup, false);
+        View view = layoutInflater.inflate(R.layout.fragment_dashboard, viewGroup, false);
+        View manualCard = view.findViewById(R.id.tool_manual_card);
+        if (manualCard != null) {
+            manualCard.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(requireContext(), LuaManualActivity.class));
+                }
+            });
+        }
+        View replaceCard = view.findViewById(R.id.tool_project_replace_card);
+        if (replaceCard != null) {
+            replaceCard.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(requireContext(), ProjectReplaceActivity.class));
+                }
+            });
+        }
+        return view;
     }
 }

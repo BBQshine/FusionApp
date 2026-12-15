@@ -10,13 +10,18 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Hub for the preview-only debug console.
  *
  * <p>The console is installed from {@code CoreTemplateProvider} (IDE process only) and attaches
- * itself to {@code net.fusionapp.core.FusionActivity}, which is the activity used by the IDE when
- * it runs a project preview. Packaged apps use a different dex (the template engine) which does
+ * itself to each {@code net.fusionapp.core.FusionActivity}, which is the activity used by the IDE
+ * when it runs a project preview. Each page opened with {@code newActivity(page)} is a separate
+ * FusionActivity; keep one overlay per activity (and switch the logging target on
+ * start/resume), otherwise opening a second page detaches the first page's overlay and returning
+ * to it leaves no debugger UI. Packaged apps use a different dex (the template engine) which does
  * not contain these classes, so the console never ships with user builds.</p>
  */
 public final class DebugConsole {
@@ -26,7 +31,8 @@ public final class DebugConsole {
     private static final int MAX_PENDING = 2000;
 
     private static final List<LogEntry> pending = new ArrayList<>();
-    private static ConsoleOverlay active;
+    private static final Map<Activity, ConsoleOverlay> overlays = new WeakHashMap<>();
+    private static volatile ConsoleOverlay active;
     private static boolean installed;
     private static volatile long lastErrorCapturedAt;
 
@@ -46,17 +52,23 @@ public final class DebugConsole {
                 new Application.ActivityLifecycleCallbacks() {
                     @Override
                     public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
-                        if (PREVIEW_ACTIVITY.equals(activity.getClass().getName())) {
+                        if (isPreviewActivity(activity)) {
                             attach(activity);
                         }
                     }
 
                     @Override
                     public void onActivityStarted(Activity activity) {
+                        if (isPreviewActivity(activity)) {
+                            activate(activity);
+                        }
                     }
 
                     @Override
                     public void onActivityResumed(Activity activity) {
+                        if (isPreviewActivity(activity)) {
+                            activate(activity);
+                        }
                     }
 
                     @Override
@@ -65,6 +77,9 @@ public final class DebugConsole {
 
                     @Override
                     public void onActivityStopped(Activity activity) {
+                        if (isPreviewActivity(activity)) {
+                            deactivate(activity);
+                        }
                     }
 
                     @Override
@@ -73,27 +88,26 @@ public final class DebugConsole {
 
                     @Override
                     public void onActivityDestroyed(Activity activity) {
-                        if (active != null && active.activity() == activity) {
-                            detach();
+                        if (isPreviewActivity(activity)) {
+                            detach(activity);
                         }
                     }
                 });
     }
 
+    private static boolean isPreviewActivity(Activity activity) {
+        return activity != null && PREVIEW_ACTIVITY.equals(activity.getClass().getName());
+    }
+
     private static void attach(Activity activity) {
         try {
-            if (active != null && active.activity() != activity) {
-                detach();
+            if (overlays.containsKey(activity)) {
+                overlays.get(activity).attachToWindow();
+                return;
             }
             ConsoleOverlay overlay = new ConsoleOverlay(activity);
-            active = overlay;
+            overlays.put(activity, overlay);
             overlay.addFirstSystem("调试控制台已启用（仅测试运行时显示）");
-            synchronized (pending) {
-                for (LogEntry entry : pending) {
-                    overlay.add(entry, false);
-                }
-                pending.clear();
-            }
             overlay.attachToWindow();
             overlay.render();
             Log.d(TAG, "debug console attached to " + activity.getClass().getName());
@@ -102,14 +116,54 @@ public final class DebugConsole {
         }
     }
 
-    private static void detach() {
-        ConsoleOverlay overlay = active;
-        active = null;
-        if (overlay != null) {
-            try {
-                overlay.detachFromWindow();
-            } catch (Throwable ignored) {
+    private static void activate(Activity activity) {
+        ConsoleOverlay overlay = overlays.get(activity);
+        if (overlay == null) {
+            attach(activity);
+            overlay = overlays.get(activity);
+        }
+        if (overlay == null) {
+            return;
+        }
+        try {
+            overlay.attachToWindow();
+        } catch (Throwable ignored) {
+        }
+        active = overlay;
+        drainPending(overlay);
+        overlay.render();
+    }
+
+    private static void deactivate(Activity activity) {
+        ConsoleOverlay overlay = overlays.get(activity);
+        if (overlay != null && active == overlay) {
+            active = null;
+        }
+    }
+
+    private static void detach(Activity activity) {
+        ConsoleOverlay overlay = overlays.remove(activity);
+        if (overlay == null) {
+            return;
+        }
+        if (active == overlay) {
+            active = null;
+        }
+        try {
+            overlay.detachFromWindow();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void drainPending(ConsoleOverlay overlay) {
+        synchronized (pending) {
+            if (pending.isEmpty()) {
+                return;
             }
+            for (LogEntry entry : pending) {
+                overlay.add(entry, false);
+            }
+            pending.clear();
         }
     }
 

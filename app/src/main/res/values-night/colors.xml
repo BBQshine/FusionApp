@@ -15,4 +15,15 @@
     <color name="toolbarTextColor">#ffffffff</color>
     <color name="windowBackground">#ff202020</color>
     <color name="windowLightBackground">#ff303030</color>
+    <color name="tool_card_background">#ff20251f</color>
+    <color name="tool_icon_background">#ff2b302a</color>
+    <color name="tool_icon_tint">#ff0a9381</color>
+    <color name="tool_label">#ffe8f0eb</color>
+    <color name="manual_hint">#ff9bb0a3</color>
+    <color name="manual_copy_button_background">#ff1d3a33</color>
+    <color name="manual_copy_text">#ff5ce1c8</color>
+    <color name="syntax_keyword">#ffff8a65</color>
+    <color name="syntax_string">#ff7fd7ff</color>
+    <color name="syntax_comment">#ff8fa39a</color>
+    <color name="syntax_number">#ffffd180</color>
 </resources>

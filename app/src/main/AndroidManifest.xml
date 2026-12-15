@@ -49,7 +49,9 @@
             </intent-filter>
         </activity>
         <activity android:name="net.fusionapp.ui.fragment.manual.LuaDebugActivity"/>
-        <activity android:name="net.fusionapp.ui.fragment.manual.ManualActivity"/>
+<activity android:name="net.fusionapp.ui.fragment.manual.ManualActivity"/>
+<activity android:name="net.fusionapp.ui.fragment.manual.LuaManualActivity" android:windowSoftInputMode="stateAlwaysHidden|adjustResize"/>
+<activity android:name="net.fusionapp.ui.fragment.tools.ProjectReplaceActivity" android:windowSoftInputMode="stateAlwaysHidden|adjustResize"/>
         <activity android:name="net.fusionapp.devutil.design.IconDesignerActivity"/>
         <activity android:name="net.fusionapp.ui.GeneralActivity"/>
         <activity android:name="net.fusionapp.editor.ui.fragment.viewedit.webco.TextEditorActivity"/>

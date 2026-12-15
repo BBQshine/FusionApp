@@ -220,4 +220,15 @@
     <color name="zhihu_preview_bottom_toolbar_back_text">#ffffffff</color>
     <color name="zhihu_primary">#ff1e8ae8</color>
     <color name="zhihu_primary_dark">#ff176eb9</color>
+    <color name="tool_card_background">#fff1f7f3</color>
+    <color name="tool_icon_background">#ffd9ede5</color>
+    <color name="tool_icon_tint">#ff0a9381</color>
+    <color name="tool_label">#ff1c2b23</color>
+    <color name="manual_hint">#ff7a8f83</color>
+    <color name="manual_copy_button_background">#ffd8f4ec</color>
+    <color name="manual_copy_text">#ff0a9381</color>
+    <color name="syntax_keyword">#ffc2410c</color>
+    <color name="syntax_string">#ff0b7285</color>
+    <color name="syntax_comment">#ff6b7c73</color>
+    <color name="syntax_number">#ffa15c00</color>
 </resources>
