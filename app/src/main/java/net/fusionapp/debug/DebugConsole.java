@@ -9,6 +9,7 @@ import android.util.Log;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -29,8 +30,11 @@ public final class DebugConsole {
     private static final String TAG = "FA2Debug";
     private static final String PREVIEW_ACTIVITY = "net.fusionapp.core.FusionActivity";
     private static final int MAX_PENDING = 2000;
+    private static final int MAX_HISTORY = 2000;
+    private static volatile String currentRunId = "";
 
     private static final List<LogEntry> pending = new ArrayList<>();
+    private static final List<LogEntry> history = new ArrayList<>();
     private static final Map<Activity, ConsoleOverlay> overlays = new WeakHashMap<>();
     private static volatile ConsoleOverlay active;
     private static boolean installed;
@@ -221,7 +225,14 @@ public final class DebugConsole {
                 return;
             }
             LogEntry entry = new LogEntry(System.currentTimeMillis(),
-                    system ? LogEntry.SOURCE_SYSTEM : LogEntry.SOURCE_LUA, error, text);
+                    system ? LogEntry.SOURCE_SYSTEM : LogEntry.SOURCE_LUA, error, text,
+                    currentRunId);
+            synchronized (history) {
+                history.add(entry);
+                while (history.size() > MAX_HISTORY) {
+                    history.remove(0);
+                }
+            }
             ConsoleOverlay overlay = active;
             if (overlay != null) {
                 overlay.add(entry, true);
@@ -241,5 +252,57 @@ public final class DebugConsole {
 
     public static void onLuaHookInstalled() {
         logSystem("Lua 钩子已安装 (print / error / assert)");
+    }
+
+    public static String getCurrentRunId() {
+        return currentRunId;
+    }
+
+    public static void setCurrentRunId(String runId) {
+        currentRunId = runId == null ? "" : runId;
+    }
+
+    /** Adds a system message to the same history used by runtime_log (used for run markers). */
+    public static void addSystemMarker(String message) {
+        logSystem(message);
+    }
+
+    /** Returns up to {@code limit} captured entries, oldest first. */
+    public static List<LogEntry> historySnapshot(int limit, boolean errorsOnly, String runId) {
+        List<LogEntry> result = new ArrayList<>();
+        String wantedRun = runId == null ? "" : runId;
+        synchronized (history) {
+            for (int i = history.size() - 1; i >= 0 && result.size() < limit; i--) {
+                LogEntry entry = history.get(i);
+                if ((!errorsOnly || entry.error)
+                        && (wantedRun.isEmpty() || wantedRun.equals(entry.runId))) {
+                    result.add(entry);
+                }
+            }
+        }
+        Collections.reverse(result);
+        return result;
+    }
+
+    /** Clears all of the MCP-captured history, or only one run batch. Returns removed count. */
+    public static int clearHistory(String runId) {
+        String wantedRun = runId == null ? "" : runId;
+        int cleared = 0;
+        synchronized (history) {
+            for (int i = history.size() - 1; i >= 0; i--) {
+                if (wantedRun.isEmpty() || wantedRun.equals(history.get(i).runId)) {
+                    history.remove(i);
+                    cleared++;
+                }
+            }
+        }
+        synchronized (pending) {
+            for (int i = pending.size() - 1; i >= 0; i--) {
+                if (wantedRun.isEmpty() || wantedRun.equals(pending.get(i).runId)) {
+                    pending.remove(i);
+                }
+            }
+        }
+        return cleared;
     }
 }

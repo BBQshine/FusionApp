@@ -94,6 +94,9 @@ public class LuaEditorFragmentEditor extends s {
         }
     };
     private String mLastSavedText;
+    // 文件内容通过 LiveData 异步回到编辑器；光标位置必须等 text 真正
+    // 设置完成后再恢复，否则会落在旧内容上并被随后的 setText 重置。
+    private int mPendingCursor = -1;
     private net.fusionapp.e.c.a l;
     private net.fusionapp.e.c.b m;
     private net.fusionapp.e.b.b.c n;
@@ -544,10 +547,40 @@ public class LuaEditorFragmentEditor extends s {
     /* JADX INFO: Access modifiers changed from: private */
     /* renamed from: Y, reason: merged with bridge method [inline-methods] */
     public /* synthetic */ void Z(String str) {
-        if (str.equals(this.d.getText().toString())) {
+        if (this.d == null) {
             return;
         }
-        this.d.setText(str);
+        if (str != null && !str.equals(this.d.getText().toString())) {
+            this.d.setText(str);
+        }
+        applyPendingCursor();
+    }
+
+    private void applyPendingCursor() {
+        int pending = this.mPendingCursor;
+        if (pending < 0 || this.d == null) {
+            return;
+        }
+        this.mPendingCursor = -1;
+        int length = this.d.getText().toString().length();
+        final int position = Math.min(pending, length);
+        // 立即设置一次，保证即使用户马上退出也能保存正确位置；滚动可靠
+        // 性再交给布局刷新后的第二次 setSelection()。
+        this.d.setSelection(position);
+        final File target = this.f2433f;
+        this.d.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (LuaEditorFragmentEditor.this.d == null
+                        || LuaEditorFragmentEditor.this.f2433f != target
+                        || LuaEditorFragmentEditor.this.d.getSelectionStart() != position) {
+                    return;
+                }
+                // setText() 之后布局可能还没刷新；等布局完成后再定位一次，
+                // 否则光标虽然设了，滚动位置不会跟着到上次编辑的区域。
+                LuaEditorFragmentEditor.this.d.setSelection(position);
+            }
+        }, 150L);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -1162,10 +1195,12 @@ public class LuaEditorFragmentEditor extends s {
         try {
             String q = org.apache.commons.io.b.q(file, Charset.defaultCharset());
             if (this.f2434g) {
+                this.mPendingCursor = this.n.b(file.getAbsolutePath());
                 this.m.a().setValue(q);
-                int b2 = this.n.b(file.getAbsolutePath());
-                if (b2 != -1) {
-                    this.d.setSelection(b2);
+                // 如果观察者已经激活，setValue() 会同步触发 Z() 并应用光标；
+                // 如果还在等待 Fragment 进入 STARTED，Z() 会在收到内容后再应用。
+                if (this.d != null && q.equals(this.d.getText().toString())) {
+                    applyPendingCursor();
                 }
             } else {
                 this.d.setText(q);

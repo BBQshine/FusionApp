@@ -98,6 +98,7 @@ steps = [
     ('PatchDefaultProjectPackage', 'jar-p3-default-project-package.jar'),
     ('PatchDefaultProjectPackageFallback', 'jar-p3-default-project-package-fallback.jar'),
     ('PatchDexMigration', 'jar-p3-dex-migration.jar'),
+    ('PatchMcpEntry', 'jar-p3-mcp-entry.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

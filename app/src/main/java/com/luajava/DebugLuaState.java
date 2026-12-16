@@ -43,6 +43,13 @@ public class DebugLuaState extends LuaState {
         super();
     }
 
+    @Override
+    public synchronized void close() {
+        if (getPointer() != 0L) {
+            super.close();
+        }
+    }
+
     /**
      * Runtime errors (nil call, nil field, bad argument...) surface here: the engine runs page
      * scripts and callbacks through {@code pcall}, so a non-zero status is exactly an uncaught

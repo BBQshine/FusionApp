@@ -294,7 +294,7 @@ final class ConsoleOverlay {
 
     void addFirstSystem(String message) {
         entries.add(0, new LogEntry(System.currentTimeMillis(),
-                LogEntry.SOURCE_SYSTEM, false, message));
+                LogEntry.SOURCE_SYSTEM, false, message, DebugConsole.getCurrentRunId()));
     }
 
     void add(LogEntry entry, boolean refresh) {

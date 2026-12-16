@@ -4,6 +4,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 import com.androlua.LuaApplication;
 import net.fusionapp.crash.CrashHandler;
 import net.fusionapp.g.j;
+import net.fusionapp.mcp.McpActivityTracker;
 
 /* compiled from: FusionAppApplication.kt */
 /* loaded from: classes2.dex */
@@ -11,6 +12,7 @@ public final class FusionAppApplication extends LuaApplication {
     @Override // com.androlua.LuaApplication, android.app.Application
     public void onCreate() {
         super.onCreate();
+        McpActivityTracker.install(this);
         CrashHandler.install(this);
         if (j.a.c(this)) {
             AppCompatDelegate.setDefaultNightMode(2);

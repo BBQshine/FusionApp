@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <permission android:name="net.fusionapp.andpermission.bridge" android:permissionGroup="net.fusionapp.andpermission" android:protectionLevel="signature"/>
     <uses-permission android:name="net.fusionapp.andpermission.bridge"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
@@ -118,5 +120,7 @@
         </provider>
         <receiver android:exported="false" android:name="com.download.library.NotificationCancelReceiver"/>
         <provider android:authorities="net.fusionapp.core-template-sync" android:exported="false" android:name="net.fusionapp.sync.CoreTemplateProvider"/>
+        <activity android:name="net.fusionapp.mcp.McpSettingsActivity" android:exported="false" android:label="@string/mcp_service" android:theme="@style/FusionDefaultTheme" android:windowSoftInputMode="adjustResize"/>
+        <service android:name="net.fusionapp.mcp.McpServerService" android:exported="false"/>
     </application>
 </manifest>

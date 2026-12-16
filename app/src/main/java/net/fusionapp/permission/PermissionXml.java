@@ -31,7 +31,9 @@ import java.io.InputStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -264,6 +266,81 @@ public final class PermissionXml {
             return out.toString();
         } catch (Throwable t) {
             throw new IllegalArgumentException("格式化失败：" + t.getMessage(), t);
+        }
+    }
+
+    /**
+     * Removes matching root-level {@code uses-permission} elements while keeping comments and
+     * all unrelated elements in order. The returned text is reformatted like {@link #format}.
+     */
+    public static String removePermissions(String text, Collection<String> permissionNames) {
+        ValidationResult check = validate(text);
+        if (!check.valid) {
+            String reason = check.message + (check.line > 0 ? "（第 " + check.line + " 行）" : "");
+            throw new IllegalArgumentException(reason);
+        }
+        if (permissionNames == null || permissionNames.isEmpty()) {
+            return text == null ? "" : text;
+        }
+        Set<String> remove = new HashSet<>(permissionNames);
+        String source = text == null ? "" : text;
+        String wrapped = WRAPPER_OPEN + source + WRAPPER_CLOSE;
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(false);
+            factory.setIgnoringComments(false);
+            setDocumentFeature(factory, "http://apache.org/xml/features/disallow-doctype-decl", true);
+            setDocumentFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
+            setDocumentFeature(factory, "http://xml.org/sax/features/external-parameter-entities", false);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            builder.setErrorHandler(new DefaultHandler() {
+                @Override
+                public void error(SAXParseException e) throws SAXException {
+                    throw e;
+                }
+
+                @Override
+                public void fatalError(SAXParseException e) throws SAXException {
+                    throw e;
+                }
+            });
+            Document document = builder.parse(new InputSource(new StringReader(wrapped)));
+            Element root = document.getDocumentElement();
+            NodeList children = root.getChildNodes();
+            StringBuilder out = new StringBuilder();
+            boolean removed = false;
+            for (int i = 0; i < children.getLength(); i++) {
+                Node node = children.item(i);
+                if (node.getNodeType() == Node.COMMENT_NODE) {
+                    appendSeparator(out);
+                    out.append("<!--").append(((Comment) node).getData()).append("-->");
+                } else if (node.getNodeType() == Node.ELEMENT_NODE) {
+                    Element element = (Element) node;
+                    if ("uses-permission".equals(element.getTagName())
+                            && remove.contains(element.getAttribute("android:name"))) {
+                        removed = true;
+                        continue;
+                    }
+                    appendSeparator(out);
+                    out.append('<').append(element.getTagName());
+                    NamedNodeMap attributes = element.getAttributes();
+                    for (int j = 0; j < attributes.getLength(); j++) {
+                        Node attribute = attributes.item(j);
+                        out.append(' ').append(attribute.getNodeName()).append("=\"")
+                                .append(escapeAttribute(attribute.getNodeValue())).append('"');
+                    }
+                    out.append(" />");
+                }
+            }
+            if (!removed) {
+                return source;
+            }
+            if (out.length() > 0) {
+                out.append('\n');
+            }
+            return out.toString();
+        } catch (Throwable t) {
+            throw new IllegalArgumentException("移除权限失败：" + t.getMessage(), t);
         }
     }
 

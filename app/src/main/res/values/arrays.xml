@@ -87,6 +87,7 @@
         <item>@drawable/ic_baseline_api_24</item>
         <item>@drawable/ic_baseline_brightness_3_24dp</item>
         <item>@drawable/ic_baseline_settings_24</item>
+        <item>@drawable/ic_code_24dp</item>
     </array>
     <string-array name="mine_item_titles">
         <item>图标设计</item>
@@ -95,6 +96,7 @@
         <item>API阅览器</item>
         <item>夜间模式</item>
         <item>设置</item>
+        <item>MCP 服务</item>
     </string-array>
     <string-array name="module_menu">
         <item>删除</item>

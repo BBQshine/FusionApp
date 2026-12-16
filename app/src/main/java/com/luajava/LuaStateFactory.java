@@ -36,6 +36,13 @@ public final class LuaStateFactory {
         return state;
     }
 
+    /** Creates a state without the preview debug console hooks (used by MCP test tools). */
+    public static synchronized LuaState newPlainLuaState() {
+        LuaState state = new PlainLuaState();
+        states.put(state.getPointer(), state);
+        return state;
+    }
+
     public static synchronized void removeLuaState(long pointer) {
         states.put(pointer, null);
     }
