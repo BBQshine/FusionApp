@@ -1,13 +1,24 @@
 package net.fusionapp.core;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 
+import java.io.ByteArrayInputStream;
+import java.lang.ref.WeakReference;
 import java.net.NetworkInterface;
 import java.net.URL;
 import java.security.KeyStore;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Enumeration;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 
 import javax.net.ssl.HttpsURLConnection;
@@ -18,25 +29,27 @@ import javax.net.ssl.TrustManagerFactory;
 import javax.net.ssl.X509TrustManager;
 
 /**
- * Internal guard used by the patched com.androlua.Http$HttpTask.
+ * Internal network guard used by the patched Http task and WebView entry points.
  *
- * When a capture tool / TLS MITM is detected, every Http.get/post/put/delete/download
- * request is redirected to Baidu before the connection is created, so the URL written in
- * the Lua source is not exposed to the capture tool.
+ * When a capture tool / TLS MITM is detected, the process enters a sticky blocked state:
+ * no further Lua Http requests are opened and all known WebView instances stop loading and
+ * reject further network requests. Nothing is redirected to a third-party URL, and the
+ * original request headers/body are never sent by this guard.
  */
 public final class HttpGuard {
 
-    private static final String BAIDU_URL = "https://www.baidu.com/";
+    private static final String TAG = "HttpGuard";
     private static final String DEFAULT_PROBE_URL = "https://www.baidu.com";
     private static final int PROBE_TIMEOUT_MS = 3000;
     private static final long VPN_CACHE_MS = 5000L;
     private static final long MITM_CACHE_MS = 10000L;
 
     private static final Object LOCK = new Object();
-    private static final ThreadLocal<Boolean> CAPTURED_FOR_REQUEST =
-            new ThreadLocal<Boolean>();
+    private static final Object WEBVIEWS_LOCK = new Object();
+    private static final List<WeakReference<WebView>> WEBVIEWS =
+            new ArrayList<WeakReference<WebView>>();
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static volatile String probeUrl = DEFAULT_PROBE_URL;
-    private static volatile String redirectUrl = BAIDU_URL;
     private static X509TrustManager systemTrustManager;
     private static SSLSocketFactory probeSocketFactory;
     private static boolean vpnCached;
@@ -45,6 +58,7 @@ public final class HttpGuard {
     private static boolean mitmCached;
     private static boolean mitmValue;
     private static long mitmExpiresAt;
+    private static volatile boolean blocked;
 
     private static final String[] CA_KEYWORDS = {
             "charles", "fiddler", "burp", "proxyman", "mitmproxy",
@@ -62,35 +76,154 @@ public final class HttpGuard {
     }
 
     /**
-     * Returns Baidu when capture is detected, otherwise the original URL.
-     * Called from Http$HttpTask.doInBackground before any URL is opened.
+     * Returns the URL only while the network is allowed. Once capture is detected this
+     * returns null, causing HttpTask to fail before it creates a connection.
      */
     public static String rewrite(String url) {
         if (url == null) {
-            CAPTURED_FOR_REQUEST.remove();
             return null;
         }
-        try {
-            boolean captured = isCaptured();
-            CAPTURED_FOR_REQUEST.set(captured);
-            return captured ? redirectUrl : url;
-        } catch (Throwable ignored) {
-            CAPTURED_FOR_REQUEST.set(Boolean.FALSE);
-            return url;
-        }
+        return isBlockedOrDetect() ? null : url;
     }
 
     /**
-     * Used by the patched HttpTask catch block. When this request was redirected to Baidu,
-     * hide the raw certificate/network exception from the Lua callback (content becomes nil).
+     * Used by the patched HttpTask catch block. After capture is detected, hide all
+     * network/certificate exceptions from the Lua callback (content becomes nil).
      */
     public static String errorMessage(Throwable error) {
-        boolean captured = Boolean.TRUE.equals(CAPTURED_FOR_REQUEST.get());
-        CAPTURED_FOR_REQUEST.remove();
-        if (captured) {
+        if (blocked) {
             return null;
         }
         return error == null ? null : error.getMessage();
+    }
+
+    public static boolean isBlocked() {
+        return blocked;
+    }
+
+    /**
+     * Called by every guarded WebView request before the request is handed to Chromium.
+     * Returns a local 503 response when capture has been detected, otherwise null so the
+     * normal WebView request can proceed.
+     */
+    public static WebResourceResponse blockedResponse() {
+        if (!isBlockedOrDetect()) {
+            return null;
+        }
+        return new WebResourceResponse(
+                "text/plain", "utf-8", 503, "Blocked", null,
+                new ByteArrayInputStream(new byte[0]));
+    }
+
+    /**
+     * Registered from the template WebView constructors. Existing WebViews are stopped when
+     * capture is detected; a WebView constructed after that point is blocked immediately.
+     */
+    public static void registerWebView(WebView webView) {
+        if (webView == null) {
+            return;
+        }
+        boolean blockNow;
+        synchronized (WEBVIEWS_LOCK) {
+            if (blocked) {
+                blockNow = true;
+            } else {
+                removeDeadWebViews();
+                for (WeakReference<WebView> reference : WEBVIEWS) {
+                    if (reference.get() == webView) {
+                        return;
+                    }
+                }
+                WEBVIEWS.add(new WeakReference<WebView>(webView));
+                blockNow = false;
+            }
+        }
+        if (blockNow) {
+            postBlockWebView(webView);
+        }
+    }
+
+    private static boolean isBlockedOrDetect() {
+        if (blocked) {
+            return true;
+        }
+        if (isCaptured()) {
+            markBlocked();
+            return true;
+        }
+        return blocked;
+    }
+
+    private static void markBlocked() {
+        synchronized (LOCK) {
+            if (blocked) {
+                return;
+            }
+            blocked = true;
+        }
+        Log.i(TAG, "capture detected, blocking guarded network");
+        blockAllWebViews();
+    }
+
+    private static void removeDeadWebViews() {
+        Iterator<WeakReference<WebView>> iterator = WEBVIEWS.iterator();
+        while (iterator.hasNext()) {
+            if (iterator.next().get() == null) {
+                iterator.remove();
+            }
+        }
+    }
+
+    private static void blockAllWebViews() {
+        final List<WebView> views = new ArrayList<WebView>();
+        synchronized (WEBVIEWS_LOCK) {
+            Iterator<WeakReference<WebView>> iterator = WEBVIEWS.iterator();
+            while (iterator.hasNext()) {
+                WebView view = iterator.next().get();
+                if (view != null) {
+                    views.add(view);
+                }
+                iterator.remove();
+            }
+        }
+        if (views.isEmpty()) {
+            return;
+        }
+        MAIN_HANDLER.post(new Runnable() {
+            @Override
+            public void run() {
+                for (WebView view : views) {
+                    blockWebView(view);
+                }
+            }
+        });
+    }
+
+    private static void postBlockWebView(final WebView webView) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            blockWebView(webView);
+        } else {
+            MAIN_HANDLER.post(new Runnable() {
+                @Override
+                public void run() {
+                    blockWebView(webView);
+                }
+            });
+        }
+    }
+
+    // Package-private: referenced from the anonymous Runnables below. Java 11 nestmate
+    // access is not preserved by the template's D8 --no-desugaring path.
+    static void blockWebView(WebView webView) {
+        try {
+            webView.stopLoading();
+            WebSettings settings = webView.getSettings();
+            if (settings != null) {
+                settings.setBlockNetworkLoads(true);
+            }
+        } catch (Throwable ignored) {
+            // WebView may already be destroyed.
+        }
     }
 
     private static boolean isCaptured() {

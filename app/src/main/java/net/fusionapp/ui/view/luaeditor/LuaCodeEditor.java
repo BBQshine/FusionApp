@@ -7,6 +7,8 @@ import android.util.AttributeSet;
 
 import androidx.annotation.NonNull;
 
+import io.github.rosemoe.sora.lang.styling.CodeBlock;
+import io.github.rosemoe.sora.lang.styling.Styles;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.ContentLine;
 import io.github.rosemoe.sora.widget.CodeEditor;
@@ -29,6 +31,10 @@ public class LuaCodeEditor extends CodeEditor {
 
     public LuaCodeEditor(Context context, AttributeSet attrs) {
         super(context, attrs);
+        // 参考线统一由本类绘制：关闭 sora 自带的代码块辅助线和当前块
+        // 侧边线，避免启用 Styles.blocks 后两套绘制叠加。
+        setBlockLineEnabled(false);
+        getProps().drawSideBlockLine = false;
         guidePaint.setStyle(Paint.Style.STROKE);
         guidePaint.setAntiAlias(false);
         guidePaint.setStrokeWidth(Math.max(1f, getDpUnit()));
@@ -54,9 +60,84 @@ public class LuaCodeEditor extends CodeEditor {
             return;
         }
         Layout layout = getLayout();
+        Styles styles = getStyles();
         if (layout == null) {
             return;
         }
+        boolean hasBlocks = styles != null && styles.blocks != null
+                && !styles.blocks.isEmpty();
+        if (!hasBlocks) {
+            // 权限编辑器使用 XmlLanguage，没有生成代码块数据；继续沿用
+            // 原来的按前导空格/Tab 绘制。Lua 编辑器会用块数据，不在未分析
+            // 完成时退回旧算法，避免出现短暂的错位参考线。
+            if (!(getEditorLanguage() instanceof LuaLanguage)) {
+                drawLeadingSpaceIndentGuides(canvas, layout);
+            }
+            return;
+        }
+        int firstVisibleLine = getFirstVisibleLine();
+        int lastVisibleLine = getLastVisibleLine();
+        if (lastVisibleLine < firstVisibleLine) {
+            return;
+        }
+        float offsetX = getOffsetX();
+        float offsetY = getOffsetY();
+        float textRegion = measureTextRegionOffset();
+        float textStartX = textRegion - offsetX;
+        float textSizeRatio = baseTextSizePx > 0f ? getTextSizePx() / baseTextSizePx : 1f;
+        guidePaint.setStrokeWidth(Math.max(1f, getDpUnit() * textSizeRatio));
+        int saveCount = canvas.save();
+        // CodeEditor mirrors the scroller offset into View.scrollX/scrollY, so
+        // the canvas is already translated by -offset when onDraw() runs.
+        // Restore the same offset the text renderer uses before drawing guides;
+        // otherwise the guides are shifted twice and drift after scrolling/zoom.
+        canvas.translate(offsetX, offsetY);
+        canvas.clipRect(0f, 0f, getWidth(), getHeight());
+        if (isLineNumberEnabled() && isLineNumberPinned()) {
+            canvas.clipRect(textRegion, 0f, getWidth(), getHeight());
+        }
+        int lineCount = getLineCount();
+        for (CodeBlock block : styles.blocks) {
+            if (block == null) {
+                continue;
+            }
+            int startLine = block.startLine;
+            int endLine = block.endLine;
+            if (startLine < 0 || endLine >= lineCount || endLine - startLine <= 1) {
+                continue;
+            }
+            // 块的主体是开块行之后到关块行之前的部分；整块都在可见区外时跳过。
+            if (endLine <= firstVisibleLine || startLine >= lastVisibleLine) {
+                continue;
+            }
+            int startLength = getText().getLine(startLine).length();
+            int endLength = getText().getLine(endLine).length();
+            int startColumn = Math.max(0, Math.min(block.startColumn, startLength));
+            int endColumn = Math.max(0, Math.min(block.endColumn, endLength));
+            // 与旧编辑器一致：参考线画在开块关键字和关块关键字两者
+            // 更靠左的列上，这样开块行/关块行缩进不一致时也不会画偏。
+            float startX = textStartX + layout.getCharLayoutOffset(startLine, startColumn)[1];
+            float endX = textStartX + layout.getCharLayoutOffset(endLine, endColumn)[1];
+            float x = Math.min(startX, endX);
+            if (x < 0f || x > getWidth()) {
+                continue;
+            }
+            // getCharLayoutOffset 的 y 是行底（也就是下一行的行顶）：
+            // 取开块行的行底，参考线从块内第一行开始，和旧编辑器一致。
+            float top = layout.getCharLayoutOffset(startLine, 0)[0] - offsetY;
+            // getCharLayoutOffset 的 y 是行底（也就是下一行的行顶）；
+            // 参考线应在关块行之前结束，所以取 endLine - 1 的行底。
+            float bottom = layout.getCharLayoutOffset(endLine - 1, 0)[0] - offsetY;
+            if (bottom < 0f || top > getHeight()) {
+                continue;
+            }
+            canvas.drawLine(x, top, x, bottom, guidePaint);
+        }
+        canvas.restoreToCount(saveCount);
+    }
+
+    /** 没有代码块数据的语言（例如权限 XML 编辑器）沿用原来的逐行参考线画法。 */
+    private void drawLeadingSpaceIndentGuides(Canvas canvas, Layout layout) {
         int firstRow = Math.max(0, getFirstVisibleRow());
         int lastRow = Math.min(layout.getRowCount() - 1, getLastVisibleRow());
         if (lastRow < firstRow) {
@@ -72,10 +153,6 @@ public class LuaCodeEditor extends CodeEditor {
         float textSizeRatio = baseTextSizePx > 0f ? getTextSizePx() / baseTextSizePx : 1f;
         guidePaint.setStrokeWidth(Math.max(1f, getDpUnit() * textSizeRatio));
         int saveCount = canvas.save();
-        // CodeEditor mirrors the scroller offset into View.scrollX/scrollY, so
-        // the canvas is already translated by -offset when onDraw() runs.
-        // Restore the same offset the text renderer uses before drawing guides;
-        // otherwise the guides are shifted twice and drift after scrolling/zoom.
         canvas.translate(offsetX, offsetY);
         canvas.clipRect(0f, 0f, getWidth(), getHeight());
         if (isLineNumberEnabled() && isLineNumberPinned()) {

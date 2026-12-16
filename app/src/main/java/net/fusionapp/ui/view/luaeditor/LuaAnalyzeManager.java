@@ -1,9 +1,12 @@
 package net.fusionapp.ui.view.luaeditor;
 
 import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 
 import io.github.rosemoe.sora.lang.analysis.SimpleAnalyzeManager;
+import io.github.rosemoe.sora.lang.styling.CodeBlock;
 import io.github.rosemoe.sora.lang.styling.Span;
 import io.github.rosemoe.sora.lang.styling.SpanFactory;
 import io.github.rosemoe.sora.lang.styling.Styles;
@@ -54,6 +57,12 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
         for (int i = 0; i < lineCount; i++) {
             lines.add(new ArrayList<>());
         }
+        ArrayList<CodeBlock> guideBlocks = new ArrayList<>();
+        Deque<GuideStart> blockStack = new ArrayDeque<>();
+        Deque<GuideStart> braceStack = new ArrayDeque<>();
+        // 与旧 TextWarrior 的缩进参考线算法一致：for/while 自带的 do
+        // 不再额外开一层参考线；普通 do 仍然开一层。
+        boolean expectDo = false;
 
         final int n = src.length();
         int i = 0;
@@ -198,6 +207,20 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                 }
                 String word = src.substring(start, i);
                 if (isKeyword(word)) {
+                    if ("end".equals(word)) {
+                        closeGuideBlock(blockStack, startLine, startCol, guideBlocks);
+                        expectDo = false;
+                    } else if ("do".equals(word)) {
+                        if (!expectDo) {
+                            openGuideBlock(blockStack, startLine, startCol);
+                        }
+                        expectDo = false;
+                    } else if ("while".equals(word) || "for".equals(word)) {
+                        openGuideBlock(blockStack, startLine, startCol);
+                        expectDo = true;
+                    } else if ("function".equals(word) || "if".equals(word)) {
+                        openGuideBlock(blockStack, startLine, startCol);
+                    }
                     addSpan(lines, startLine, startCol, STYLE_KEYWORD);
                     addSpan(lines, line, col, STYLE_DEFAULT);
                 } else if (word.equals("require") || word.equals("import")) {
@@ -217,6 +240,11 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
 
             // 括号符号 ()[]{}
             if ("()[]{}".indexOf(c) >= 0) {
+                if (c == '{') {
+                    openGuideBlock(braceStack, line, col);
+                } else if (c == '}') {
+                    closeGuideBlock(braceStack, line, col, guideBlocks);
+                }
                 addSpan(lines, line, col, STYLE_BRACKET);
                 addSpan(lines, line, col + 1, STYLE_DEFAULT);
                 i++;
@@ -229,7 +257,46 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
         }
 
         fillDefaultSpan(lines);
-        return new Styles(new LuaSpans(lines));
+        Styles styles = new Styles(new LuaSpans(lines));
+        for (CodeBlock block : guideBlocks) {
+            styles.addCodeBlock(block);
+        }
+        if (!guideBlocks.isEmpty()) {
+            styles.finishBuilding();
+        }
+        return styles;
+    }
+
+    private static void openGuideBlock(Deque<GuideStart> stack, int line, int column) {
+        stack.addLast(new GuideStart(line, column));
+    }
+
+    private static void closeGuideBlock(Deque<GuideStart> stack, int endLine, int endColumn,
+                                        List<CodeBlock> blocks) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        GuideStart start = stack.removeLast();
+        // 旧实现只在块内至少有一行内容（起止行号相差大于 1）时才画参考线。
+        if (endLine - start.line <= 1) {
+            return;
+        }
+        CodeBlock block = new CodeBlock();
+        block.startLine = start.line;
+        block.startColumn = start.column;
+        block.endLine = endLine;
+        block.endColumn = endColumn;
+        blocks.add(block);
+    }
+
+    private static final class GuideStart {
+        final int line;
+        final int column;
+
+        GuideStart(int line, int column) {
+            this.line = line;
+            this.column = column;
+        }
     }
 
     /**

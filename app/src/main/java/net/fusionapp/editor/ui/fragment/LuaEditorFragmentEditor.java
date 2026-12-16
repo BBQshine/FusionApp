@@ -104,6 +104,7 @@ public class LuaEditorFragmentEditor extends s {
     private RecyclerView r;
     private net.lucode.hackware.magicindicator.a s;
     private IndicatorController t;
+    private static final int SYMBOL_LOOKUP_MAX_CHARS = 160;
 
     class a implements net.fusionapp.ui.view.luaeditor.a.a.a.g {
         private List<String> a;
@@ -121,14 +122,35 @@ public class LuaEditorFragmentEditor extends s {
                     return;
                 }
                 pending = false;
-                String selected = LuaEditorFragmentEditor.this.d.getTextRange(pendingStart, pendingEnd);
-                List<String> c = net.fusionapp.g.n.h().c(selected);
-                a = c;
-                if (c.isEmpty()) {
+                int start = pendingStart;
+                int end = pendingEnd;
+                if (end <= start || end - start > SYMBOL_LOOKUP_MAX_CHARS) {
+                    clearSymbolLookup();
                     return;
                 }
-                LuaEditorFragmentEditor.this.q.addAll(0, c);
-                LuaEditorFragmentEditor.this.r.getAdapter().notifyDataSetChanged();
+                String selected = LuaEditorFragmentEditor.this.d.getTextRange(start, end);
+                if (selected.indexOf('\n') >= 0 || selected.indexOf('\r') >= 0) {
+                    clearSymbolLookup();
+                    return;
+                }
+                List<String> c = net.fusionapp.g.n.h().c(selected);
+                if (c == null) {
+                    clearSymbolLookup();
+                    return;
+                }
+                if (a != null && a.equals(c)) {
+                    return;
+                }
+                boolean changed = removeCurrentSymbolItems();
+                a = c;
+                if (!c.isEmpty()) {
+                    LuaEditorFragmentEditor.this.q.addAll(0, c);
+                    changed = true;
+                }
+                if (changed && LuaEditorFragmentEditor.this.r != null
+                        && LuaEditorFragmentEditor.this.r.getAdapter() != null) {
+                    LuaEditorFragmentEditor.this.r.getAdapter().notifyDataSetChanged();
+                }
             }
         };
 
@@ -138,10 +160,15 @@ public class LuaEditorFragmentEditor extends s {
             if (view != null) {
                 view.removeCallbacks(lookup);
             }
-            if (z) {
+            int start = Math.min(i2, i3);
+            int end = Math.max(i2, i3);
+            // Long multi-line selections are not importable class names. Scanning a
+            // 900-line string in the symbol index creates a huge allocation per lookup
+            // and blocks the main thread.
+            if (z && end - start <= SYMBOL_LOOKUP_MAX_CHARS) {
                 // 拖选择手柄时 SelectionChangeEvent 每帧都会来，查符号/刷新列表放到安静 150ms 后做一次
-                pendingStart = i2;
-                pendingEnd = i3;
+                pendingStart = start;
+                pendingEnd = end;
                 pending = true;
                 if (view != null) {
                     view.postDelayed(lookup, 150L);
@@ -149,16 +176,28 @@ public class LuaEditorFragmentEditor extends s {
                 return;
             }
             pending = false;
-            List<String> list = a;
-            if (list == null || list.isEmpty()) {
-                return;
+            clearSymbolLookup();
+        }
+
+        private void clearSymbolLookup() {
+            if (removeCurrentSymbolItems()) {
+                if (LuaEditorFragmentEditor.this.r != null
+                        && LuaEditorFragmentEditor.this.r.getAdapter() != null) {
+                    LuaEditorFragmentEditor.this.r.getAdapter().notifyDataSetChanged();
+                }
             }
-            Iterator<String> it2 = a.iterator();
-            while (it2.hasNext()) {
-                LuaEditorFragmentEditor.this.q.remove(it2.next());
-            }
+        }
+
+        private boolean removeCurrentSymbolItems() {
+            List<String> old = a;
             a = null;
-            LuaEditorFragmentEditor.this.r.getAdapter().notifyDataSetChanged();
+            if (old == null || old.isEmpty()) {
+                return false;
+            }
+            for (String item : old) {
+                LuaEditorFragmentEditor.this.q.remove(item);
+            }
+            return true;
         }
     }
 
