@@ -61,7 +61,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 - **格式化**：逐行整理缩进（2 空格，`else` 半档），格式化后保持光标与滚动位置
 - **自动保存**：1.5 秒防抖，`onPause` / `onStop` / 切文件时兜底写盘
 - **补全**：Lua 标准库、`http` / `cjson` / `import` 等内置模块，Android / Java 类、方法与字段，用户自定义函数
-- **缩进参考线**：按 2 空格层级绘制，跟随缩放 / 行高变化；滚动后位置正确
+- **缩进参考线**：按代码块范围绘制（`function` / `if` / `for` / `while` / `{}`），与旧版一致；跟随缩放 / 行高变化，滚动后位置正确
 - **选择柄自动滚动**：修复 sora-editor 边缘滚动加速不生效的问题（`isSameSign` 阈值 / 初始步长 8dp → 12dp）
 - **搜索**：内置搜索；空查询时点“下一个 / 上一个”不再崩溃
 - **语法查错**：“代码 → 语法查错”用本地 `loadstring` 只编译不执行，不再下载远程脚本
@@ -79,10 +79,10 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 ### 打包模板（`template` 模块）
 
 - 打包产物底座 `net.fusionapp.core`：资源 / 清单 / Lua / so 可修改，引擎类使用原始 dex（不重新编译）
-- 构建时由 D8 合并引擎 dex 与模块类（`CrashLogger`、`LuaErrorRecovery`、`LuaCallbackFallback`）→ **单一 `classes.dex`**（5,607,976 字节）
+- 构建时由 D8 合并引擎 dex 与模块类（`CrashLogger`、`LuaErrorRecovery`、`LuaCallbackFallback`）→ **单一 `classes.dex`**（5,610,160 字节）
 - 引擎补丁：`LuaApplication` 目录私有化、崩溃日志、SSL 弹窗错误码转字符串、`BasePagerAdapter` 返回键保护、WindowInsets 回调兜底
 - WebView 图片上传 / 相机麦克风权限、视频全屏沉浸式（与 IDE 侧一致）
-- 模板 `Http` 请求内置 `HttpGuard`：检测到抓包 / TLS MITM 时把 URL 改写为 `https://www.baidu.com/`，回调 `content` 返回 `nil`（仅模板启用）
+- 模板内置 `HttpGuard` 防抓包：检测到抓包 / TLS MITM 后进入进程内全局阻断（sticky，不自动恢复）；Lua `Http` 请求直接失败、回调 `content=nil`，模板 WebView / AgentWeb 请求返回本地 503，已注册 WebView 停止加载并禁止联网；不再把业务请求改写为百度，也不再发送原请求的 Cookie / Header / Body（仅模板启用）
 - 打包时清单权限由项目 `permission.xml` 替换；生成的 App assets 不包含该文件
 - 模板 Splash 跟随系统深浅色；运行期错误写入外部私有目录 `files/crash/`
 - 遇到 `Invalid base64 text` 时自动 `recreate()` 自愈（每进程最多一次）
@@ -98,7 +98,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2-r8`（最新） | `FusionApp-2.0.0-beta8.7.2-r8-arm64.apk` | 12,730,501 字节 | `395c1e543561efc7470aa8c3a842e20d0802096cf44cadaab3a35b974889e744` |
+| `v2.0.0-beta8.7.2-r9`（最新） | `FusionApp-2.0.0-beta8.7.2-r9-arm64.apk` | 12,731,446 字节 | `5eaea4dab060fdfa9f606a0466b710d91a4f038677ee376399a8715d5f9f7592` |
+| `v2.0.0-beta8.7.2-r8` | `FusionApp-2.0.0-beta8.7.2-r8-arm64.apk` | 12,730,501 字节 | `395c1e543561efc7470aa8c3a842e20d0802096cf44cadaab3a35b974889e744` |
 | `v2.0.0-beta8.7.2-r7` | `FusionApp-2.0.0-beta8.7.2-r7-arm64.apk` | 12,728,081 字节 | `7c65fd781b79d3c63e775a7d43069cb35128b33d2b0b06513ee7a619681c991f` |
 | `v2.0.0-beta8.7.2-r6` | `FusionApp-2.0.0-beta8.7.2-r6-arm64.apk` | 12,689,474 字节 | `1c81f7561dc0998a8cd8914ef826d3d01db51b900291f9e84f436a29d97defae` |
 | `v2.0.0-beta8.7.2-r5` | `FusionApp-2.0.0-beta8.7.2-r5-arm64.apk` | 12,650,036 字节 | `6008ee6ff9535366cee67ed3ec83d3605a094ac9c28f8c197a35f0a5f161aa00` |
@@ -109,9 +110,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 **安装注意**
 
-- 八版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
-- `r8` 为最新构建（新增 IDE 设置“DEX迁移”：打包时可把项目 `libs` 中的 dex 迁移到 APK 根目录；修复图片信息等 `MaterialAlertDialog` 在 Android 16/17 上的 `WindowDecorActionBar` 空指针崩溃），可覆盖安装本仓库此前版本（同签名）；`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- 九版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
+- `r9` 为最新构建（模板防抓包改为全局断网：Lua Http + WebView；修复编辑器超长选区拖拽卡顿；缩进参考线改为按代码块范围绘制），可覆盖安装本仓库此前版本（同签名）；`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -291,7 +292,8 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 | `patch_template_ssl.py` | SSL 错误弹窗把错误码转成字符串 |
 | `patch_template_pager_cast.py` | `getFragment` 适配器类型 / 越界保护 |
 | `patch_template_lua_callback.py` | Lua 回调异常时回退 WindowInsets 实例 |
-| `patch_template_http_guard.py` | 模板 Http 请求在检测到抓包时把 URL 改写为 `https://www.baidu.com/` |
+| `patch_template_http_guard.py` | 模板 HttpTask 在建立连接前调用 `HttpGuard`；检测命中后请求直接失败（不再改写 URL 为百度） |
+| `patch_template_webview_guard.py` | 模板 WebView（LuaWebView / FusionCoreWebView / AgentWeb / WebInterface）注册与请求预检；阻断时返回本地 503 并停止加载 / 禁止联网 |
 | `patch_template_video_fullscreen.py` | 模板 WebView 视频全屏：隐藏系统栏、退出恢复方向 |
 | `patch_template_webview_permissions.py` | 模板 WebView `onPermissionRequest`：处理相机 / 麦克风权限 |
 
@@ -322,12 +324,12 @@ android.enableResourceOptimizations=false
 | 根目录 `lua/` | 22 个文件，SHA-256 与原包一致 |
 | 清单组件 | 37 个 application / activity / service / provider / receiver 均能在 dex 中找到 |
 | dex 内部引用（`tools/VerifyLinks.java`） | 10014 个类，仅 4 处指向 API 33+ 已移除的框架方法（原包同样如此） |
-| 模板单 dex | 5,607,976 字节 / 5,183 类 / 44,158 method refs / 36,824 field refs |
+| 模板单 dex | 5,610,160 字节 / 5,185 类 / 44,172 method refs / 36,828 field refs |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
 | 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
-| 发布包 `v2.0.0-beta8.7.2-r8` | 12,730,501 字节；内嵌模板与 `template-release-injected.apk` 一致（3,406,561 字节，单 `classes.dex`）；含 DEX迁移 设置（`DexMigration`）与 Android 16/17 弹窗主题修复（`AppMaterialAlertDialogTheme` / `AppAlertDialogTheme`）；IDE 内含 `com/icon/designer/*` 新图标设计器 |
+| 发布包 `v2.0.0-beta8.7.2-r9` | 12,731,446 字节；内嵌模板与 `template-release-injected.apk` 一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；模板 `HttpGuard` 改为全局阻断（含 `blockedResponse` / `registerWebView` / `markBlocked`）；含 DEX迁移 设置与 Android 16/17 弹窗主题修复；IDE 内含 `com/icon/designer/*` 新图标设计器 |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之 SHA-256 一致 |
-| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器均验证通过 |
+| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制均验证通过 |
 | DEX迁移（设置项） | 真机验证：开启后 `libs` 仅含 dex → APK 根目录 `classes2/3/4.dex` 且 `assets/libs` 被删除；`libs` 含其他文件 → dex 仍迁移、保留 `libs`（仅剩其他文件）；关闭后 `assets/libs` 原样打包；迁移后的 APK 可安装启动 |
 
 > 那 4 处框架 API：`WebSettings.setAppCache*`、`SSLCertificateSocketFactory.getHttpSocketFactory`、
@@ -359,7 +361,7 @@ android.enableResourceOptimizations=false
 - 底部导航“市场”改为“工具”，新增 Lua 教学手册 / 项目内替换卡片（#59–#63）
 - Lua 教学手册：读取 `assets/manual/code.zip`，分类筛选 + 全文搜索，标题列表 + 代码 Dialog（行号 / 高亮 / 一键复制）（#60–#62）
 - 项目内替换：警告确认、工程选择、递归替换 `.lua` / `.aly` 字面量并统计结果（#63）
-- 模板防抓包：仅模板保留 `HttpGuard`，检测到抓包时改写 Lua Http URL，回调 `content` 返回 `nil`（#64–#67）
+- 模板防抓包：仅模板保留 `HttpGuard`，检测到抓包时改写 Lua Http URL，回调 `content` 返回 `nil`（#64–#67；#86 起改为 Http + WebView 全局断网）
 - 编辑器：选择柄边缘自动滚动加速（补丁 sora-editor AAR）（#68）
 - 编辑器：缩进参考线、缩放 / 滚动偏移修复（`LuaCodeEditor`）（#69–#73）
 - 代码补全：内置库 / Android 类方法 / 用户函数（`LuaCompletionEngine`）（#74）
@@ -371,6 +373,9 @@ android.enableResourceOptimizations=false
 - 用 icon.zip 的新图标设计器替换旧版（`com.icon.designer.*` + 兼容入口 `IconDesignerActivity`）（#82）
 - 修复图片信息等 `MaterialAlertDialog` 在 Android 16/17 上的 `WindowDecorActionBar` 空指针：应用主题显式关闭框架层 ActionBar，并覆盖 `materialAlertDialogTheme` / `alertDialogTheme`（#83）
 - 新增 IDE 设置“DEX迁移”：打包时把项目 `libs` 中的 dex 迁移为 APK 根目录 `classes2.dex`…（#84）
+- 模板防抓包改为全局断网（Http + WebView）：检测命中后进程内 sticky 阻断，Http 回调 `content=nil`，WebView 返回 503 并停止加载 / 禁止联网；新增 `patch_template_webview_guard.py`（#86）
+- 修复编辑器超长选区拖拽卡顿：>160 字符或跨行选区跳过符号索引查询（#87）
+- 缩进参考线改为按代码块范围绘制，关闭 sora 自带块辅助线，修正偏移 / 断开 / 亮度不均（#88）
 
 **构建与打包**
 
@@ -419,7 +424,7 @@ android.enableResourceOptimizations=false
 - **自愈不是根因修复**：`Invalid base64 text` 只会重试一次；如果打包产物文件确实损坏，第二次仍会报错。
 - **无自动化测试**：验证依赖 `tools/` 下的校验脚本与真机手工回归。
 - **IDE 自身仍是多 dex**（约 17 个），单 dex 只针对打包模板。
-- **防抓包范围有限**：仅模板的 Lua `Http` 请求在检测到抓包时改写 URL（WebView / 自行建立的网络栈不受控）；IDE 预览不启用。
+- **防抓包范围有限**：当前覆盖模板的 Lua `Http`、`LuaWebView` 与模板内 AgentWeb / `FusionCoreWebView`；直接创建的裸 `android.webkit.WebView`、LuaSocket、第三方网络库与原生 Socket 不在拦截范围内；IDE 预览不启用。检测命中后为进程内全局阻断且不自动恢复，误判会导致本次进程无法联网（需重启进程或修正检测条件）。
 
 ---
 
@@ -489,7 +494,8 @@ android.enableResourceOptimizations=false
 | `PatchDefaultProjectPackageFallback.java` | ASM 补丁：包名空值回退 `com.example.app` |
 | `PatchSoraEdgeScroll.java` | ASM 补丁：sora-editor `EditorTouchEventHandler` 阈值 / 初始步长 |
 | `patch_editor_aar.py` | 用 ASM 补丁 sora-editor AAR（选择柄边缘滚动速度），输出 `editor-0.24.4.aar` |
-| `patch_template_http_guard.py` | 模板引擎补丁：HttpGuard（抓包时改写 URL） |
+| `patch_template_http_guard.py` | 模板引擎补丁：HttpTask 调用 HttpGuard（命中阻断后请求直接失败） |
+| `patch_template_webview_guard.py` | 模板引擎补丁：WebView 注册与请求预检，阻断时返回 503 / 停止加载 |
 | `patch_template_video_fullscreen.py` | 模板引擎补丁：视频全屏隐藏系统栏 / 恢复方向 |
 | `patch_template_webview_permissions.py` | 模板引擎补丁：WebView 相机 / 麦克风权限 |
 | `PublicizeKotlin.java` | 把 Kotlin 类 / 成员从包私有改为 public，便于 javac 编译 |
@@ -509,4 +515,4 @@ android.enableResourceOptimizations=false
   - 其余 AndroidX / Material / Firebase 等类来自原始 APK，版权归各自作者所有
 - **许可证**：本仓库未声明开源许可证（没有 `LICENSE` 文件）。
 - **工具**：本项目使用了 apktool、jadx、dex2jar、D8、ASM 等开源工具完成还原与校验，在此致谢。
-- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 85 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
+- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 88 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
