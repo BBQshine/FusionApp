@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.widget.Toast;
@@ -39,6 +41,8 @@ public final class DebugConsole {
     private static volatile ConsoleOverlay active;
     private static boolean installed;
     private static volatile long lastErrorCapturedAt;
+    private static volatile Context appContext;
+    private static volatile Handler mainHandler;
 
     private DebugConsole() {
     }
@@ -52,6 +56,8 @@ public final class DebugConsole {
             return;
         }
         installed = true;
+        appContext = app.getApplicationContext();
+        mainHandler = new Handler(Looper.getMainLooper());
         ((Application) app).registerActivityLifecycleCallbacks(
                 new Application.ActivityLifecycleCallbacks() {
                     @Override
@@ -176,6 +182,35 @@ public final class DebugConsole {
             lastErrorCapturedAt = SystemClock.uptimeMillis();
         }
         log(false, error, message);
+    }
+
+    /**
+     * The preview engine replaces the original Lua print function so the text can be
+     * captured by the debug console. Keep the original LuaBaseActivity print behaviour
+     * as well: each print also shows a short Toast. Called only from DebugLuaState's
+     * print replacement, so console entries and runtime_log are not changed.
+     */
+    public static void showPrintToast(String message) {
+        final Context context = appContext;
+        final Handler handler = mainHandler;
+        if (context == null || handler == null) {
+            return;
+        }
+        final String text = message == null ? "" : message;
+        Runnable show = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show();
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            show.run();
+        } else {
+            handler.post(show);
+        }
     }
 
     /**

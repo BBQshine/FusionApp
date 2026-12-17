@@ -175,7 +175,9 @@ public class DebugLuaState extends LuaState {
                     }
                     builder.append(argumentText(state, i));
                 }
-                DebugConsole.logLua(false, builder.toString());
+                String text = builder.toString();
+                DebugConsole.logLua(false, text);
+                DebugConsole.showPrintToast(text);
             } catch (Throwable ignored) {
             }
             return 0;

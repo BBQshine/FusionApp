@@ -9,12 +9,16 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 import java.io.File;
+import java.util.regex.Pattern;
 import net.fusionapp.R;
 import net.fusionapp.core.loader.Loader;
 
 /* compiled from: NewPageDialogFragment.java */
 /* loaded from: classes2.dex */
 public class u extends r {
+
+    private static final Pattern PAGE_NAME_PATTERN =
+            Pattern.compile("[\\p{L}\\p{N}_-]+");
 
     /* renamed from: g, reason: collision with root package name */
     private TextView g;
@@ -32,6 +36,11 @@ public class u extends r {
     public void l(View view) {
         String m = m();
         File j2 = this.h.j();
+        if (!PAGE_NAME_PATTERN.matcher(m).matches()) {
+            this.i.setError(requireActivity().getString(
+                    R.string.error_page_name_invalid));
+            return;
+        }
         if (new File(j2.getAbsolutePath() + File.separatorChar + Loader.PAGES + File.separatorChar + m).exists()) {
             this.i.setError(requireActivity().getString(R.string.error_page_exists));
             return;
@@ -61,7 +70,7 @@ public class u extends r {
     }
 
     public String m() {
-        return this.i.getText().toString();
+        return this.i.getText().toString().trim();
     }
 
     @Override // net.fusionapp.editor.ui.fragment.r, androidx.fragment.app.DialogFragment, androidx.fragment.app.Fragment

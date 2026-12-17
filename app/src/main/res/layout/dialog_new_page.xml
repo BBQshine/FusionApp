@@ -2,7 +2,7 @@
 <LinearLayout android:orientation="vertical" android:paddingLeft="@dimen/dialog_padding" android:paddingRight="@dimen/dialog_padding" android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingHorizontal="@dimen/dialog_padding"
   xmlns:android="http://schemas.android.com/apk/res/android">
     <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/page_name">
-        <com.google.android.material.textfield.TextInputEditText android:id="@id/edit_text" android:layout_width="fill_parent" android:layout_height="wrap_content" android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" android:inputType="textEmailAddress" />
+        <com.google.android.material.textfield.TextInputEditText android:id="@id/edit_text" android:layout_width="fill_parent" android:layout_height="wrap_content" android:inputType="textPersonName" />
     </com.google.android.material.textfield.TextInputLayout>
     <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/ui_template_select" android:paddingTop="@dimen/item_padding" android:paddingBottom="@dimen/item_padding" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:foreground="?selectableItemBackground" android:paddingVertical="@dimen/item_padding">
         <TextView android:textSize="@dimen/project_item_title_text_size" android:textColor="@color/textColorPrimary" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/title_ui_config_template" android:layout_weight="1.0" android:layout_marginStart="@dimen/small_padding" />
