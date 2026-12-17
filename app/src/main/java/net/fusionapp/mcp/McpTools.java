@@ -19,6 +19,7 @@ import net.fusionapp.debug.DebugConsole;
 import net.fusionapp.editor.ui.activity.EditorActivity;
 import net.fusionapp.permission.PermissionDictionary;
 import net.fusionapp.permission.PermissionXml;
+import net.fusionapp.ui.f.e.ProjectListRefresh;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -382,6 +383,67 @@ public final class McpTools {
                             + "tag 可只过滤某个日志标签。",
                     schema(deviceLogcatProps), true, false));
 
+            JSONObject apiClassProps = new JSONObject();
+            apiClassProps.put("class", stringProp(
+                    "完整类名（如 android.app.Activity、androidx.core.app.NotificationCompat$Builder）"
+                            + "或框架别名（FusionActivity、UiManager、FusionUtil、Loader、R.id）；"
+                            + "内部类可用 $ 或 ."));
+            apiClassProps.put("project", stringProp(
+                    "可选项目名；用于检查该项目的 libs/*.dex。省略时若编辑器打开则使用当前项目"));
+            apiClassProps.put("query", stringProp(
+                    "按成员名、完整签名或类型关键词过滤，大小写不敏感；省略返回全部成员"));
+            apiClassProps.put("include_inherited", booleanProp(
+                    "是否包含继承的 public/protected 成员，默认 false（仅本类声明）"));
+            apiClassProps.put("limit", integerProp("每种成员最多返回多少条，默认 1000，最大 2000"));
+            TOOLS.add(new ToolSpec("api_class", "查询 Java 类",
+                    "查 Java/Android 类的方法、字段、构造器和来源",
+                    "不启动预览，只读离线查询 Java/Android 类的完整签名（含重载）。"
+                            + "返回来源：框架 / 项目 libs/*.dex / AndroidX / SDK / 第三方库；"
+                            + "指定 project 可额外检查项目 libs/*.dex。结果按类元数据缓存，"
+                            + "查不到时在 reason 中返回原因。",
+                    schema(apiClassProps, "class"), true, false));
+
+            JSONObject apiFrameworkProps = new JSONObject();
+            apiFrameworkProps.put("topic", stringProp(
+                    "主题：FusionActivity、uiManager、activity.getLoader()、FusionUtil、"
+                            + "R.id、core.R.id、pageCallbacks；省略返回入口总览"));
+            apiFrameworkProps.put("query", stringProp(
+                    "关键词过滤；用于类成员或页面回调名"));
+            apiFrameworkProps.put("limit", integerProp("每种成员最多返回多少条，默认 1000，最大 2000"));
+            TOOLS.add(new ToolSpec("api_framework", "查询框架 API",
+                    "查框架入口、UiManager、Loader、R.id 与页面回调",
+                    "不启动预览，只读查询 FusionActivity、uiManager、activity.getLoader()、"
+                            + "FusionUtil、R.id.* 以及框架支持的页面回调函数名。"
+                            + "省略 topic 返回总览和回调列表；查不到 topic/成员时返回明确 reason。",
+                    schema(apiFrameworkProps), true, false));
+
+            JSONObject apiLuaProps = new JSONObject();
+            apiLuaProps.put("query", stringProp(
+                    "要检索的关键词；省略时只列出内置 Lua 文件"));
+            apiLuaProps.put("file", stringProp(
+                    "可选文件名/相对路径过滤，例如 loadlayout.lua 或 socket/"));
+            apiLuaProps.put("case_sensitive", booleanProp("是否区分大小写，默认 false"));
+            apiLuaProps.put("limit", integerProp("最多返回多少行/文件，默认 50，最大 200"));
+            apiLuaProps.put("context_lines", integerProp(
+                    "每个匹配片段上下文源码行数，默认 1，范围 0-3"));
+            TOOLS.add(new ToolSpec("api_lua_source", "查询内置 Lua 源码",
+                    "按关键词检索内置 Lua 源码片段",
+                    "读取 app_lua 中的内置 Lua 运行时源码（loadlayout.lua、editor.lua、socket/*.lua 等），"
+                            + "按关键词返回文件名、行号、匹配行和上下文片段。"
+                            + "只读离线，源码索引缓存。",
+                    schema(apiLuaProps), true, false));
+
+            JSONObject apiThemeProps = new JSONObject();
+            apiThemeProps.put("query", stringProp(
+                    "按字段路径、含义或合法取值过滤，大小写不敏感"));
+            apiThemeProps.put("field", stringProp(
+                    "只查指定字段路径，如 drawerStyle.width 或 statusBarDark"));
+            TOOLS.add(new ToolSpec("api_theme_schema", "查询主题字段",
+                    "列出 theme/*.json 字段含义与合法取值",
+                    "列出 theme/*.json 的所有字段、含义、单位、合法取值和示例，"
+                            + "来源为 ThemeConfig 与内置默认主题。只读离线，schema 缓存。",
+                    schema(apiThemeProps), true, false));
+
         } catch (JSONException error) {
             throw new ExceptionInInitializerError(error);
         }
@@ -502,6 +564,14 @@ public final class McpTools {
                 return McpDeviceTools.runtimeLogClear(args);
             case "device_logcat":
                 return McpDeviceTools.logcat(args);
+            case "api_class":
+                return McpApiBrowser.apiClass(context, args);
+            case "api_framework":
+                return McpApiBrowser.apiFramework(context, args);
+            case "api_lua_source":
+                return McpApiBrowser.apiLuaSource(context, args);
+            case "api_theme_schema":
+                return McpApiBrowser.apiThemeSchema(context, args);
             default:
                 throw new IllegalArgumentException("Unknown tool: " + name);
         }
@@ -1119,6 +1189,7 @@ public final class McpTools {
             PermissionXml.ensureDefault(context, projectDir);
         } catch (Throwable ignored) {
         }
+        refreshProjectList();
         JSONObject result = new JSONObject();
         result.put("project", name);
         result.put("path", projectDir.getAbsolutePath());
@@ -1182,6 +1253,7 @@ public final class McpTools {
                         + message(error), error);
             }
         }
+        refreshProjectList();
         JSONObject result = new JSONObject();
         result.put("source", sourceName);
         result.put("project", targetName);
@@ -1193,6 +1265,13 @@ public final class McpTools {
                 ? readAppConfigString(target, "packageName") : packageName);
         result.put("cloned", true);
         return result;
+    }
+
+    private static void refreshProjectList() {
+        try {
+            ProjectListRefresh.refreshHome();
+        } catch (Throwable ignored) {
+        }
     }
 
     private static JSONObject projectIconSet(Context context, JSONObject args) throws Exception {

@@ -79,6 +79,11 @@ dependencies {
     implementation(files("libs/editor-0.24.4.aar"))
     implementation(files("libs/kotlin-stdlib-2.2.21.jar"))
     implementation(files("libs/collection-1.5.0.jar"))
+    // SoraEditor 的 HTML 等语言模块运行时使用 ANTLR4，例如
+    // io.github.rosemoe.editor.langs.html.HTMLAnalyzer 会解析
+    // org.antlr.v4.runtime.CharStreams。项目 libs 的 LuaDexClassLoader 以 IDE 的
+    // app classloader 为父，IDE 内置该 runtime 后预览不再因缺类杀死进程。
+    implementation(files("libs/antlr4-runtime-4.9.1.jar"))
 }
 
 // ---------------------------------------------------------------------------

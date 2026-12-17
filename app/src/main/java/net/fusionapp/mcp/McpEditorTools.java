@@ -144,6 +144,22 @@ public final class McpEditorTools {
         return result;
     }
 
+    /** Returns the project directory currently open in the resumed EditorActivity, if any. */
+    public static File currentProjectDir() {
+        Activity activity = McpActivityTracker.getResumedActivity();
+        if (!(activity instanceof EditorActivity)) {
+            return null;
+        }
+        try {
+            net.fusionapp.e.c.a model = new ViewModelProvider((EditorActivity) activity)
+                    .get(net.fusionapp.e.c.a.class);
+            g projectInfo = model.c().getValue();
+            return projectInfo == null ? null : projectInfo.j();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     /**
      * Used by page_delete to avoid deleting files under the page that is currently open in the
      * editor. Returns false when the editor is not the resumed activity.

@@ -688,7 +688,7 @@ local function loadlayout(t, root, group)
             if not e then
                 local _, i = s:find(":%d+:")
                 s = s:sub(i or 1, -1)
-                print(string.format("loadlayout error %s \n\tat %s\n\tat  key=%s value=%s\n\tat %s", s, view.toString(), k, v, dump2(t)), 0)
+                error(string.format("loadlayout error %s \n\tat %s\n\tat  key=%s value=%s\n\tat %s", s, view.toString(), k, v, dump2(t)), 0)
             end
         end
     end

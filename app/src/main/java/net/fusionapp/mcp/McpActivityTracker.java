@@ -12,8 +12,10 @@ import java.lang.ref.WeakReference;
  */
 public final class McpActivityTracker {
 
+    private static final String MAIN_ACTIVITY = "net.fusionapp.MainActivity";
     private static boolean installed;
     private static WeakReference<Activity> resumed;
+    private static volatile WeakReference<Activity> mainActivity;
 
     private McpActivityTracker() {
     }
@@ -26,6 +28,7 @@ public final class McpActivityTracker {
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+                trackMainActivity(activity);
             }
 
             @Override
@@ -35,6 +38,7 @@ public final class McpActivityTracker {
             @Override
             public void onActivityResumed(Activity activity) {
                 resumed = new WeakReference<>(activity);
+                trackMainActivity(activity);
             }
 
             @Override
@@ -59,12 +63,28 @@ public final class McpActivityTracker {
                 if (current == activity) {
                     resumed = null;
                 }
+                Activity main = getMainActivity();
+                if (main == activity) {
+                    mainActivity = null;
+                }
             }
         });
     }
 
+    private static void trackMainActivity(Activity activity) {
+        if (activity != null && MAIN_ACTIVITY.equals(activity.getClass().getName())) {
+            mainActivity = new WeakReference<>(activity);
+        }
+    }
+
     public static Activity getResumedActivity() {
         WeakReference<Activity> reference = resumed;
+        return reference == null ? null : reference.get();
+    }
+
+    /** Returns the most recently created MainActivity, even if it is paused behind another page. */
+    public static Activity getMainActivity() {
+        WeakReference<Activity> reference = mainActivity;
         return reference == null ? null : reference.get();
     }
 }

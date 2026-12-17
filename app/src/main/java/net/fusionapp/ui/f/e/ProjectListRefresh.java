@@ -1,10 +1,16 @@
 package net.fusionapp.ui.f.e;
 
+import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModelProvider;
 
+import net.fusionapp.mcp.McpActivityTracker;
 import net.fusionapp.project.g;
 
 import java.util.ArrayList;
@@ -26,6 +32,56 @@ import java.util.List;
 public final class ProjectListRefresh {
 
     private ProjectListRefresh() {
+    }
+
+    /**
+     * Reloads the project list of the existing main page from disk. Safe to call from any thread;
+     * when MainActivity/ProjectFragment is not created yet the list will load fresh on first view.
+     */
+    public static void refreshHome() {
+        Runnable action = new Runnable() {
+            @Override
+            public void run() {
+                Activity activity = McpActivityTracker.getMainActivity();
+                if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+                    return;
+                }
+                if (!(activity instanceof FragmentActivity)) {
+                    return;
+                }
+                Fragment fragment = findProjectFragment(
+                        ((FragmentActivity) activity).getSupportFragmentManager());
+                if (fragment == null) {
+                    return;
+                }
+                c model = new ViewModelProvider(fragment).get(c.class);
+                refresh(model);
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            action.run();
+        } else {
+            new Handler(Looper.getMainLooper()).post(action);
+        }
+    }
+
+    private static Fragment findProjectFragment(FragmentManager manager) {
+        if (manager == null) {
+            return null;
+        }
+        for (Fragment fragment : manager.getFragments()) {
+            if (fragment == null) {
+                continue;
+            }
+            if (fragment.getClass().getName().equals("net.fusionapp.ui.f.e.b")) {
+                return fragment;
+            }
+            Fragment child = findProjectFragment(fragment.getChildFragmentManager());
+            if (child != null) {
+                return child;
+            }
+        }
+        return null;
     }
 
     public static void refresh(net.fusionapp.ui.f.e.c model) {
