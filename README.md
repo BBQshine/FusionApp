@@ -38,9 +38,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 能力 | 说明 |
 | --- | --- |
 | 工程管理 | 新建 / 打开 / 导入工程；页面（`pages/*/main.lua`）、`view.json`、`control.json`、主题（`theme/*.json`）、应用图标 |
-| Lua 代码编辑器 | 基于 sora-editor 0.24.4（已补丁）：高亮、补全（内置库 / Android 类方法 / 用户函数）、缩进参考线、格式化、自动缩进、自动保存、文件浏览；退出后按文件恢复上次编辑位置 |
+| Lua 代码编辑器 | 基于 sora-editor 0.24.4（已补丁）：高亮、补全（内置库 / Android 类方法 / 用户函数）、缩进参考线、格式化、自动缩进、自动保存、文件浏览；退出后按文件恢复上次编辑位置；支持自定义配色（浅色 / 深色分开编辑） |
 | 界面配置 | 页面 / 布局可视化选择与编辑（`UISelectorActivity`、`TextEditorActivity`） |
-| 打包 APK | 将工程资源、页面与图标注入模板引擎，生成可安装的独立 APK（“打包”/“优化打包”） |
+| 打包 APK | 将工程资源、页面与图标注入模板引擎，生成可安装的独立 APK（“打包”/“优化打包”）；支持中文文件名，使用 apksig 做 v1 + v2 签名 |
 | DEX迁移 | 设置项：开启后打包时把项目 `libs` 中的 dex 依次迁移为 APK 根目录 `classes2.dex`…；`libs` 里还有其他文件时只移走 dex 并保留目录（默认关闭，关闭时原样打包） |
 | 页面安全校验 | 设置项：默认开启且依赖“加密Lua”；打包时仅对 `assets/pages/<page>/main.lua` 注入 pcall 包名校验，页面脱离本应用运行会 `finish` / `os.exit`（关闭“加密Lua”时不可用） |
 | Lua转SO | 设置项：默认关闭；打包时把 `assets` 下递归所有 `.lua` 转为独立 `libLuaPackElf*.so` 并替换为 66 字节 `require` stub（当前仅 arm64-v8a） |
@@ -49,7 +49,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 开发辅助 | API 浏览器（类 / 成员索引，复制 `import` 代码）、Lua 官方手册、导入分析（后台执行 + 预建索引）、语法查错、类详情 |
 | 预览调试台 | 仅 IDE 预览时出现的悬浮控制台，捕获 `print`/`error`/`assert` 与运行时 / 语法错误 |
 | 稳定性 | Splash 防白屏、ErrorActivity、崩溃日志、覆盖安装自动刷新资源 |
-| 工具页 | Lua 教学手册（`assets/manual/code.zip`：分类 / 全文搜索 / 代码 Dialog + 一键复制 + 语法高亮）、项目内替换（`.lua` / `.aly` 字面量批量替换） |
+| 工具页 | Lua 教学手册（`assets/manual/code.zip`：分类 / 全文搜索 / 代码 Dialog + 一键复制 + 语法高亮）、项目内替换（`.lua` / `.aly` 字面量批量替换）、DEX仓库（内置 27 个 DEX，多选添加到工程 `libs`） |
 | MCP 服务 | “我的 → MCP 服务”：内置 MCP Streamable HTTP 服务（默认 `127.0.0.1:8765`），38 个工具覆盖项目 / 文件 / 页面 / 菜单 / 标签 / 图标 / 配置 / 权限 / 运行预览 / 日志及只读 API 浏览器（Java / 框架 / 内置 Lua / 主题字段）；支持局域网、令牌鉴权、前台服务通知 |
 | 权限清单 | 项目级 `permission.xml`：XML 编辑器（语法检查 / 格式化 / 权限词典），打包时替换模板清单权限 |
 | WebView | 图片上传、相机 / 麦克风权限；视频全屏沉浸式（隐藏系统栏、退出恢复方向） |
@@ -66,6 +66,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 - **补全**：Lua 标准库、`http` / `cjson` / `import` 等内置模块，Android / Java 类、方法与字段，用户自定义函数
 - **缩进参考线**：按代码块范围绘制（`function` / `if` / `for` / `while` / `{}`），与旧版一致；跟随缩放 / 行高变化，滚动后位置正确
 - **位置记忆**：退出 / 切换编辑器后按文件路径恢复上次光标与滚动位置（每个页面 / 文件独立）
+- **编辑器配色**：溢出菜单进入；浅色 / 深色两套方案独立保存（24 个色槽），实时预览、重置、JSON 导入 / 导出；色槽使用 IDE 自带颜色选择器，修改后返回编辑器立即生效
 - **选择柄自动滚动**：修复 sora-editor 边缘滚动加速不生效的问题（`isSameSign` 阈值 / 初始步长 8dp → 12dp）
 - **搜索**：内置搜索；空查询时点“下一个 / 上一个”不再崩溃
 - **语法查错**：“代码 → 语法查错”用本地 `loadstring` 只编译不执行，不再下载远程脚本
@@ -109,7 +110,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2-r13`（最新） | `FusionApp-2.0.0-beta8.7.2-r13-arm64.apk` | 12,946,215 字节 | `350c494929c0ba2785fcd45027f589ca3612220d41d93e177cd4fbd83fb0c061` |
+| `v2.0.0-beta8.7.2-r14`（最新） | `FusionApp-2.0.0-beta8.7.2-r14-arm64.apk` | 18,961,446 字节 | `795b4020bcbaeab604ca557e3d531a5e169d75e47265613283c20eee8b911fa2` |
+| `v2.0.0-beta8.7.2-r13` | `FusionApp-2.0.0-beta8.7.2-r13-arm64.apk` | 12,946,215 字节 | `350c494929c0ba2785fcd45027f589ca3612220d41d93e177cd4fbd83fb0c061` |
 | `v2.0.0-beta8.7.2-r12` | `FusionApp-2.0.0-beta8.7.2-r12-arm64.apk` | 12,946,149 字节 | `7a48260c53bacc3bd64d6b52271e5cb9f7285f38131e169f758f996080d9c4eb` |
 | `v2.0.0-beta8.7.2-r11` | `FusionApp-2.0.0-beta8.7.2-r11-arm64.apk` | 12,931,199 字节 | `1f7e4a901a8a507f7b00985ae4ef22242aeb4e57676b8dff5a87263161abb0e1` |
 | `v2.0.0-beta8.7.2-r10` | `FusionApp-2.0.0-beta8.7.2-r10-arm64.apk` | 12,802,801 字节 | `161b8da123c4a2ff930b2fd51973875ef2b5526b9d637f3ec93eafe68fa97eb1` |
@@ -125,9 +127,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 **安装注意**
 
-- 十三版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
-- `r13` 为最新构建（修复打开工程编辑页切换深浅色后页面卡死；清理 AndroidManifest 的 lint 红报），可覆盖安装本仓库此前版本（同签名）；`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- 十四版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
+- `r14` 为最新构建（代码编辑器新增自定义配色（浅色 / 深色分开）；工具页“项目修复”卡片改为“DEX仓库”（内置 27 个 DEX）；打包支持中文文件名并改用 APK V2 签名），可覆盖安装本仓库此前版本（同签名）；`r13`、`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.0.0-beta8.7.2-r14` → `274c678`，`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -143,11 +145,12 @@ FA2/
 │   │   ├── editor-0.24.4-original.aar # 上游原始 AAR（patch 基准）
 │   │   ├── kotlin-stdlib-2.2.21.jar
 │   │   ├── collection-1.5.0.jar
-│   │   └── antlr4-runtime-4.9.1.jar # SoraEditor HTML/Java 语言模块运行时依赖
+│   │   ├── antlr4-runtime-4.9.1.jar # SoraEditor HTML/Java 语言模块运行时依赖
+│   │   └── apksig-8.13.2.jar     # Android 官方 APK 签名库（中文文件名 / v1 + v2 签名）
 │   └── src/main/
-│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / MCP 等，306 个 .java）
+│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / MCP 等，312 个 .java）
 │       ├── res/                  # 全量资源（资源 ID 与原包对齐）
-│       ├── assets/               # fusionproject、lua、preloadjs、project、manual/code.zip、pm/permission.xml、lua_to_so/loader-arm64-v8a.so 及 templates/modules/material-icons.zip
+│       ├── assets/               # fusionproject、lua、preloadjs、project、manual/code.zip、pm/permission.xml、lua_to_so/loader-arm64-v8a.so、dexmod.zip 及 templates/modules/material-icons.zip
 │       ├── jniLibs/arm64-v8a/    # 18 个 .so
 │       └── resources/lua/        # ★ 原包根目录的 22 个 lua，打包后回到 APK 根目录 lua/
 ├── template/                     # 打包模板（:template，net.fusionapp.core）
@@ -238,7 +241,7 @@ gradlew.bat :app:assembleRelease
 
 1. `apktool` 解包 → 资源 / 清单 / assets 原样进入 `app/src/main`。
 2. `jadx` 反编译；`dex2jar` 把 dex 合成 `fusionapp-libs-full.jar`。
-3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（306 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
+3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（312 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
 4. 从全量 jar 中删除已重编的 class 与 R 类，得到 `app/libs/fusionapp-libs.jar`，作为“其余所有类”的字节码来源参与 dex。
 
 这样产物中每个类只出现一次：没有 duplicate class，也不需要为几千个三方类补源码。jar 里的 `R$styleable` 以私有类 `net.fusionapp.RStyleable` 的形式保留（避免与 AGP 生成的 `R$styleable` 冲突，Release 构建也不会重复定义），自定义 View 运行期使用它。
@@ -266,7 +269,7 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 
 ### 4. ASM 字节码补丁
 
-对 `app/libs/fusionapp-libs.jar` 打了 21 处补丁（`tools/rebuild_jar.py` 可从 full jar 一键重建）：
+对 `app/libs/fusionapp-libs.jar` 打了 22 处补丁（`tools/rebuild_jar.py` 可从 full jar 一键重建）：
 
 1. **引擎错误 Toast 挂钩**（`PatchEngineToast.java`）：IDE 预览里调试台已捕获的错误，引擎不再重复弹 Toast。
 2. **RSASecurity 静态初始化**（`PatchRsaSecurity.java`）：不再在外部私有目录创建 `PublicKey` / `PrivateKey` 空目录。
@@ -289,6 +292,7 @@ jadx 反编译失败留下的 `Method not decompiled` 桩（`LuaInvocationHandle
 19. **关于页项目地址**（`PatchAboutProjectUrl.java`）：AboutFragment 的 ADD_GROUP 分支改为 `ProjectUrl.open(activity)` 跳转系统浏览器，并把条目图标由群组加号换成地球图标。
 20. **IDE 预览重启状态**（`PatchIdeFusionActivityState.java`）：IDE 的 `net.fusionapp.core.FusionActivity.onCreate(Bundle)` 调用 `super.onCreate` 前把 `savedInstanceState` 换成 `null`，避免恢复旧 Fragment 状态时崩溃。
 21. **Lua转SO**（`PatchLuaToSoHook.java`）：打包器在加密 / 编译 Lua 之后、图标处理与 zip 之前调用 `LuaToSo.pack(Context, buildTempDir, AppConfig)`。
+22. **APK V2 签名**（`PatchApkV2Signing.java`）：把打包器里 `net.fusionapp.project.i.c.i(String, String)` 的签名调用替换为 `ProjectApkSigner.i(String, String)`，使用 apksig 做 v1 + v2 签名并保留 UTF-8 ZIP 条目名（修复中文文件名打包损坏）。
 
 > ⚠️ 修改 `app/src/main/java` 或重新生成 jar 后，需要按顺序运行
 > `tools/reduce_sources.py` → `tools/strip_jar_sora.py` → `tools/strip_jar.py`（或直接用
@@ -348,9 +352,9 @@ android.enableResourceOptimizations=false
 | 模板单 dex | 5,610,160 字节 / 5,185 类 / 44,172 method refs / 36,828 field refs |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
 | 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
-| 发布包 `v2.0.0-beta8.7.2-r13` | 12,946,215 字节；内嵌模板与 `template-release-injected.apk` 内容一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；含编辑页深浅色修复与 manifest lint 修复，累计包含 Lua转SO、页面安全校验、关于页项目地址跳转、38 个 MCP 工具、DEX迁移 与 Android 16/17 弹窗主题修复 |
+| 发布包 `v2.0.0-beta8.7.2-r14` | 18,961,446 字节；内嵌模板与 `template-release-injected.apk` 内容一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；含编辑器自定义配色、DEX仓库（`assets/dexmod.zip` 27 个 DEX）、中文文件名 / APK V2 签名（apksig），累计包含 38 个 MCP 工具、Lua转SO、页面安全校验、DEX迁移 与 Android 16/17 弹窗主题修复 |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之内容一致（除 `META-INF` 签名时间戳） |
-| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（38 工具 / 鉴权 / 局域网 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复、编辑页深浅色切换不卡死均验证通过 |
+| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（38 工具 / 鉴权 / 局域网 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复、编辑页深浅色切换不卡死、编辑器配色、DEX仓库、中文文件名打包与 APK V2 签名均验证通过 |
 | 编辑器位置记忆 | 真机验证：退出后重新进入恢复到上次光标与滚动位置（约 173 行）；切换页面 / 文件各自独立记忆 |
 | MCP 服务 | 真机验证：启停 / 前台通知 / 局域网 / 令牌鉴权；38 个工具（项目 / 文件 / 页面 / 菜单 / 标签 / 配置 / 权限 / 编辑器状态 / 运行预览 / 日志 / API 浏览器）；`project_run` 默认 3 秒后自动关闭 |
 | MCP API 浏览器 / 工程列表刷新 | tools/list 为 38 个；`api_class` / `api_framework` / `api_lua_source` / `api_theme_schema` 真机验证（框架 / AndroidX / SDK / 项目 libs 来源、R.id、Lua 源码检索、30 个主题字段）；`project_create` / `project_clone` 后主页工程列表立即刷新 |
@@ -360,6 +364,9 @@ android.enableResourceOptimizations=false
 | Lua转SO（设置项） | 真机验证：`assets` 下所有 `.lua` 转为各自 `libLuaPackElf*.so` + 66 字节 `require` stub，源工程不变；main / helper 缓存、多返回值、参数透传正常；关闭开关保持原流程 |
 | IDE 预览重载 / 关于页 | 真机验证：切深浅色不重建，字体缩放触发重启后不再出现 `No instantiated fragment`；关于页项目地址打开系统浏览器并显示地球图标 |
 | 编辑页深浅色 / manifest lint | 真机验证：`EditorActivity` 切换 `uiMode` 不重建，页面配置列表 / 标签保留且可继续交互；相机声明为可选（`required=false`），`appComponentFactory` 标注 `targetApi p`；manifest lint Error 0 条 |
+| 编辑器配色 | 真机验证：浅色 / 深色两套方案独立保存（24 个色槽）；色槽使用 IDE 自带颜色选择器；修改后返回编辑器立即生效；重置与 JSON 导入 / 导出正常 |
+| DEX仓库 | 真机验证：工具页第三张卡片进入，27 个 DEX 多选添加到工程 `libs`，支持覆盖确认与统计；`dexmod.zip` SHA-256 与源文件一致 |
+| 中文文件名 / APK V2 签名 | 真机打包验证：中文文件与目录名无乱码、ZIP 中央目录完整；`apksigner` 显示 v1 + v2 验证通过（v3 / v4 关闭）；logcat 输出 `APK signed: v1 + v2` |
 
 > 那 4 处框架 API：`WebSettings.setAppCache*`、`SSLCertificateSocketFactory.getHttpSocketFactory`、
 > `WebChromeClient.onReachedMaxAppCacheSize`。在 Android 9 / 10 等旧系统上仍存在，Android 13+ 已删除；若运行到对应代码路径会抛异常，与原包行为一致。
@@ -417,6 +424,9 @@ android.enableResourceOptimizations=false
 - 打包新增“Lua转SO”设置（默认关闭）：`assets` 下递归所有 `.lua` 转为独立 `libLuaPackElf*.so` 并替换为 66 字节 `require` stub；内置 arm64 loader 模板（#103–#105）
 - 修复打开工程编辑页切换深浅色后页面卡死：`EditorActivity` 的 configChanges 增加 `uiMode`，不再重建（#106）
 - 清理 AndroidManifest lint 红报：相机 `uses-feature required=false`、`tools:targetApi="p"`、补充 `xmlns:tools`（#107）
+- 代码编辑器新增“编辑器配色”：浅色 / 深色两套方案分开保存，24 个色槽、实时预览、重置、JSON 导入导出；使用 IDE 自带颜色选择器（#108–#109）
+- 工具页“项目修复”卡片改为“DEX仓库”：内置 `assets/dexmod.zip`（27 个 DEX），选择工程后多选添加到 `libs`，支持覆盖确认与结果统计（#110）
+- 打包改用 apksig 的 `ProjectApkSigner`（v1 + v2 签名），修复旧签名器按字符数写 UTF-8 ZIP 名称长度导致中文文件名打包损坏的问题（#111）
 
 **构建与打包**
 
@@ -517,7 +527,7 @@ android.enableResourceOptimizations=false
 | `reduce_sources.py` | 迭代 javac，把编译不过的源码移出到 `decompiled/java/` |
 | `strip_jar.py` | 从全量 jar 删除已重编 class 与 R 类（保留 `RStyleable`），生成 `fusionapp-libs.jar` |
 | `strip_jar_sora.py` | 删除与 sora-editor 依赖重复的 kotlin / androidx.collection 类 |
-| `rebuild_jar.py` | 从 `fusionapp-libs-full.jar` 一键重建当前 jar（strip + 21 个 ASM 补丁；剥离旧 `IconDesignerActivity`） |
+| `rebuild_jar.py` | 从 `fusionapp-libs-full.jar` 一键重建当前 jar（strip + 22 个 ASM 补丁；剥离旧 `IconDesignerActivity`） |
 | `check_stubs.py` | 回归闸门：编译源码集中不得残留 jadx `Method not decompiled` 桩 |
 | `inject_styleable.py` | 历史一次性工具：注入 full jar 的 `R$styleable.class`（现由 `RenameStyleable` 重命名为 `RStyleable`） |
 | `MemberDiff.java` | 对比重编类与原始 jar 的成员差异；`refs` 模式检查悬空引用 |
@@ -539,6 +549,7 @@ android.enableResourceOptimizations=false
 | `PatchMcpEntry.java` | ASM 补丁：“我的”列表新增 MCP 服务入口 |
 | `PatchPackagingGuard.java` | ASM 补丁：打包时调用 `ProjectPageGuard` 注入页面包名校验 |
 | `PatchLuaToSoHook.java` | ASM 补丁：打包时调用 `LuaToSo.pack` 转换页面 Lua |
+| `PatchApkV2Signing.java` | ASM 补丁：打包签名改为 `ProjectApkSigner`（apksig v1 + v2，支持中文文件名） |
 | `PatchAboutProjectUrl.java` | ASM 补丁：关于页项目地址跳转浏览器并更换图标 |
 | `PatchIdeFusionActivityState.java` | ASM 补丁：IDE 预览 `FusionActivity` 忽略 `savedInstanceState` |
 | `PatchDefaultProjectPackage.java` | ASM 补丁：默认项目包名 `myapp.` 改为 `com.example.` |
@@ -568,4 +579,4 @@ android.enableResourceOptimizations=false
   - 其余 AndroidX / Material / Firebase 等类来自原始 APK，版权归各自作者所有
 - **许可证**：本仓库未声明开源许可证（没有 `LICENSE` 文件）。
 - **工具**：本项目使用了 apktool、jadx、dex2jar、D8、ASM 等开源工具完成还原与校验，在此致谢。
-- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 107 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
+- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 111 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
