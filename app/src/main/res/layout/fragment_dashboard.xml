@@ -71,6 +71,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/tool_dex_repo_card"
             android:layout_width="0dp"
             android:layout_height="136dp"
             android:layout_margin="6dp"
@@ -83,9 +84,9 @@
                 android:layout_width="56dp"
                 android:layout_height="56dp"
                 android:background="@drawable/tool_icon_background"
-                android:contentDescription="@string/tool_project_repair"
+                android:contentDescription="@string/tool_dex_repository"
                 android:padding="14dp"
-                android:src="@drawable/ic_baseline_settings_24"
+                android:src="@drawable/ic_archive_module_24dp"
                 android:tint="@color/tool_icon_tint" />
 
             <TextView
@@ -93,7 +94,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:fontFamily="sans-serif-medium"
-                android:text="@string/tool_project_repair"
+                android:text="@string/tool_dex_repository"
                 android:textColor="@color/tool_label"
                 android:textSize="14sp" />
         </LinearLayout>

@@ -103,6 +103,7 @@ steps = [
     ('PatchAboutProjectUrl', 'jar-p3-about-project-url.jar'),
     ('PatchIdeFusionActivityState', 'jar-p3-ide-fusion-state.jar'),
     ('PatchLuaToSoHook', 'jar-p3-lua-to-so-hook.jar'),
+    ('PatchApkV2Signing', 'jar-p3-apk-v2-signing.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

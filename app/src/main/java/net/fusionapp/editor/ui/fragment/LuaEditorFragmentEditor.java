@@ -2,6 +2,7 @@ package net.fusionapp.editor.ui.fragment;
 
 import android.annotation.SuppressLint;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
@@ -56,6 +57,7 @@ import net.fusionapp.d.b.n;
 import net.fusionapp.devutil.apireader.ClassDetailsActivity;
 import net.fusionapp.editor.bean.FileBean;
 import net.fusionapp.editor.bean.ModuleConfigBean;
+import net.fusionapp.editor.ui.activity.EditorColorActivity;
 import net.fusionapp.editor.ui.fragment.LuaEditorFragmentEditor;
 import net.fusionapp.g.v;
 import net.fusionapp.ui.GeneralActivity;
@@ -1049,6 +1051,8 @@ public class LuaEditorFragmentEditor extends s {
             } else {
                 net.fusionapp.g.p.c(requireContext(), R.string.message_only_lua_file);
             }
+        } else if (itemId == R.id.action_editor_colors) {
+            startActivity(new Intent(requireActivity(), EditorColorActivity.class));
         }
         return super.onOptionsItemSelected(menuItem);
     }
@@ -1063,6 +1067,10 @@ public class LuaEditorFragmentEditor extends s {
     @Override // androidx.fragment.app.Fragment, net.fusionapp.core.ui.fragment.IFusionPage
     public void onResume() {
         super.onResume();
+        LuaEditor editor = this.d;
+        if (editor != null) {
+            editor.refreshColorScheme();
+        }
         this.mAutoSaveHandler.removeCallbacks(this.mAutoSaveTick);
         this.mAutoSaveHandler.postDelayed(this.mAutoSaveTick, 1500L);
         ArrayList<g.a> b2 = net.fusionapp.core.g.c().b();

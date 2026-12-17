@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import net.fusionapp.R;
 import net.fusionapp.ui.fragment.manual.LuaManualActivity;
+import net.fusionapp.ui.fragment.tools.DexRepositoryActivity;
 import net.fusionapp.ui.fragment.tools.ProjectReplaceActivity;
 
 /* compiled from: MarketFragment.java */
@@ -35,6 +36,15 @@ public class a extends net.fusionapp.ui.f.a {
                 @Override
                 public void onClick(View v) {
                     startActivity(new Intent(requireContext(), ProjectReplaceActivity.class));
+                }
+            });
+        }
+        View dexRepoCard = view.findViewById(R.id.tool_dex_repo_card);
+        if (dexRepoCard != null) {
+            dexRepoCard.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(requireContext(), DexRepositoryActivity.class));
                 }
             });
         }

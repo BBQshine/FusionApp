@@ -93,6 +93,9 @@
         <activity
             android:name="net.fusionapp.ui.fragment.tools.ProjectReplaceActivity"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity
+            android:name="net.fusionapp.ui.fragment.tools.DexRepositoryActivity"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity android:name="net.fusionapp.devutil.design.IconDesignerActivity" />
         <activity android:name="net.fusionapp.ui.GeneralActivity" />
         <activity android:name="net.fusionapp.editor.ui.fragment.viewedit.webco.TextEditorActivity" />
@@ -296,6 +299,12 @@
             android:name="net.fusionapp.sync.CoreTemplateProvider"
             android:authorities="net.fusionapp.core-template-sync"
             android:exported="false" />
+        <activity
+            android:name="net.fusionapp.editor.ui.activity.EditorColorActivity"
+            android:exported="false"
+            android:label="@string/editor_colors_title"
+            android:theme="@style/FusionDefaultTheme"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name="net.fusionapp.mcp.McpSettingsActivity"
             android:exported="false"

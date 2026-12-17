@@ -85,59 +85,29 @@ public class LuaEditor extends FrameLayout {
     }
 
     /**
-     * Lua 专用配色（参考色随 IDE 深色/浅色模式切换）：
-     * 深色：背景 #282828、注释 #859988、关键字 #D69875、函数/require/import #78A8D8、
-     * 字符串 #74B888、类名 #639CD9、括号 #BBBBBB、普通变量 #CCCCCC；
-     * 浅色：背景 #FFFFFF、注释 #72A872、关键字 #B36B3E、函数/require/import #4678B3、
-     * 字符串 #509968、类名 #3872B9、括号 #444444、普通变量 #333333。
+     * Lua 专用配色。每个可编辑色槽都从 {@link EditorColorStore} 读取当前模式和
+     * 用户保存的颜色；未编辑时返回与改造前相同的默认值。
      */
     private void applyScheme() {
         EditorColorScheme scheme = dark ? new SchemeDarcula() : new SchemeEclipse();
-        int background;
-        int text;
-        int comment;
-        int keyword;
-        int function;
-        int literal;
-        int identifier;
-        int bracket;
-        if (dark) {
-            background = 0xFF282828;
-            text = 0xFFCCCCCC;
-            comment = 0xFF808080;
-            keyword = 0xFFD69875;
-            function = 0xFF78A8D8;
-            literal = 0xFF74B888;
-            identifier = 0xFF639CD9;
-            bracket = 0xFFBBBBBB;
-        } else {
-            background = 0xFFFFFFFF;
-            text = 0xFF333333;
-            comment = 0xFF808080;
-            keyword = 0xFFB36B3E;
-            function = 0xFF4678B3;
-            literal = 0xFF509968;
-            identifier = 0xFF3872B9;
-            bracket = 0xFF444444;
+        Context context = getContext();
+        for (EditorColorStore.Group group : EditorColorStore.groups()) {
+            for (EditorColorStore.Item item : group.items) {
+                scheme.setColor(item.slot, EditorColorStore.getColor(context, dark, item.slot));
+            }
         }
-        // 基础主题只用 Darcula / Eclipse 的非 token 色（行号、选区、补全窗等），
-        // token 颜色全部用上面这套 Lua 专用色覆盖。
-        scheme.setColor(EditorColorScheme.WHOLE_BACKGROUND, background);
-        scheme.setColor(EditorColorScheme.TEXT_NORMAL, text);
-        scheme.setColor(EditorColorScheme.COMMENT, comment);
-        scheme.setColor(EditorColorScheme.KEYWORD, keyword);
-        scheme.setColor(EditorColorScheme.FUNCTION_NAME, function);
-        scheme.setColor(EditorColorScheme.LITERAL, literal);
-        scheme.setColor(EditorColorScheme.IDENTIFIER_NAME, identifier);
-        scheme.setColor(LuaAnalyzeManager.COLOR_BRACKET, bracket);
-        scheme.setColor(EditorColorScheme.OPERATOR, text);
-        scheme.setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND, background);
-        scheme.setColor(EditorColorScheme.LINE_NUMBER, dark ? 0xFF6F7F72 : 0xFF9AA89A);
-        scheme.setColor(EditorColorScheme.LINE_NUMBER_CURRENT, text);
+        // The line-number gutter keeps using the main editor background, as before.
+        scheme.setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND,
+                EditorColorStore.getColor(context, dark, EditorColorScheme.WHOLE_BACKGROUND));
         scheme.setColor(EditorColorScheme.LINE_DIVIDER, dark ? 0xFF3A3A3A : 0xFFE6E6E6);
-        scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND, dark ? 0xFF3E4A5C : 0xFFB5D5FF);
         editor.setColorScheme(scheme);
         editor.setIndentGuideColor(dark ? 0x55FFFFFF : 0x33000000);
+    }
+
+    /** Called when returning from the palette activity, or after a theme change. */
+    public void refreshColorScheme() {
+        dark = detectDarkMode();
+        applyScheme();
     }
 
     // ------------------------------------------------------------------ 文本

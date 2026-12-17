@@ -21,8 +21,10 @@ import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
  */
 public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
 
-    /** 自定义色号（sora 建议自定义语言从 256 起）：括号符号 ()[]{}。 */
-    public static final int COLOR_BRACKET = 256;
+    /** Lua 词法的三个自定义色号，可由“编辑器配色”单独调整。 */
+    public static final int COLOR_BRACKET = EditorColorStore.CUSTOM_BRACKET;
+    public static final int COLOR_NUMBER = EditorColorStore.CUSTOM_NUMBER;
+    public static final int COLOR_REQUIRE = EditorColorStore.CUSTOM_REQUIRE;
 
     private static final long STYLE_KEYWORD = TextStyle.makeStyle(
             EditorColorScheme.KEYWORD, 0, true, false, false);
@@ -31,9 +33,16 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
     /** 字符串与数字：颜色由 LuaEditor 的 LITERAL 色决定。 */
     private static final long STYLE_LITERAL = TextStyle.makeStyle(
             EditorColorScheme.LITERAL);
+    /** 数字单独走自定义色号，便于和字符串分别配色。 */
+    private static final long STYLE_NUMBER = TextStyle.makeStyle(COLOR_NUMBER);
     /** 函数调用/定义名，以及 require / import。 */
     private static final long STYLE_FUNCTION = TextStyle.makeStyle(
             EditorColorScheme.FUNCTION_NAME);
+    /** require / import 单独走自定义色号。 */
+    private static final long STYLE_REQUIRE = TextStyle.makeStyle(COLOR_REQUIRE);
+    /** 普通变量名字使用独立的 IDENTIFIER_VAR 色号。 */
+    private static final long STYLE_VARIABLE = TextStyle.makeStyle(
+            EditorColorScheme.IDENTIFIER_VAR);
     /** 类名/类型名（首字母大写）。 */
     private static final long STYLE_TYPE = TextStyle.makeStyle(
             EditorColorScheme.IDENTIFIER_NAME);
@@ -186,7 +195,7 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                         break;
                     }
                 }
-                addSpan(lines, startLine, startCol, STYLE_LITERAL);
+                addSpan(lines, startLine, startCol, STYLE_NUMBER);
                 addSpan(lines, line, col, STYLE_DEFAULT);
                 continue;
             }
@@ -224,7 +233,7 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                     addSpan(lines, startLine, startCol, STYLE_KEYWORD);
                     addSpan(lines, line, col, STYLE_DEFAULT);
                 } else if (word.equals("require") || word.equals("import")) {
-                    addSpan(lines, startLine, startCol, STYLE_FUNCTION);
+                    addSpan(lines, startLine, startCol, STYLE_REQUIRE);
                     addSpan(lines, line, col, STYLE_DEFAULT);
                 } else if (isCall(src, i)) {
                     // 函数调用 / 函数定义名：名字后（可隔空格）紧跟 '('
@@ -233,6 +242,9 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                 } else if (Character.isUpperCase(word.charAt(0))) {
                     // 类名 / 类型名（import 进来的 Java 类，如 Snackbar、ArrayList）
                     addSpan(lines, startLine, startCol, STYLE_TYPE);
+                    addSpan(lines, line, col, STYLE_DEFAULT);
+                } else {
+                    addSpan(lines, startLine, startCol, STYLE_VARIABLE);
                     addSpan(lines, line, col, STYLE_DEFAULT);
                 }
                 continue;

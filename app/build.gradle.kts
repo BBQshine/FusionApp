@@ -75,6 +75,9 @@ dependencies {
     // 注意：jar 里已含 androidx/material/google 等第三方类，不能再引 Maven 依赖，
     // 否则 duplicate class。sora-editor 需要的新版本类已从 jar 中剥离，见 tools/strip_jar_sora.py。
     implementation(files("libs/fusionapp-libs.jar"))
+    // Official Android APK signing library: used by the on-device builder to produce
+    // a proper v1 + v2 signed APK and to preserve UTF-8 ZIP entry names.
+    implementation(files("libs/apksig-8.13.2.jar"))
     // sora-editor：保留 AAR 形式，才能合并它的 res 并生成 io.github.rosemoe.sora.R
     implementation(files("libs/editor-0.24.4.aar"))
     implementation(files("libs/kotlin-stdlib-2.2.21.jar"))
