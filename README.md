@@ -109,7 +109,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2-r12`（最新） | `FusionApp-2.0.0-beta8.7.2-r12-arm64.apk` | 12,946,149 字节 | `7a48260c53bacc3bd64d6b52271e5cb9f7285f38131e169f758f996080d9c4eb` |
+| `v2.0.0-beta8.7.2-r13`（最新） | `FusionApp-2.0.0-beta8.7.2-r13-arm64.apk` | 12,946,215 字节 | `350c494929c0ba2785fcd45027f589ca3612220d41d93e177cd4fbd83fb0c061` |
+| `v2.0.0-beta8.7.2-r12` | `FusionApp-2.0.0-beta8.7.2-r12-arm64.apk` | 12,946,149 字节 | `7a48260c53bacc3bd64d6b52271e5cb9f7285f38131e169f758f996080d9c4eb` |
 | `v2.0.0-beta8.7.2-r11` | `FusionApp-2.0.0-beta8.7.2-r11-arm64.apk` | 12,931,199 字节 | `1f7e4a901a8a507f7b00985ae4ef22242aeb4e57676b8dff5a87263161abb0e1` |
 | `v2.0.0-beta8.7.2-r10` | `FusionApp-2.0.0-beta8.7.2-r10-arm64.apk` | 12,802,801 字节 | `161b8da123c4a2ff930b2fd51973875ef2b5526b9d637f3ec93eafe68fa97eb1` |
 | `v2.0.0-beta8.7.2-r9` | `FusionApp-2.0.0-beta8.7.2-r9-arm64.apk` | 12,731,446 字节 | `5eaea4dab060fdfa9f606a0466b710d91a4f038677ee376399a8715d5f9f7592` |
@@ -124,9 +125,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 **安装注意**
 
-- 十二版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
-- `r12` 为最新构建（新增“Lua转SO”设置（页面 Lua 转 .so）与“页面安全校验”设置（仅页面 `main.lua` 注入包名校验，依赖加密Lua）；“关于”页项目地址改为打开系统浏览器；修复 IDE 预览 FusionActivity 重载崩溃），可覆盖安装本仓库此前版本（同签名）；`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- 十三版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
+- `r13` 为最新构建（修复打开工程编辑页切换深浅色后页面卡死；清理 AndroidManifest 的 lint 红报），可覆盖安装本仓库此前版本（同签名）；`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -347,9 +348,9 @@ android.enableResourceOptimizations=false
 | 模板单 dex | 5,610,160 字节 / 5,185 类 / 44,172 method refs / 36,828 field refs |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
 | 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
-| 发布包 `v2.0.0-beta8.7.2-r12` | 12,946,149 字节；内嵌模板与 `template-release-injected.apk` 内容一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；含 Lua转SO、页面安全校验、关于页项目地址跳转、IDE 预览 FusionActivity 重载修复、38 个 MCP 工具、DEX迁移 与 Android 16/17 弹窗主题修复；IDE 内含 `lua_to_so/loader-arm64-v8a.so` |
+| 发布包 `v2.0.0-beta8.7.2-r13` | 12,946,215 字节；内嵌模板与 `template-release-injected.apk` 内容一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；含编辑页深浅色修复与 manifest lint 修复，累计包含 Lua转SO、页面安全校验、关于页项目地址跳转、38 个 MCP 工具、DEX迁移 与 Android 16/17 弹窗主题修复 |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之内容一致（除 `META-INF` 签名时间戳） |
-| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（38 工具 / 鉴权 / 局域网 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复均验证通过 |
+| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（38 工具 / 鉴权 / 局域网 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复、编辑页深浅色切换不卡死均验证通过 |
 | 编辑器位置记忆 | 真机验证：退出后重新进入恢复到上次光标与滚动位置（约 173 行）；切换页面 / 文件各自独立记忆 |
 | MCP 服务 | 真机验证：启停 / 前台通知 / 局域网 / 令牌鉴权；38 个工具（项目 / 文件 / 页面 / 菜单 / 标签 / 配置 / 权限 / 编辑器状态 / 运行预览 / 日志 / API 浏览器）；`project_run` 默认 3 秒后自动关闭 |
 | MCP API 浏览器 / 工程列表刷新 | tools/list 为 38 个；`api_class` / `api_framework` / `api_lua_source` / `api_theme_schema` 真机验证（框架 / AndroidX / SDK / 项目 libs 来源、R.id、Lua 源码检索、30 个主题字段）；`project_create` / `project_clone` 后主页工程列表立即刷新 |
@@ -358,6 +359,7 @@ android.enableResourceOptimizations=false
 | 页面安全校验（设置项） | 真机验证：关闭“加密Lua”时开关禁用；加密 + 校验均开启时仅页面 `main.lua` 注入 guard，关闭任一开关则不注入；包名不匹配时 `finish` / `os.exit` |
 | Lua转SO（设置项） | 真机验证：`assets` 下所有 `.lua` 转为各自 `libLuaPackElf*.so` + 66 字节 `require` stub，源工程不变；main / helper 缓存、多返回值、参数透传正常；关闭开关保持原流程 |
 | IDE 预览重载 / 关于页 | 真机验证：切深浅色不重建，字体缩放触发重启后不再出现 `No instantiated fragment`；关于页项目地址打开系统浏览器并显示地球图标 |
+| 编辑页深浅色 / manifest lint | 真机验证：`EditorActivity` 切换 `uiMode` 不重建，页面配置列表 / 标签保留且可继续交互；相机声明为可选（`required=false`），`appComponentFactory` 标注 `targetApi p`；manifest lint Error 0 条 |
 
 > 那 4 处框架 API：`WebSettings.setAppCache*`、`SSLCertificateSocketFactory.getHttpSocketFactory`、
 > `WebChromeClient.onReachedMaxAppCacheSize`。在 Android 9 / 10 等旧系统上仍存在，Android 13+ 已删除；若运行到对应代码路径会抛异常，与原包行为一致。
@@ -413,6 +415,8 @@ android.enableResourceOptimizations=false
 - “关于”页项目地址改为打开系统浏览器并更换为地球图标（#101）
 - 修复 IDE 预览 `FusionActivity` 重载时 `No instantiated fragment` 崩溃：manifest 增加 `uiMode`，`onCreate` 忽略 `savedInstanceState`（#102）
 - 打包新增“Lua转SO”设置（默认关闭）：`assets` 下递归所有 `.lua` 转为独立 `libLuaPackElf*.so` 并替换为 66 字节 `require` stub；内置 arm64 loader 模板（#103–#105）
+- 修复打开工程编辑页切换深浅色后页面卡死：`EditorActivity` 的 configChanges 增加 `uiMode`，不再重建（#106）
+- 清理 AndroidManifest lint 红报：相机 `uses-feature required=false`、`tools:targetApi="p"`、补充 `xmlns:tools`（#107）
 
 **构建与打包**
 
@@ -564,4 +568,4 @@ android.enableResourceOptimizations=false
   - 其余 AndroidX / Material / Firebase 等类来自原始 APK，版权归各自作者所有
 - **许可证**：本仓库未声明开源许可证（没有 `LICENSE` 文件）。
 - **工具**：本项目使用了 apktool、jadx、dex2jar、D8、ASM 等开源工具完成还原与校验，在此致谢。
-- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 105 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
+- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 107 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
