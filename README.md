@@ -48,7 +48,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 预览调试台 | 仅 IDE 预览时出现的悬浮控制台，捕获 `print`/`error`/`assert` 与运行时 / 语法错误 |
 | 稳定性 | Splash 防白屏、ErrorActivity、崩溃日志、覆盖安装自动刷新资源 |
 | 工具页 | Lua 教学手册（`assets/manual/code.zip`：分类 / 全文搜索 / 代码 Dialog + 一键复制 + 语法高亮）、项目内替换（`.lua` / `.aly` 字面量批量替换） |
-| MCP 服务 | “我的 → MCP 服务”：内置 MCP Streamable HTTP 服务（默认 `127.0.0.1:8765`），34 个工具覆盖项目 / 文件 / 页面 / 菜单 / 标签 / 图标 / 配置 / 权限 / 运行预览 / 日志；支持局域网、令牌鉴权、前台服务通知 |
+| MCP 服务 | “我的 → MCP 服务”：内置 MCP Streamable HTTP 服务（默认 `127.0.0.1:8765`），38 个工具覆盖项目 / 文件 / 页面 / 菜单 / 标签 / 图标 / 配置 / 权限 / 运行预览 / 日志及只读 API 浏览器（Java / 框架 / 内置 Lua / 主题字段）；支持局域网、令牌鉴权、前台服务通知 |
 | 权限清单 | 项目级 `permission.xml`：XML 编辑器（语法检查 / 格式化 / 权限词典），打包时替换模板清单权限 |
 | WebView | 图片上传、相机 / 麦克风权限；视频全屏沉浸式（隐藏系统栏、退出恢复方向） |
 | 账号 | 登录 / 注册 / 找回密码 |
@@ -82,7 +82,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 - **入口 / 配置**：设置页可启停前台服务、配置端口（默认 8765）、局域网访问、访问令牌鉴权（默认关闭）；地址区分本机 / 局域网
 - **协议**：MCP Streamable HTTP（`POST /mcp`：`initialize` / `ping` / `tools/list` / `tools/call`，`GET /health`），默认仅监听 `127.0.0.1`
-- **工具（34 个）**：项目列表 / 读取 / 创建 / 克隆、文件读写 / 补丁 / 搜索、页面与 HTML 创建删除、顶栏菜单与页面标签 / 图标、应用配置与权限、运行预览（可传参，默认 3 秒后自动关闭）、编辑器状态、运行日志 / logcat 等
+- **工具（38 个）**：项目列表 / 读取 / 创建 / 克隆（创建 / 克隆成功后自动刷新主页工程列表）、文件读写 / 补丁 / 搜索、页面与 HTML 创建删除、顶栏菜单与页面标签 / 图标、应用配置与权限、运行预览（可传参，默认 3 秒后自动关闭）、编辑器状态、运行日志 / logcat 等；另含只读 API 浏览器工具 `api_class` / `api_framework` / `api_lua_source` / `api_theme_schema`
 - **边界**：工具只接受项目内相对路径；不提供 shell、任意路径或任意网络请求；`screen_capture`、`project_build`、`lua_run` 未注册
 
 ### 打包模板（`template` 模块）
@@ -107,7 +107,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2-r10`（最新） | `FusionApp-2.0.0-beta8.7.2-r10-arm64.apk` | 12,802,801 字节 | `161b8da123c4a2ff930b2fd51973875ef2b5526b9d637f3ec93eafe68fa97eb1` |
+| `v2.0.0-beta8.7.2-r11`（最新） | `FusionApp-2.0.0-beta8.7.2-r11-arm64.apk` | 12,931,182 字节 | `89044a12dcee6d4b10af844e1065439630a35dffcb5280a2426fc469c67d5219` |
+| `v2.0.0-beta8.7.2-r10` | `FusionApp-2.0.0-beta8.7.2-r10-arm64.apk` | 12,802,801 字节 | `161b8da123c4a2ff930b2fd51973875ef2b5526b9d637f3ec93eafe68fa97eb1` |
 | `v2.0.0-beta8.7.2-r9` | `FusionApp-2.0.0-beta8.7.2-r9-arm64.apk` | 12,731,446 字节 | `5eaea4dab060fdfa9f606a0466b710d91a4f038677ee376399a8715d5f9f7592` |
 | `v2.0.0-beta8.7.2-r8` | `FusionApp-2.0.0-beta8.7.2-r8-arm64.apk` | 12,730,501 字节 | `395c1e543561efc7470aa8c3a842e20d0802096cf44cadaab3a35b974889e744` |
 | `v2.0.0-beta8.7.2-r7` | `FusionApp-2.0.0-beta8.7.2-r7-arm64.apk` | 12,728,081 字节 | `7c65fd781b79d3c63e775a7d43069cb35128b33d2b0b06513ee7a619681c991f` |
@@ -120,9 +121,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 **安装注意**
 
-- 十版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
-- `r10` 为最新构建（修复退出代码编辑页后无法恢复上次编辑位置；新增“我的 → MCP 服务”：默认 `127.0.0.1:8765`、34 个工具，支持局域网 / 令牌鉴权 / 前台服务），可覆盖安装本仓库此前版本（同签名）；`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- 十一版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
+- `r11` 为最新构建（MCP 新增只读 API 浏览器 4 个工具（共 38 个）；创建 / 克隆工程后自动刷新主页工程列表；修复预览 SoraEditor HTML 分析器缺 ANTLR 导致的崩溃），可覆盖安装本仓库此前版本（同签名）；`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -137,9 +138,10 @@ FA2/
 │   │   ├── editor-0.24.4.aar     # sora-editor（已补丁选择柄滚动速度）
 │   │   ├── editor-0.24.4-original.aar # 上游原始 AAR（patch 基准）
 │   │   ├── kotlin-stdlib-2.2.21.jar
-│   │   └── collection-1.5.0.jar
+│   │   ├── collection-1.5.0.jar
+│   │   └── antlr4-runtime-4.9.1.jar # SoraEditor HTML/Java 语言模块运行时依赖
 │   └── src/main/
-│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / MCP 等，302 个 .java）
+│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / MCP 等，303 个 .java）
 │       ├── res/                  # 全量资源（资源 ID 与原包对齐）
 │       ├── assets/               # fusionproject、lua、preloadjs、project、manual/code.zip、pm/permission.xml 及 templates/modules/material-icons.zip
 │       ├── jniLibs/arm64-v8a/    # 18 个 .so
@@ -232,7 +234,7 @@ gradlew.bat :app:assembleRelease
 
 1. `apktool` 解包 → 资源 / 清单 / assets 原样进入 `app/src/main`。
 2. `jadx` 反编译；`dex2jar` 把 dex 合成 `fusionapp-libs-full.jar`。
-3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（302 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
+3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（303 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
 4. 从全量 jar 中删除已重编的 class 与 R 类，得到 `app/libs/fusionapp-libs.jar`，作为“其余所有类”的字节码来源参与 dex。
 
 这样产物中每个类只出现一次：没有 duplicate class，也不需要为几千个三方类补源码。jar 里的 `R$styleable` 以私有类 `net.fusionapp.RStyleable` 的形式保留（避免与 AGP 生成的 `R$styleable` 冲突，Release 构建也不会重复定义），自定义 View 运行期使用它。
@@ -338,11 +340,13 @@ android.enableResourceOptimizations=false
 | 模板单 dex | 5,610,160 字节 / 5,185 类 / 44,172 method refs / 36,828 field refs |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
 | 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
-| 发布包 `v2.0.0-beta8.7.2-r10` | 12,802,801 字节；内嵌模板与 `template-release-injected.apk` 内容一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；含 34 个 MCP 工具与“我的 → MCP 服务”设置页、退出编辑页恢复光标位置、DEX迁移 设置与 Android 16/17 弹窗主题修复；IDE 内含 `com/icon/designer/*` 新图标设计器 |
+| 发布包 `v2.0.0-beta8.7.2-r11` | 12,931,182 字节；内嵌模板与 `template-release-injected.apk` 内容一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；含 38 个 MCP 工具（含只读 API 浏览器）、创建 / 克隆工程自动刷新主页、退出编辑页恢复光标位置、SoraEditor ANTLR runtime、DEX迁移 与 Android 16/17 弹窗主题修复；IDE 内含 `com/icon/designer/*` 新图标设计器 |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之内容一致（除 `META-INF` 签名时间戳） |
-| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（34 工具 / 鉴权 / 局域网）均验证通过 |
+| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（38 工具 / 鉴权 / 局域网 / API 浏览器 / 工程列表刷新）均验证通过 |
 | 编辑器位置记忆 | 真机验证：退出后重新进入恢复到上次光标与滚动位置（约 173 行）；切换页面 / 文件各自独立记忆 |
-| MCP 服务 | 真机验证：启停 / 前台通知 / 局域网 / 令牌鉴权；34 个工具（项目 / 文件 / 页面 / 菜单 / 标签 / 配置 / 权限 / 编辑器状态 / 运行预览 / 日志）；`project_run` 默认 3 秒后自动关闭 |
+| MCP 服务 | 真机验证：启停 / 前台通知 / 局域网 / 令牌鉴权；38 个工具（项目 / 文件 / 页面 / 菜单 / 标签 / 配置 / 权限 / 编辑器状态 / 运行预览 / 日志 / API 浏览器）；`project_run` 默认 3 秒后自动关闭 |
+| MCP API 浏览器 / 工程列表刷新 | tools/list 为 38 个；`api_class` / `api_framework` / `api_lua_source` / `api_theme_schema` 真机验证（框架 / AndroidX / SDK / 项目 libs 来源、R.id、Lua 源码检索、30 个主题字段）；`project_create` / `project_clone` 后主页工程列表立即刷新 |
+| SoraEditor ANTLR | IDE 内置 `antlr4-runtime-4.9.1`；`api_class` 可查 `org.antlr.v4.runtime.CharStreams`；预览项目 libs 引用 ANTLR 不再缺类崩溃（Android 15 验证；原 Android 17 崩溃设备未连接，未直接复测） |
 | DEX迁移（设置项） | 真机验证：开启后 `libs` 仅含 dex → APK 根目录 `classes2/3/4.dex` 且 `assets/libs` 被删除；`libs` 含其他文件 → dex 仍迁移、保留 `libs`（仅剩其他文件）；关闭后 `assets/libs` 原样打包；迁移后的 APK 可安装启动 |
 
 > 那 4 处框架 API：`WebSettings.setAppCache*`、`SSLCertificateSocketFactory.getHttpSocketFactory`、
@@ -392,6 +396,9 @@ android.enableResourceOptimizations=false
 - 修复退出代码编辑页后无法恢复上次编辑位置：按文件路径保存光标 / 滚动位置，内容加载完成后恢复并延迟二次定位（#89）
 - 新增“我的 → MCP 服务”：MCP Streamable HTTP（默认 `127.0.0.1:8765`）、前台服务通知、局域网开关、可选令牌鉴权、设置页；首批 9 个工具（#90）
 - MCP 工具扩充到 34 个：顶栏菜单 / 页面标签与图标（#91）、页面创建删除 / 应用配置与权限 / 编辑器状态 / 运行预览 / 运行日志与 logcat（#92）、项目创建 / 克隆 / 图标设置 / 运行参数 / runId 日志（#93）、`project_run` 预览后自动关闭（#94）
+- MCP 新增只读 API 浏览器（34→38）：`api_class` / `api_framework` / `api_lua_source` / `api_theme_schema`，支持框架别名、项目 libs/*.dex 查询、内置 Lua 源码检索与主题字段说明（#95）
+- `project_create` / `project_clone` 成功后自动刷新主页工程列表（`McpActivityTracker` + `ProjectListRefresh.refreshHome()`）（#96）
+- IDE 内置 `antlr4-runtime-4.9.1`，修复预览中 SoraEditor HTML 分析器因缺少 `org.antlr.v4.runtime` 导致的 `NoClassDefFoundError` 崩溃（#97）
 
 **构建与打包**
 
@@ -442,6 +449,8 @@ android.enableResourceOptimizations=false
 - **IDE 自身仍是多 dex**（当前 3 个），单 dex 只针对打包模板。
 - **防抓包范围有限**：当前覆盖模板的 Lua `Http`、`LuaWebView` 与模板内 AgentWeb / `FusionCoreWebView`；直接创建的裸 `android.webkit.WebView`、LuaSocket、第三方网络库与原生 Socket 不在拦截范围内；IDE 预览不启用。检测命中后为进程内全局阻断且不自动恢复，误判会导致本次进程无法联网（需重启进程或修正检测条件）。
 - **MCP 工具边界**：工具只接受项目内相对路径，不提供 shell、任意路径或任意网络请求；`screen_capture`、`project_build`、`lua_run` 未注册。服务默认只监听 `127.0.0.1` 且默认不校验访问令牌；开启局域网访问并关闭令牌鉴权时，同网设备可直接调用工具，请注意网络环境。
+- **MCP API 浏览器边界**：`api_*` 工具为只读、不启动预览；基于当前进程类路径与项目 `libs/*.dex` 反射，缺少依赖的类可能只返回名称 / 原因或 warnings。
+- **IDE 内置 ANTLR 仅影响预览**：`antlr4-runtime-4.9.1` 只编进 IDE，供预览项目的 `libs` 通过父类加载器解析；打包出的独立 App 仍需在工程 `libs` 中自带对应版本的 ANTLR runtime。
 
 ---
 
@@ -533,4 +542,4 @@ android.enableResourceOptimizations=false
   - 其余 AndroidX / Material / Firebase 等类来自原始 APK，版权归各自作者所有
 - **许可证**：本仓库未声明开源许可证（没有 `LICENSE` 文件）。
 - **工具**：本项目使用了 apktool、jadx、dex2jar、D8、ASM 等开源工具完成还原与校验，在此致谢。
-- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 94 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
+- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 97 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
