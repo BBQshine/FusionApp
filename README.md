@@ -37,7 +37,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 能力 | 说明 |
 | --- | --- |
-| 工程管理 | 新建 / 打开 / 导入工程；页面（`pages/*/main.lua`）、`view.json`、`control.json`、主题（`theme/*.json`）、应用图标 |
+| 工程管理 | 新建 / 打开 / 导入工程；页面（`pages/*/main.lua`，页面名支持中文 / Unicode 字母数字与 `_` / `-`）、`view.json`、`control.json`、主题（`theme/*.json`）、应用图标 |
 | Lua 代码编辑器 | 基于 sora-editor 0.24.4（已补丁）：高亮、补全（内置库 / Android 类方法 / 用户函数）、缩进参考线、格式化、自动缩进、自动保存、文件浏览；退出后按文件恢复上次编辑位置；支持自定义配色（浅色 / 深色分开编辑） |
 | 界面配置 | 页面 / 布局可视化选择与编辑（`UISelectorActivity`、`TextEditorActivity`） |
 | 打包 APK | 将工程资源、页面与图标注入模板引擎，生成可安装的独立 APK（“打包”/“优化打包”）；支持中文文件名，使用 apksig 做 v1 + v2 签名 |
@@ -77,7 +77,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 - **悬浮药丸**：正常绿色“调试”，有错误时橙红“调试 N”
 - **面板**：日志 / 系统 Tab、搜索、仅错误、滚动开关、复制全部、导出到 `getExternalFilesDir("debug-logs")`，支持拖拽改高度与全屏
-- **钩子**：`print` 直接记录；`error` / `assert` 用 Lua 闭包包装后再调用原生函数，保留 `pcall` 语义与栈信息；`pcall` / `load*` 捕获运行时与语法错误
+- **钩子**：`print` 记录到调试控制台 / 运行日志，同时弹出与引擎一致的 Toast；`error` / `assert` 用 Lua 闭包包装后再调用原生函数，保留 `pcall` 语义与栈信息；`pcall` / `load*` 捕获运行时与语法错误
 - **去重**：捕获到引擎错误后 1500 ms 内抑制引擎自己的 Toast，避免重复
 - **隔离**：这些类只编进 IDE；正式打包的 App 使用模板引擎，不包含调试台
 
@@ -110,7 +110,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2-r14`（最新） | `FusionApp-2.0.0-beta8.7.2-r14-arm64.apk` | 18,961,446 字节 | `795b4020bcbaeab604ca557e3d531a5e169d75e47265613283c20eee8b911fa2` |
+| `v2.0.0-beta8.7.2-r15`（最新） | `FusionApp-2.0.0-beta8.7.2-r15-arm64.apk` | 18,962,445 字节 | `128c629b5afdebafdb3c6a8c57b76acc926c0518ecdeafdb310498c9eef609ab` |
+| `v2.0.0-beta8.7.2-r14` | `FusionApp-2.0.0-beta8.7.2-r14-arm64.apk` | 18,961,446 字节 | `795b4020bcbaeab604ca557e3d531a5e169d75e47265613283c20eee8b911fa2` |
 | `v2.0.0-beta8.7.2-r13` | `FusionApp-2.0.0-beta8.7.2-r13-arm64.apk` | 12,946,215 字节 | `350c494929c0ba2785fcd45027f589ca3612220d41d93e177cd4fbd83fb0c061` |
 | `v2.0.0-beta8.7.2-r12` | `FusionApp-2.0.0-beta8.7.2-r12-arm64.apk` | 12,946,149 字节 | `7a48260c53bacc3bd64d6b52271e5cb9f7285f38131e169f758f996080d9c4eb` |
 | `v2.0.0-beta8.7.2-r11` | `FusionApp-2.0.0-beta8.7.2-r11-arm64.apk` | 12,931,199 字节 | `1f7e4a901a8a507f7b00985ae4ef22242aeb4e57676b8dff5a87263161abb0e1` |
@@ -127,9 +128,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 **安装注意**
 
-- 十四版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
-- `r14` 为最新构建（代码编辑器新增自定义配色（浅色 / 深色分开）；工具页“项目修复”卡片改为“DEX仓库”（内置 27 个 DEX）；打包支持中文文件名并改用 APK V2 签名），可覆盖安装本仓库此前版本（同签名）；`r13`、`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.0.0-beta8.7.2-r14` → `274c678`，`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- 十五版 `versionCode` 都是 27（与官方相同），签名与官方不同 → **无法覆盖安装官方 FusionApp**，请先卸载官方版。
+- `r15` 为最新构建（IDE 调试器 `print` 保留控制台输出并同时弹 Toast；新建页面支持中文名称），可覆盖安装本仓库此前版本（同签名）；`r14`、`r13`、`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.0.0-beta8.7.2-r15` → `edfc7b6`，`v2.0.0-beta8.7.2-r14` → `274c678`，`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -352,9 +353,9 @@ android.enableResourceOptimizations=false
 | 模板单 dex | 5,610,160 字节 / 5,185 类 / 44,172 method refs / 36,828 field refs |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
 | 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
-| 发布包 `v2.0.0-beta8.7.2-r14` | 18,961,446 字节；内嵌模板与 `template-release-injected.apk` 内容一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；含编辑器自定义配色、DEX仓库（`assets/dexmod.zip` 27 个 DEX）、中文文件名 / APK V2 签名（apksig），累计包含 38 个 MCP 工具、Lua转SO、页面安全校验、DEX迁移 与 Android 16/17 弹窗主题修复 |
+| 发布包 `v2.0.0-beta8.7.2-r15` | 18,962,445 字节；内嵌模板与 `template-release-injected.apk` 内容一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；含调试器 print Toast 与中文页面名，累计包含编辑器配色、DEX仓库、中文文件名 / APK V2 签名、38 个 MCP 工具等 |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之内容一致（除 `META-INF` 签名时间戳） |
-| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（38 工具 / 鉴权 / 局域网 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复、编辑页深浅色切换不卡死、编辑器配色、DEX仓库、中文文件名打包与 APK V2 签名均验证通过 |
+| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（38 工具 / 鉴权 / 局域网 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复、编辑页深浅色切换不卡死、编辑器配色、DEX仓库、中文文件名打包与 APK V2 签名、调试器 print Toast、中文页面名均验证通过 |
 | 编辑器位置记忆 | 真机验证：退出后重新进入恢复到上次光标与滚动位置（约 173 行）；切换页面 / 文件各自独立记忆 |
 | MCP 服务 | 真机验证：启停 / 前台通知 / 局域网 / 令牌鉴权；38 个工具（项目 / 文件 / 页面 / 菜单 / 标签 / 配置 / 权限 / 编辑器状态 / 运行预览 / 日志 / API 浏览器）；`project_run` 默认 3 秒后自动关闭 |
 | MCP API 浏览器 / 工程列表刷新 | tools/list 为 38 个；`api_class` / `api_framework` / `api_lua_source` / `api_theme_schema` 真机验证（框架 / AndroidX / SDK / 项目 libs 来源、R.id、Lua 源码检索、30 个主题字段）；`project_create` / `project_clone` 后主页工程列表立即刷新 |
@@ -367,6 +368,8 @@ android.enableResourceOptimizations=false
 | 编辑器配色 | 真机验证：浅色 / 深色两套方案独立保存（24 个色槽）；色槽使用 IDE 自带颜色选择器；修改后返回编辑器立即生效；重置与 JSON 导入 / 导出正常 |
 | DEX仓库 | 真机验证：工具页第三张卡片进入，27 个 DEX 多选添加到工程 `libs`，支持覆盖确认与统计；`dexmod.zip` SHA-256 与源文件一致 |
 | 中文文件名 / APK V2 签名 | 真机打包验证：中文文件与目录名无乱码、ZIP 中央目录完整；`apksigner` 显示 v1 + v2 验证通过（v3 / v4 关闭）；logcat 输出 `APK signed: v1 + v2` |
+| 调试器 print Toast | 真机验证：`print` 同时写入调试控制台 / 运行日志并弹出 Toast；中文内容正常；`error` / `assert` 逻辑不变 |
+| 中文页面名 | 真机验证：新建页面输入“中文页面”成功，生成 `pages/中文页面/main.lua` 等并可预览运行；非法字符提示错误且不创建路径 |
 
 > 那 4 处框架 API：`WebSettings.setAppCache*`、`SSLCertificateSocketFactory.getHttpSocketFactory`、
 > `WebChromeClient.onReachedMaxAppCacheSize`。在 Android 9 / 10 等旧系统上仍存在，Android 13+ 已删除；若运行到对应代码路径会抛异常，与原包行为一致。
@@ -427,6 +430,8 @@ android.enableResourceOptimizations=false
 - 代码编辑器新增“编辑器配色”：浅色 / 深色两套方案分开保存，24 个色槽、实时预览、重置、JSON 导入导出；使用 IDE 自带颜色选择器（#108–#109）
 - 工具页“项目修复”卡片改为“DEX仓库”：内置 `assets/dexmod.zip`（27 个 DEX），选择工程后多选添加到 `libs`，支持覆盖确认与结果统计（#110）
 - 打包改用 apksig 的 `ProjectApkSigner`（v1 + v2 签名），修复旧签名器按字符数写 UTF-8 ZIP 名称长度导致中文文件名打包损坏的问题（#111）
+- IDE 调试器 `print` 保留调试控制台输出并同时弹 Toast；`error` / `assert` 逻辑不变（#112）
+- 新建页面支持中文名称：移除 ASCII 输入限制，名称校验允许 Unicode 字母 / 数字 / 下划线 / 短横线（#113）
 
 **构建与打包**
 
@@ -579,4 +584,4 @@ android.enableResourceOptimizations=false
   - 其余 AndroidX / Material / Firebase 等类来自原始 APK，版权归各自作者所有
 - **许可证**：本仓库未声明开源许可证（没有 `LICENSE` 文件）。
 - **工具**：本项目使用了 apktool、jadx、dex2jar、D8、ASM 等开源工具完成还原与校验，在此致谢。
-- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 111 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
+- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 113 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
