@@ -107,7 +107,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.0.0-beta8.7.2-r11`（最新） | `FusionApp-2.0.0-beta8.7.2-r11-arm64.apk` | 12,931,182 字节 | `89044a12dcee6d4b10af844e1065439630a35dffcb5280a2426fc469c67d5219` |
+| `v2.0.0-beta8.7.2-r11`（最新） | `FusionApp-2.0.0-beta8.7.2-r11-arm64.apk` | 12,931,199 字节 | `1f7e4a901a8a507f7b00985ae4ef22242aeb4e57676b8dff5a87263161abb0e1` |
 | `v2.0.0-beta8.7.2-r10` | `FusionApp-2.0.0-beta8.7.2-r10-arm64.apk` | 12,802,801 字节 | `161b8da123c4a2ff930b2fd51973875ef2b5526b9d637f3ec93eafe68fa97eb1` |
 | `v2.0.0-beta8.7.2-r9` | `FusionApp-2.0.0-beta8.7.2-r9-arm64.apk` | 12,731,446 字节 | `5eaea4dab060fdfa9f606a0466b710d91a4f038677ee376399a8715d5f9f7592` |
 | `v2.0.0-beta8.7.2-r8` | `FusionApp-2.0.0-beta8.7.2-r8-arm64.apk` | 12,730,501 字节 | `395c1e543561efc7470aa8c3a842e20d0802096cf44cadaab3a35b974889e744` |
@@ -340,7 +340,7 @@ android.enableResourceOptimizations=false
 | 模板单 dex | 5,610,160 字节 / 5,185 类 / 44,172 method refs / 36,828 field refs |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
 | 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
-| 发布包 `v2.0.0-beta8.7.2-r11` | 12,931,182 字节；内嵌模板与 `template-release-injected.apk` 内容一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；含 38 个 MCP 工具（含只读 API 浏览器）、创建 / 克隆工程自动刷新主页、退出编辑页恢复光标位置、SoraEditor ANTLR runtime、DEX迁移 与 Android 16/17 弹窗主题修复；IDE 内含 `com/icon/designer/*` 新图标设计器 |
+| 发布包 `v2.0.0-beta8.7.2-r11` | 12,931,199 字节；内嵌模板与 `template-release-injected.apk` 内容一致（3,406,561 字节，单 `classes.dex` 5,610,160 字节）；含 38 个 MCP 工具（含只读 API 浏览器）、创建 / 克隆工程自动刷新主页、退出编辑页恢复光标位置、SoraEditor ANTLR runtime、DEX迁移 与 Android 16/17 弹窗主题修复；IDE 内含 `com/icon/designer/*` 新图标设计器 |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之内容一致（除 `META-INF` 签名时间戳） |
 | 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（38 工具 / 鉴权 / 局域网 / API 浏览器 / 工程列表刷新）均验证通过 |
 | 编辑器位置记忆 | 真机验证：退出后重新进入恢复到上次光标与滚动位置（约 173 行）；切换页面 / 文件各自独立记忆 |
