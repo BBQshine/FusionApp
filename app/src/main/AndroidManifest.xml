@@ -1,126 +1,309 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-    <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
-    <uses-permission android:name="android.permission.CAMERA"/>
-    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <permission android:name="net.fusionapp.andpermission.bridge" android:permissionGroup="net.fusionapp.andpermission" android:protectionLevel="signature"/>
-    <uses-permission android:name="net.fusionapp.andpermission.bridge"/>
-    <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <uses-permission android:name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"/>
-    <application android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:extractNativeLibs="true" android:icon="@mipmap/ic_launch" android:label="@string/app_name" android:largeHeap="true" android:name="net.fusionapp.FusionAppApplication" android:networkSecurityConfig="@xml/network_security_config" android:persistent="true" android:requestLegacyExternalStorage="true" android:resizeableActivity="true" android:supportsPictureInPicture="true" android:supportsRtl="true" android:theme="@style/AppTheme" android:usesCleartextTraffic="true">
-        <activity android:name="net.fusionapp.devutil.apireader.ClassDetailsActivity"/>
-        <activity android:name="net.fusionapp.ImportActivity" android:theme="@style/TransparentTheme">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <permission
+        android:name="net.fusionapp.andpermission.bridge"
+        android:permissionGroup="net.fusionapp.andpermission"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="net.fusionapp.andpermission.bridge" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE" />
+
+    <application
+        android:name="net.fusionapp.FusionAppApplication"
+        android:allowBackup="false"
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+        android:extractNativeLibs="true"
+        android:icon="@mipmap/ic_launch"
+        android:label="@string/app_name"
+        android:largeHeap="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:persistent="true"
+        android:requestLegacyExternalStorage="true"
+        android:resizeableActivity="true"
+        android:supportsPictureInPicture="true"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="p">
+        <activity android:name="net.fusionapp.devutil.apireader.ClassDetailsActivity" />
+        <activity
+            android:name="net.fusionapp.ImportActivity"
+            android:theme="@style/TransparentTheme">
             <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="file"/>
-                <data android:host="*"/>
-                <data android:mimeType="*/*"/>
-                <data android:pathPattern=".*\\.fap"/>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.fap" />
             </intent-filter>
             <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="content"/>
-                <data android:host="*"/>
-                <data android:mimeType="*/*"/>
-                <data android:pathPattern=".*\\..*\\.fap"/>
-                <data android:pathPattern=".*\\..*\\..*\\.fap"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.fap"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.fap"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.fap"/>
-                <data android:pathPattern=".*\\.fap"/>
-                <data android:pathPattern=".*\\..*\\.fam"/>
-                <data android:pathPattern=".*\\..*\\..*\\.fam"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.fam"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.fam"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.fam"/>
-                <data android:pathPattern=".*\\.fam"/>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\..*\\.fap" />
+                <data android:pathPattern=".*\\..*\\..*\\.fap" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.fap" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.fap" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.fap" />
+                <data android:pathPattern=".*\\.fap" />
+                <data android:pathPattern=".*\\..*\\.fam" />
+                <data android:pathPattern=".*\\..*\\..*\\.fam" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.fam" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.fam" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.fam" />
+                <data android:pathPattern=".*\\.fam" />
             </intent-filter>
         </activity>
-        <activity android:name="net.fusionapp.ui.fragment.manual.LuaDebugActivity"/>
-<activity android:name="net.fusionapp.ui.fragment.manual.ManualActivity"/>
-<activity android:name="net.fusionapp.ui.fragment.manual.LuaManualActivity" android:windowSoftInputMode="stateAlwaysHidden|adjustResize"/>
-<activity android:name="net.fusionapp.ui.fragment.tools.ProjectReplaceActivity" android:windowSoftInputMode="stateAlwaysHidden|adjustResize"/>
-        <activity android:name="net.fusionapp.devutil.design.IconDesignerActivity"/>
-        <activity android:name="net.fusionapp.ui.GeneralActivity"/>
-        <activity android:name="net.fusionapp.editor.ui.fragment.viewedit.webco.TextEditorActivity"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:label="权限编辑器" android:name="net.fusionapp.editor.ui.activity.PermissionEditorActivity" android:windowSoftInputMode="stateAlwaysHidden|adjustResize"/>
-        <activity android:name="com.yalantis.ucrop.UCropActivity" android:screenOrientation="portrait" android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
-        <activity android:label="@string/title_activity_login" android:name="net.fusionapp.user.login.LoginActivity"/>
-        <activity android:name="net.fusionapp.user.forgetpassword.RetrievePasswordActivity"/>
-        <activity android:name="net.fusionapp.user.signup.SignUpActivity"/>
-        <activity android:name="net.fusionapp.editor.ui.activity.uiselector.UISelectorActivity"/>
-        <activity android:label="@string/title_icon_library" android:name="net.fusionapp.devutil.library.IconsLibraryActivity"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:label="@string/title_activity_editor" android:name="net.fusionapp.editor.ui.activity.EditorActivity" android:windowSoftInputMode="stateAlwaysHidden|adjustResize"/>
-        <activity android:exported="true" android:label="@string/app_name" android:name="net.fusionapp.SplashActivity" android:theme="@style/SplashTheme">
+        <activity android:name="net.fusionapp.ui.fragment.manual.LuaDebugActivity" />
+        <activity android:name="net.fusionapp.ui.fragment.manual.ManualActivity" />
+        <activity
+            android:name="net.fusionapp.ui.fragment.manual.LuaManualActivity"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity
+            android:name="net.fusionapp.ui.fragment.tools.ProjectReplaceActivity"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity android:name="net.fusionapp.devutil.design.IconDesignerActivity" />
+        <activity android:name="net.fusionapp.ui.GeneralActivity" />
+        <activity android:name="net.fusionapp.editor.ui.fragment.viewedit.webco.TextEditorActivity" />
+        <activity
+            android:name="net.fusionapp.editor.ui.activity.PermissionEditorActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false"
+            android:label="权限编辑器"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity
+            android:name="com.yalantis.ucrop.UCropActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+        <activity
+            android:name="net.fusionapp.user.login.LoginActivity"
+            android:label="@string/title_activity_login" />
+        <activity android:name="net.fusionapp.user.forgetpassword.RetrievePasswordActivity" />
+        <activity android:name="net.fusionapp.user.signup.SignUpActivity" />
+        <activity android:name="net.fusionapp.editor.ui.activity.uiselector.UISelectorActivity" />
+        <activity
+            android:name="net.fusionapp.devutil.library.IconsLibraryActivity"
+            android:label="@string/title_icon_library" />
+        <activity
+            android:name="net.fusionapp.editor.ui.activity.EditorActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize|uiMode"
+            android:label="@string/title_activity_editor"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity
+            android:name="net.fusionapp.SplashActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/SplashTheme">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:excludeFromRecents="true" android:exported="false" android:launchMode="singleTask" android:name="net.fusionapp.crash.ErrorActivity" android:process=":crash" android:theme="@style/ErrorTheme"/>
-        <activity android:exported="true" android:label="@string/app_name" android:name="net.fusionapp.MainActivity"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:launchMode="standard" android:name="net.fusionapp.core.webcore.ActionActivity" android:theme="@style/actionActivity" android:windowSoftInputMode="stateAlwaysHidden"/>
-        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:excludeFromRecents="true" android:exported="false" android:name="net.fusionapp.core.webcore.WebMediaPermissionActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
-        <provider android:authorities="net.fusionapp.FileProvider" android:exported="false" android:grantUriPermissions="true" android:name="net.fusionapp.core.MyFileProvider">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/web_files_public"/>
+        <activity
+            android:name="net.fusionapp.crash.ErrorActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":crash"
+            android:theme="@style/ErrorTheme" />
+        <activity
+            android:name="net.fusionapp.MainActivity"
+            android:exported="true"
+            android:label="@string/app_name" />
+        <activity
+            android:name="net.fusionapp.core.webcore.ActionActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false"
+            android:launchMode="standard"
+            android:theme="@style/actionActivity"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity
+            android:name="net.fusionapp.core.webcore.WebMediaPermissionActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <provider
+            android:name="net.fusionapp.core.MyFileProvider"
+            android:authorities="net.fusionapp.FileProvider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/web_files_public" />
         </provider>
-        <service android:exported="false" android:name="com.yanzhenjie.permission.bridge.BridgeService" android:permission="net.fusionapp.andpermission.bridge" android:process=":permission">
+        <service
+            android:name="com.yanzhenjie.permission.bridge.BridgeService"
+            android:exported="false"
+            android:permission="net.fusionapp.andpermission.bridge"
+            android:process=":permission">
             <intent-filter>
-                <action android:name="net.fusionapp.andpermission.bridge"/>
+                <action android:name="net.fusionapp.andpermission.bridge" />
             </intent-filter>
         </service>
-        <activity android:configChanges="orientation" android:exported="false" android:name="com.yanzhenjie.permission.bridge.BridgeActivity" android:permission="net.fusionapp.andpermission.bridge" android:process=":permission" android:theme="@style/Permission.Theme.Activity.Transparent"/>
-        <provider android:authorities="net.fusionapp.file.path.share" android:exported="false" android:grantUriPermissions="true" android:name="com.yanzhenjie.permission.FileProvider">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/permission_file_paths"/>
+        <activity
+            android:name="com.yanzhenjie.permission.bridge.BridgeActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:permission="net.fusionapp.andpermission.bridge"
+            android:process=":permission"
+            android:theme="@style/Permission.Theme.Activity.Transparent" />
+        <provider
+            android:name="com.yanzhenjie.permission.FileProvider"
+            android:authorities="net.fusionapp.file.path.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/permission_file_paths" />
         </provider>
-        <activity android:configChanges="keyboardHidden|orientation" android:name="net.fusionapp.core.WelcomeActivity"/>
-        <activity android:configChanges="orientation|screenSize|uiMode" android:hardwareAccelerated="true" android:label="FusionCore" android:name="net.fusionapp.core.FusionActivity" android:theme="@style/AppTheme" android:windowSoftInputMode="stateAlwaysHidden"/>
-        <meta-data android:name="android.vendor.full_screen" android:value="true"/>
-        <service android:directBootAware="true" android:exported="false" android:name="com.google.firebase.components.ComponentDiscoveryService">
-            <meta-data android:name="com.google.firebase.components:com.google.firebase.analytics.ktx.FirebaseAnalyticsKtxRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
-            <meta-data android:name="com.google.firebase.components:com.google.firebase.crashlytics.ktx.FirebaseCrashlyticsKtxRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
-            <meta-data android:name="com.google.firebase.components:com.google.firebase.ktx.FirebaseCommonKtxRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
-            <meta-data android:name="com.google.firebase.components:com.google.firebase.crashlytics.CrashlyticsRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
-            <meta-data android:name="com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
-            <meta-data android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
-            <meta-data android:name="com.google.firebase.components:com.google.firebase.dynamicloading.DynamicLoadingRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
+
+        <activity
+            android:name="net.fusionapp.core.WelcomeActivity"
+            android:configChanges="keyboardHidden|orientation" />
+        <activity
+            android:name="net.fusionapp.core.FusionActivity"
+            android:configChanges="orientation|screenSize|uiMode"
+            android:hardwareAccelerated="true"
+            android:label="FusionCore"
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+
+        <meta-data
+            android:name="android.vendor.full_screen"
+            android:value="true" />
+        <service
+            android:name="com.google.firebase.components.ComponentDiscoveryService"
+            android:directBootAware="true"
+            android:exported="false">
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.analytics.ktx.FirebaseAnalyticsKtxRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.crashlytics.ktx.FirebaseCrashlyticsKtxRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.ktx.FirebaseCommonKtxRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.crashlytics.CrashlyticsRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.dynamicloading.DynamicLoadingRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
         </service>
-        <activity android:name="com.zhihu.matisse.ui.MatisseActivity"/>
-        <activity android:name="com.zhihu.matisse.internal.ui.AlbumPreviewActivity"/>
-        <activity android:name="com.zhihu.matisse.internal.ui.SelectedPreviewActivity"/>
-        <receiver android:enabled="true" android:exported="false" android:name="com.google.android.gms.measurement.AppMeasurementReceiver"/>
-        <service android:enabled="true" android:exported="false" android:name="com.google.android.gms.measurement.AppMeasurementService"/>
-        <service android:enabled="true" android:exported="false" android:name="com.google.android.gms.measurement.AppMeasurementJobService" android:permission="android.permission.BIND_JOB_SERVICE"/>
-        <provider android:authorities="net.fusionapp.firebaseinitprovider" android:directBootAware="true" android:exported="false" android:initOrder="100" android:name="com.google.firebase.provider.FirebaseInitProvider"/>
-        <meta-data android:name="com.google.android.gms.version" android:value="@integer/google_play_services_version"/>
-        <provider android:authorities="net.fusionapp.lifecycle-process" android:exported="false" android:multiprocess="true" android:name="androidx.lifecycle.ProcessLifecycleOwnerInitializer"/>
-        <service android:exported="false" android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery">
-            <meta-data android:name="backend:com.google.android.datatransport.cct.CctBackendFactory" android:value="cct"/>
+
+        <activity android:name="com.zhihu.matisse.ui.MatisseActivity" />
+        <activity android:name="com.zhihu.matisse.internal.ui.AlbumPreviewActivity" />
+        <activity android:name="com.zhihu.matisse.internal.ui.SelectedPreviewActivity" />
+
+        <receiver
+            android:name="com.google.android.gms.measurement.AppMeasurementReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <service
+            android:name="com.google.android.gms.measurement.AppMeasurementService"
+            android:enabled="true"
+            android:exported="false" />
+        <service
+            android:name="com.google.android.gms.measurement.AppMeasurementJobService"
+            android:enabled="true"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="net.fusionapp.firebaseinitprovider"
+            android:directBootAware="true"
+            android:exported="false"
+            android:initOrder="100" />
+        <meta-data
+            android:name="com.google.android.gms.version"
+            android:value="@integer/google_play_services_version" />
+        <provider
+            android:name="androidx.lifecycle.ProcessLifecycleOwnerInitializer"
+            android:authorities="net.fusionapp.lifecycle-process"
+            android:exported="false"
+            android:multiprocess="true" />
+
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            android:exported="false">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                android:value="cct" />
         </service>
-        <service android:exported="false" android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService" android:permission="android.permission.BIND_JOB_SERVICE"/>
-        <receiver android:exported="false" android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"/>
-        <provider android:authorities="net.fusionapp.DownloadFileProvider" android:exported="false" android:grantUriPermissions="true" android:name="com.download.library.DownloadFileProvider">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/download_files_public"/>
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            android:exported="false" />
+        <provider
+            android:name="com.download.library.DownloadFileProvider"
+            android:authorities="net.fusionapp.DownloadFileProvider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/download_files_public" />
         </provider>
-        <receiver android:exported="false" android:name="com.download.library.NotificationCancelReceiver"/>
-        <provider android:authorities="net.fusionapp.core-template-sync" android:exported="false" android:name="net.fusionapp.sync.CoreTemplateProvider"/>
-        <activity android:name="net.fusionapp.mcp.McpSettingsActivity" android:exported="false" android:label="@string/mcp_service" android:theme="@style/FusionDefaultTheme" android:windowSoftInputMode="adjustResize"/>
-        <service android:name="net.fusionapp.mcp.McpServerService" android:exported="false"/>
+        <receiver
+            android:name="com.download.library.NotificationCancelReceiver"
+            android:exported="false" />
+        <provider
+            android:name="net.fusionapp.sync.CoreTemplateProvider"
+            android:authorities="net.fusionapp.core-template-sync"
+            android:exported="false" />
+        <activity
+            android:name="net.fusionapp.mcp.McpSettingsActivity"
+            android:exported="false"
+            android:label="@string/mcp_service"
+            android:theme="@style/FusionDefaultTheme"
+            android:windowSoftInputMode="adjustResize" />
+        <service
+            android:name="net.fusionapp.mcp.McpServerService"
+            android:exported="false" />
     </application>
 </manifest>
