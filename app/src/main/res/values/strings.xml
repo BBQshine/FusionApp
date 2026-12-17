@@ -142,6 +142,10 @@
     <string name="editor_edit_menu_item">修改菜单项</string>
     <string name="empty_text">No media yet</string>
     <string name="encryption_lua">加密Lua</string>
+    <string name="page_package_guard">页面安全校验</string>
+    <string name="summary_page_package_guard">开启后打包时为页面注入校验；关闭“加密Lua”时不可用</string>
+    <string name="title_lua_to_so">Lua转SO</string>
+    <string name="summary_lua_to_so">开启后打包时将每个页面 Lua 写入对应的 .so，原 Lua 改为 require 加载；关闭后保持原打包方式</string>
     <string name="english_digits">abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.</string>
     <string name="error">错误</string>
     <string name="error_file_already_exists">文件已经存在！</string>
@@ -210,7 +214,7 @@ MD5：%s"</string>
     <string name="item_view_role_description">Tab</string>
     <string name="javascript_inject">JavaScript脚本注入</string>
     <string name="jump">跳转</string>
-    <string name="label_add_group">加入群组</string>
+    <string name="label_add_group">项目地址</string>
     <string name="label_agree">同意</string>
     <string name="label_all">全部</string>
     <string name="label_backstage">后台</string>
@@ -436,7 +440,7 @@ MD5：%s"</string>
     <string name="signature_title">Your signature</string>
     <string name="status_bar_notification_info_overflow">999+</string>
     <string name="summary_abbreviation_method">键入无参get/is与单参set方法时自动使用简写形式</string>
-    <string name="summary_add_group">加入交流群，与群友共讨技术</string>
+    <string name="summary_add_group">https://github.com/BBQshine/FusionApp/</string>
     <string name="summary_code_auto_cache">智能的缓存代码，开启后，在编辑器菜单栏点击\"回溯\"可查看历史代码。</string>
     <string name="summary_collapsed_preference_list">%1$s, %2$s</string>
     <string name="summary_dex_migration">开启后打包时将 libs 目录中的 dex 迁移到 APK 根目录并重命名；关闭后 libs 目录按原样打包</string>

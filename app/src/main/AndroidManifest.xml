@@ -90,7 +90,7 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/permission_file_paths"/>
         </provider>
         <activity android:configChanges="keyboardHidden|orientation" android:name="net.fusionapp.core.WelcomeActivity"/>
-        <activity android:configChanges="orientation|screenSize" android:hardwareAccelerated="true" android:label="FusionCore" android:name="net.fusionapp.core.FusionActivity" android:theme="@style/AppTheme" android:windowSoftInputMode="stateAlwaysHidden"/>
+        <activity android:configChanges="orientation|screenSize|uiMode" android:hardwareAccelerated="true" android:label="FusionCore" android:name="net.fusionapp.core.FusionActivity" android:theme="@style/AppTheme" android:windowSoftInputMode="stateAlwaysHidden"/>
         <meta-data android:name="android.vendor.full_screen" android:value="true"/>
         <service android:directBootAware="true" android:exported="false" android:name="com.google.firebase.components.ComponentDiscoveryService">
             <meta-data android:name="com.google.firebase.components:com.google.firebase.analytics.ktx.FirebaseAnalyticsKtxRegistrar" android:value="com.google.firebase.components.ComponentRegistrar"/>
