@@ -5,6 +5,11 @@ import android.util.Log;
 
 import androidx.preference.PreferenceManager;
 
+import com.android.dex.Dex;
+import com.android.dx.command.dexer.DxContext;
+import com.android.dx.merge.CollisionPolicy;
+import com.android.dx.merge.DexMerger;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -21,10 +26,13 @@ import java.util.regex.Pattern;
  * Packaging-time DEX migration (IDE setting "dex_migration").
  *
  * <p>When enabled, the top-level {@code *.dex} files of the project's {@code libs} directory
- * (copied into the packaged APK's {@code assets/libs}) are moved to the APK root and renamed to
- * {@code classes2.dex}, {@code classes3.dex}, ... continuing after the template APK's existing
- * {@code classes*.dex} files. The {@code libs} directory is removed only when it becomes empty;
- * otherwise the remaining (non-dex) files stay there untouched.</p>
+ * (copied into the packaged APK's {@code assets/libs}) are merged with AOSP dx's
+ * {@link DexMerger} and written as {@code classes2.dex} (or the next free index after
+ * existing root dex files). The template's own {@code classes.dex} is never read or
+ * modified. If merging fails (for example duplicate classes or a 64K DEX limit),
+ * the previous behaviour is kept as a fallback: each lib DEX is moved separately
+ * to its own {@code classesN.dex}. The {@code libs} directory is removed only when
+ * it becomes empty; otherwise the remaining (non-dex) files stay there untouched.</p>
  */
 public final class DexMigration {
 
@@ -80,15 +88,24 @@ public final class DexMigration {
                 return;
             }
             int next = nextDexIndex(root);
-            for (File dex : dexFiles) {
-                File target = new File(root, "classes" + next + ".dex");
-                if (!moveFile(dex, target)) {
-                    Log.w(TAG, "unable to move " + dex.getAbsolutePath()
-                            + " to " + target.getAbsolutePath());
-                    continue;
+            boolean merged = false;
+            if (dexFiles.size() > 1) {
+                merged = tryMergeDexFiles(root, dexFiles, next);
+            }
+            if (merged) {
+                Log.i(TAG, "merged " + dexFiles.size() + " project dex -> classes"
+                        + next + ".dex");
+            } else {
+                for (File dex : dexFiles) {
+                    File target = new File(root, "classes" + next + ".dex");
+                    if (!moveFile(dex, target)) {
+                        Log.w(TAG, "unable to move " + dex.getAbsolutePath()
+                                + " to " + target.getAbsolutePath());
+                        continue;
+                    }
+                    Log.i(TAG, "migrated " + dex.getName() + " -> " + target.getName());
+                    next++;
                 }
-                Log.i(TAG, "migrated " + dex.getName() + " -> " + target.getName());
-                next++;
             }
             File[] remaining = libs.listFiles();
             if (remaining != null && remaining.length == 0) {
@@ -114,6 +131,60 @@ public final class DexMigration {
             }
         }
         return Integer.MAX_VALUE;
+    }
+
+    /**
+     * Merge all project lib DEX files into one classesN.dex using AOSP dx's
+     * DexMerger. The template's classes.dex is deliberately NOT an input and
+     * is not touched. Duplicate classes use CollisionPolicy.FAIL so a
+     * problematic project falls back to the old separate-migration behaviour
+     * instead of silently dropping a class. A DEX limit overflow also throws
+     * here and takes the same fallback.
+     */
+    private static boolean tryMergeDexFiles(File root, List<File> dexFiles, int next) {
+        File target = new File(root, "classes" + next + ".dex");
+        File temp = new File(root, "classes" + next + ".dex.merge-tmp");
+        boolean wroteTarget = false;
+        try {
+            Dex[] inputs = new Dex[dexFiles.size()];
+            for (int i = 0; i < dexFiles.size(); i++) {
+                inputs[i] = new Dex(dexFiles.get(i));
+            }
+            DexMerger merger = new DexMerger(inputs, CollisionPolicy.FAIL, new DxContext());
+            Dex merged = merger.merge();
+            if (merged == null) {
+                throw new IOException("DexMerger returned null");
+            }
+            if (temp.exists()) {
+                temp.delete();
+            }
+            try (FileOutputStream output = new FileOutputStream(temp)) {
+                output.write(merged.getBytes());
+            }
+            if (target.exists()) {
+                target.delete();
+            }
+            if (!temp.renameTo(target)) {
+                copyFile(temp, target);
+                temp.delete();
+            }
+            wroteTarget = true;
+            for (File dex : dexFiles) {
+                if (!dex.delete() && dex.exists()) {
+                    Log.w(TAG, "merged dex could not remove source: " + dex.getAbsolutePath());
+                }
+            }
+            return true;
+        } catch (Throwable error) {
+            Log.w(TAG, "dex merge failed, falling back to separate migration: " + error, error);
+            if (temp.exists()) {
+                temp.delete();
+            }
+            if (wroteTarget && target.exists()) {
+                target.delete();
+            }
+            return false;
+        }
     }
 
     private static int nextDexIndex(File root) {

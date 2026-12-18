@@ -107,6 +107,8 @@ steps = [
     ('PatchMineManualRedirect', 'jar-p3-mine-manual-redirect.jar'),
     ('PatchDexReadOnlyJar', 'jar-p3-dex-readonly.jar'),
     ('PatchCglibDexReadOnlyJar', 'jar-p3-cglib-dex-readonly.jar'),
+    ('PatchPermissionReceiverFlags', 'jar-p3-permission-receiver-flags.jar'),
+    ('PatchStorageAccess', 'jar-p3-storage-access.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

@@ -132,7 +132,9 @@ public final class McpTools {
             fileWriteProps.put("content", stringProp("UTF-8 文本内容"));
             fileWriteProps.put("create_dirs", booleanProp("父目录不存在时是否自动创建，默认 true"));
             TOOLS.add(new ToolSpec("file_write", "写入文件", "写入或覆盖文本文件",
-                    "写入或覆盖项目内 UTF-8 文本文件。父目录不存在时默认自动创建。",
+                    "写入或覆盖项目内 UTF-8 文本文件。父目录不存在时默认自动创建。"
+                            + "若 IDE 当前停在项目编辑页，会先退出项目页回到主页再写入，"
+                            + "避免旧编辑缓存覆盖 AI 写入内容。",
                     schema(fileWriteProps, "project", "path", "content"), false, true));
 
             JSONObject editProps = new JSONObject();
@@ -154,7 +156,8 @@ public final class McpTools {
             patchProps.put("edits", editsProp);
             TOOLS.add(new ToolSpec("file_patch", "补丁修改", "精确文本替换修改文件",
                     "对项目内已有 UTF-8 文本文件按顺序执行精确文本替换。每处 oldText 必须存在；"
-                            + "匹配多处时需设置 replaceAll=true。",
+                            + "匹配多处时需设置 replaceAll=true。若 IDE 当前停在项目编辑页，"
+                            + "会先退出项目页回到主页再修改，避免旧编辑缓存覆盖修改结果。",
                     schema(patchProps, "project", "path", "edits"), false, true));
 
             JSONObject searchProps = new JSONObject();
@@ -380,13 +383,17 @@ public final class McpTools {
                             + "manual_test.lua，并返回最新 state。",
                     schema(codeEditorSetProps, "text"), false, false));
 
+            JSONObject codeEditorRunProps = new JSONObject();
+            codeEditorRunProps.put("close_after_ms", integerProp(
+                    "预览打开后等待多久自动关闭，单位毫秒；默认 3000，范围 0-30000"));
             TOOLS.add(new ToolSpec("code_editor_run", "运行代码编辑器",
                     "用代码编辑器当前代码执行 FusionActivity 预览",
                     "要求代码编辑器在前台。把当前文本保存到 draft 后写入代码编辑器内部工作区，"
                             + "调用与编辑器的“运行”按钮相同的流程打开 FusionActivity。"
-                            + "工具会立即返回 started/preparing；预览输出用 runtime_log 查看，"
-                            + "预览会自动关闭由页面/调试控制台决定，也可用 back 返回。",
-                    schema(new JSONObject()), false, false));
+                            + "预览打开后会停留 close_after_ms（默认 3000）毫秒，然后自动关闭"
+                            + "预览页面，工具等待关闭后才返回 started/closed；预览输出用"
+                            + " runtime_log 查看。代码编辑器保持打开。",
+                    schema(codeEditorRunProps), false, false));
 
             JSONObject manualListProps = new JSONObject();
             manualListProps.put("category", stringProp(
@@ -865,6 +872,9 @@ public final class McpTools {
         }
 
         boolean existed = file.exists();
+        // Close the project editor first: its onPause/onStop saves the old
+        // in-memory buffer, which must finish before the AI content is written.
+        boolean returnedToHome = McpActivityTracker.leaveEditorForAiEdit();
         try (FileOutputStream output = new FileOutputStream(file)) {
             output.write(data);
         }
@@ -874,6 +884,8 @@ public final class McpTools {
         result.put("path", relativePath(project, file));
         result.put("bytes", data.length);
         result.put("created", !existed);
+        result.put("returnedToHome", returnedToHome);
+        refreshProjectList();
         return result;
     }
 
@@ -890,6 +902,9 @@ public final class McpTools {
             throw new IllegalArgumentException("edits 必须是非空数组");
         }
 
+        // Let the open editor flush/finish before reading: the patch must apply
+        // to the final disk text, not to a stale copy that gets saved later.
+        boolean returnedToHome = McpActivityTracker.leaveEditorForAiEdit();
         String text = readTextFile(file, MAX_READ_BYTES);
         int applied = 0;
         for (int i = 0; i < edits.length(); i++) {
@@ -938,6 +953,8 @@ public final class McpTools {
         result.put("path", relativePath(project, file));
         result.put("applied", applied);
         result.put("bytes", data.length);
+        result.put("returnedToHome", returnedToHome);
+        refreshProjectList();
         return result;
     }
 
@@ -1175,6 +1192,11 @@ public final class McpTools {
 
     private static void autoClosePreview(Activity previous, int closeAfterMs, String runId)
             throws Exception {
+        autoClosePreview(previous, closeAfterMs, runId, "project_run");
+    }
+
+    static void autoClosePreview(Activity previous, int closeAfterMs, String runId, String label)
+            throws Exception {
         long openDeadline = SystemClock.uptimeMillis() + 8000;
         Activity detected = null;
         while (SystemClock.uptimeMillis() < openDeadline) {
@@ -1214,7 +1236,7 @@ public final class McpTools {
         if (!preview.isFinishing() && !preview.isDestroyed()) {
             throw new IllegalStateException("预览页面关闭超时");
         }
-        DebugConsole.addSystemMarker("MCP project_run " + runId + " preview closed");
+        DebugConsole.addSystemMarker("MCP " + label + " " + runId + " preview closed");
     }
 
     private static JSONObject projectCreate(Context context, JSONObject args) throws Exception {

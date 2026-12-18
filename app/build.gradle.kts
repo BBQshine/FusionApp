@@ -12,8 +12,8 @@ android {
         applicationId = "net.fusionapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 28
-        versionName = "2.0.1"
+        versionCode = 29
+        versionName = "2.0.2"
         multiDexEnabled = true
         ndk {
             abiFilters += "arm64-v8a"
@@ -91,6 +91,9 @@ dependencies {
     // new/override on legacy framework classes). Vendored from
     // org.lsposed.hiddenapibypass:hiddenapibypass:6.2 (Apache-2.0).
     implementation(files("libs/hiddenapibypass-6.2.jar"))
+    // On-device DEX merge for packaging (DEX migration setting). Standalone
+    // repackaging of AOSP dx's DexMerger (Apache-2.0), runs in the IDE app.
+    implementation(files("libs/dalvik-dx-16.0.1.jar"))
 }
 
 // ---------------------------------------------------------------------------

@@ -11,6 +11,7 @@ import net.fusionapp.ui.fragment.manual.LuaManualActivity;
 import net.fusionapp.ui.fragment.tools.CodeEditorActivity;
 import net.fusionapp.ui.fragment.tools.DexRepositoryActivity;
 import net.fusionapp.ui.fragment.tools.ProjectReplaceActivity;
+import net.fusionapp.ui.fragment.tools.SourceBackupActivity;
 
 /* compiled from: MarketFragment.java */
 /* loaded from: classes2.dex */
@@ -55,6 +56,15 @@ public class a extends net.fusionapp.ui.f.a {
                 @Override
                 public void onClick(View v) {
                     startActivity(new Intent(requireContext(), CodeEditorActivity.class));
+                }
+            });
+        }
+        View sourceBackupCard = view.findViewById(R.id.tool_source_backup_card);
+        if (sourceBackupCard != null) {
+            sourceBackupCard.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(requireContext(), SourceBackupActivity.class));
                 }
             });
         }

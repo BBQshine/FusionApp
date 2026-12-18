@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Looper;
 import android.os.SystemClock;
 
+import net.fusionapp.debug.DebugConsole;
 import net.fusionapp.ui.fragment.tools.CodeEditorActivity;
 
 import org.json.JSONObject;
@@ -19,10 +20,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** MCP tools that read/control the standalone Tools -> Code editor scratchpad. */
 public final class McpCodeEditorTools {
     private static final int MAX_TEXT_CHARS = 200000;
+    private static final AtomicLong RUN_SEQUENCE = new AtomicLong();
 
     private McpCodeEditorTools() {
     }
@@ -240,12 +243,27 @@ public final class McpCodeEditorTools {
 
     public static JSONObject run(Context context, JSONObject args) throws Exception {
         final CodeEditorActivity editor = requireOpen();
+        int closeAfterMs = args == null ? 3000 : args.optInt("close_after_ms", 3000);
+        closeAfterMs = Math.max(0, Math.min(closeAfterMs, 30000));
         final String text = onUi(editor, new Callable<String>() {
             @Override
             public String call() {
                 return editor.mcpGetText();
             }
         });
+        boolean busy = onUi(editor, new Callable<Boolean>() {
+            @Override
+            public Boolean call() {
+                return editor.mcpIsPreparing();
+            }
+        });
+        if (busy) {
+            throw new IllegalStateException("代码编辑器正在准备上一次运行，请稍后再试");
+        }
+        String runId = "code-run-" + Long.toString(System.currentTimeMillis(), 36) + "-"
+                + RUN_SEQUENCE.incrementAndGet();
+        DebugConsole.setCurrentRunId(runId);
+        DebugConsole.addSystemMarker("MCP code_editor_run " + runId + " preview open");
         boolean started = onUi(editor, new Callable<Boolean>() {
             @Override
             public Boolean call() {
@@ -255,12 +273,19 @@ public final class McpCodeEditorTools {
         if (!started) {
             throw new IllegalStateException("代码编辑器正在准备上一次运行，请稍后再试");
         }
+        // Same behavior as project_run: wait for the new FusionActivity preview,
+        // keep it open for the requested time, then close it and wait until it is
+        // really finishing before returning. The code editor itself stays open.
+        McpTools.autoClosePreview(editor, closeAfterMs, runId, "code_editor_run");
         JSONObject result = new JSONObject();
         result.put("started", true);
-        result.put("preparing", true);
+        result.put("closed", true);
+        result.put("closeAfterMs", closeAfterMs);
+        result.put("runId", runId);
+        result.put("preparing", false);
         result.put("codeLength", text == null ? 0 : text.length());
-        result.put("hint", "代码编辑器正在准备内部工作区并打开 FusionActivity 预览；"
-                + "随后可用 runtime_log 查看输出（文件编辑器草稿会先保存）。");
+        result.put("hint", "预览页面已自动关闭；可用 runtime_log 查看输出，"
+                + "代码编辑器保持打开（文件编辑器草稿会先保存）。");
         return result;
     }
 

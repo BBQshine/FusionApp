@@ -444,7 +444,7 @@ MD5：%s"</string>
     <string name="summary_add_group">https://github.com/BBQshine/FusionApp/</string>
     <string name="summary_code_auto_cache">智能的缓存代码，开启后，在编辑器菜单栏点击\"回溯\"可查看历史代码。</string>
     <string name="summary_collapsed_preference_list">%1$s, %2$s</string>
-    <string name="summary_dex_migration">开启后打包时将 libs 目录中的 dex 迁移到 APK 根目录并重命名；关闭后 libs 目录按原样打包</string>
+    <string name="summary_dex_migration">开启后打包时用 DEX 合并工具将 libs 中的 dex 合并为 classes2.dex（模板 classes.dex 不变）；合并失败时退回逐个迁移；关闭后 libs 按原样打包</string>
     <string name="summary_field_value_input">键入基本类型的静态字段时直接使用对应值。</string>
     <string name="summary_interface" formatted="false">%d个方法，%d个字段</string>
     <string name="summary_optimize_apk">打包时自动删除APK内未被引用的文件</string>
@@ -780,4 +780,23 @@ MD5：%s"</string>
     <string name="code_editor_selection_replace_title">替换选中内容</string>
     <string name="code_editor_selection_replace_hint">输入替换后的内容</string>
     <string name="code_editor_indent">缩进</string>
+    <string name="tool_source_backup">备份源码</string>
+    <string name="source_backup_heading">选择要备份的工程</string>
+    <string name="source_backup_hint">勾选工程后，每个工程会先单独压缩成 .fap，再把这些 .fap 合并压缩为一个 ZIP 保存；保存时会打开系统文件选择器，默认定位根目录 Download 文件夹。</string>
+    <string name="source_backup_summary">已选 %1$d / %2$d 个工程</string>
+    <string name="source_backup_select_all">全选</string>
+    <string name="source_backup_clear_all">取消全选</string>
+    <string name="source_backup_action">开始备份</string>
+    <string name="source_backup_action_count">开始备份（%1$d）</string>
+    <string name="source_backup_empty">暂无工程可备份</string>
+    <string name="source_backup_pages">%1$d 个页面</string>
+    <string name="source_backup_no_selection">请先选择要备份的工程</string>
+    <string name="source_backup_preparing">正在准备备份…</string>
+    <string name="source_backup_working">正在压缩（已处理 %1$d 个文件）…</string>
+    <string name="source_backup_success">备份成功：%1$d 个工程，%2$d 个文件</string>
+    <string name="source_backup_failed">备份失败：%1$s</string>
+    <string name="source_backup_open_failed">无法打开保存界面：%1$s</string>
+    <string name="source_backup_saved_name">已保存为 %1$s</string>
+    <string name="storage_all_files_permission_hint">请开启“所有文件访问权限”，允许后返回即可正常保存和读取文件。</string>
+    <string name="storage_all_files_permission_unavailable">无法打开“所有文件访问权限”设置，请在系统设置中手动为本应用开启。</string>
 </resources>

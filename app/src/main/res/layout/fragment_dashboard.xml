@@ -134,11 +134,36 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <Space
+        <LinearLayout
+            android:id="@+id/tool_source_backup_card"
             android:layout_width="0dp"
-            android:layout_height="1dp"
+            android:layout_height="136dp"
             android:layout_margin="6dp"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:background="@drawable/tool_card_background"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/tool_icon_background"
+                android:contentDescription="@string/tool_source_backup"
+                android:padding="14dp"
+                android:src="@drawable/ic_baseline_archive_32"
+                android:tint="@color/tool_icon_tint" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/tool_source_backup"
+                android:textColor="@color/tool_label"
+                android:textSize="14sp" />
+        </LinearLayout>
 
         <Space
             android:layout_width="0dp"

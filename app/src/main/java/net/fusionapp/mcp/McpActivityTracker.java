@@ -3,6 +3,9 @@ package net.fusionapp.mcp;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
+import android.os.SystemClock;
+
+import net.fusionapp.editor.ui.activity.EditorActivity;
 
 import java.lang.ref.WeakReference;
 
@@ -86,5 +89,49 @@ public final class McpActivityTracker {
     public static Activity getMainActivity() {
         WeakReference<Activity> reference = mainActivity;
         return reference == null ? null : reference.get();
+    }
+
+    /**
+     * AI file edits must happen while the project editor page is closed.
+     * Otherwise the editor's onPause/onStop auto-save can write its stale
+     * in-memory buffer over the MCP edit. Finish the resumed EditorActivity,
+     * wait until it is destroyed (so its final save completed), then wait for
+     * the existing MainActivity underneath to become resumed again.
+     *
+     * @return true when an EditorActivity was closed and the IDE returned to
+     * the main page; false when no EditorActivity was resumed.
+     */
+    public static boolean leaveEditorForAiEdit() {
+        Activity current = getResumedActivity();
+        if (!(current instanceof EditorActivity)
+                || current.isFinishing() || current.isDestroyed()) {
+            return false;
+        }
+        final EditorActivity editor = (EditorActivity) current;
+        editor.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (!editor.isFinishing() && !editor.isDestroyed()) {
+                    editor.finish();
+                }
+            }
+        });
+        long destroyDeadline = SystemClock.uptimeMillis() + 5000L;
+        while (!editor.isDestroyed() && SystemClock.uptimeMillis() < destroyDeadline) {
+            SystemClock.sleep(30L);
+        }
+        if (!editor.isDestroyed()) {
+            throw new IllegalStateException("AI 修改前无法退出项目页，请稍后重试");
+        }
+        long mainDeadline = SystemClock.uptimeMillis() + 3000L;
+        while (SystemClock.uptimeMillis() < mainDeadline) {
+            Activity resumed = getResumedActivity();
+            if (resumed != null && !resumed.isFinishing() && !resumed.isDestroyed()
+                    && MAIN_ACTIVITY.equals(resumed.getClass().getName())) {
+                return true;
+            }
+            SystemClock.sleep(30L);
+        }
+        throw new IllegalStateException("项目页已关闭，但 IDE 未回到主页");
     }
 }
