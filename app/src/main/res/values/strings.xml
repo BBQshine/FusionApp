@@ -753,9 +753,13 @@ MD5：%s"</string>
     <string name="code_editor_comments_removed">已消除注释</string>
     <string name="code_editor_blank_lines_removed">已去除空行</string>
     <string name="code_editor_no_functions">未找到可导航的函数</string>
-    <string name="code_editor_imports_summary">检测到 %1$d 处导入</string>
-    <string name="code_editor_no_imports">未发现 import 或 require</string>
+    <string name="code_editor_imports_summary">发现 %1$d 个需要导入的类</string>
+    <string name="code_editor_no_imports">未发现需要额外导入的类</string>
     <string name="code_editor_imports_title">导入分析</string>
+    <string name="code_editor_imports_analyzing">正在分析当前代码需要导入的类…</string>
+    <string name="code_editor_imports_added">已导入 %1$d 个类</string>
+    <string name="code_editor_imports_failed">导入分析失败：%1$s</string>
+    <string name="code_editor_imports_none_selected">未选择要导入的类</string>
     <string name="code_editor_saved">已保存</string>
     <string name="code_editor_saved_to">已保存到所选文件</string>
     <string name="code_editor_save_failed">保存失败：%1$s</string>

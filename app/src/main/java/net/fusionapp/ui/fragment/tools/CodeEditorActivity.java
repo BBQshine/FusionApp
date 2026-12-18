@@ -79,6 +79,7 @@ public class CodeEditorActivity extends net.fusionapp.a {
     private File draftFile;
     private Uri documentUri;
     private boolean preparing;
+    private boolean importAnalyzing;
     private List<SnippetCategory> snippets;
     private View normalBar;
     private View selectionBar;
@@ -675,38 +676,135 @@ public class CodeEditorActivity extends net.fusionapp.a {
     }
 
     private void analyzeImports() {
-        String source = editor.getText().toString();
-        String[] lines = source.split("\n", -1);
-        Pattern importPattern = Pattern.compile(
-                "^\\s*(?:import|require)\\s*\\(?\\s*[\"']([^\"']+)[\"']");
-        StringBuilder details = new StringBuilder();
-        int count = 0;
-        for (int i = 0; i < lines.length; i++) {
-            Matcher matcher = importPattern.matcher(lines[i]);
-            if (matcher.find()) {
-                count++;
-                if (count <= 60) {
-                    if (details.length() > 0) {
-                        details.append('\n');
-                    }
-                    details.append(i + 1).append(". ")
-                            .append(lines[i].trim());
-                }
-            }
+        if (importAnalyzing || preparing) {
+            return;
         }
-        if (count == 0) {
+        final String source = editor.getText().toString();
+        if (source.trim().isEmpty()) {
             toast(R.string.code_editor_no_imports);
             return;
         }
-        if (count > 60) {
-            details.append("\n…");
+        importAnalyzing = true;
+        final Context appContext = getApplicationContext();
+        final androidx.appcompat.app.AlertDialog progress =
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.code_editor_imports_title)
+                        .setMessage(R.string.code_editor_imports_analyzing)
+                        .setCancelable(false)
+                        .show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                List<String> found = null;
+                Throwable failure = null;
+                try {
+                    found = CodeEditorImportAnalyzer.analyze(appContext, source);
+                } catch (Throwable error) {
+                    failure = error;
+                }
+                final List<String> candidates = found;
+                final Throwable finalFailure = failure;
+                mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        importAnalyzing = false;
+                        try {
+                            if (progress.isShowing()) {
+                                progress.dismiss();
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        if (finalFailure != null) {
+                            Log.e(TAG, "import analysis failed", finalFailure);
+                            toast(getString(R.string.code_editor_imports_failed,
+                                    messageOf(finalFailure)));
+                            return;
+                        }
+                        if (candidates == null || candidates.isEmpty()) {
+                            toast(R.string.code_editor_no_imports);
+                            return;
+                        }
+                        showImportSuggestions(candidates);
+                    }
+                });
+            }
+        }, "code-editor-import-analysis").start();
+    }
+
+    private void showImportSuggestions(final List<String> candidates) {
+        final String[] items = candidates.toArray(new String[0]);
+        final boolean[] checked = new boolean[items.length];
+        for (int i = 0; i < items.length; i++) {
+            int sameSimpleName = 0;
+            String simple = simpleNameOfClass(items[i]);
+            for (String item : items) {
+                if (simple.equals(simpleNameOfClass(item))) {
+                    sameSimpleName++;
+                }
+            }
+            // A unique match can be pre-checked. Ambiguous simple names (for example the
+            // three AlertDialog variants in the runtime) must be chosen by the user.
+            checked[i] = sameSimpleName == 1;
         }
         new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.code_editor_imports_title)
-                .setMessage(getString(R.string.code_editor_imports_summary, count)
-                        + "\n\n" + details)
-                .setPositiveButton(android.R.string.ok, null)
+                .setTitle(getString(R.string.code_editor_imports_title)
+                        + " · " + getString(R.string.code_editor_imports_summary, items.length))
+                .setMultiChoiceItems(items, checked,
+                        (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.action_import, (dialog, which) -> {
+                    int count = 0;
+                    StringBuilder block = new StringBuilder();
+                    for (int i = 0; i < items.length; i++) {
+                        if (!checked[i]) {
+                            continue;
+                        }
+                        if (count > 0) {
+                            block.append('\n');
+                        }
+                        block.append("import \"").append(items[i]).append('"');
+                        count++;
+                    }
+                    if (count == 0) {
+                        toast(R.string.code_editor_imports_none_selected);
+                        return;
+                    }
+                    editor.insertImportBlock(block.toString());
+                    saveDraft();
+                    toast(getString(R.string.code_editor_imports_added, count));
+                })
+                .setNeutralButton(android.R.string.copy, (dialog, which) -> {
+                    StringBuilder block = new StringBuilder();
+                    for (int i = 0; i < items.length; i++) {
+                        if (!checked[i]) {
+                            continue;
+                        }
+                        if (block.length() > 0) {
+                            block.append('\n');
+                        }
+                        block.append("import \"").append(items[i]).append('"');
+                    }
+                    if (block.length() == 0) {
+                        toast(R.string.code_editor_imports_none_selected);
+                        return;
+                    }
+                    ClipboardManager clipboard =
+                            (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(
+                                ClipData.newPlainText("Lua imports", block.toString()));
+                        toast(R.string.copy_success);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private static String simpleNameOfClass(String fullName) {
+        int sep = Math.max(fullName.lastIndexOf('.'), fullName.lastIndexOf('$'));
+        return sep < 0 ? fullName : fullName.substring(sep + 1);
     }
 
     /** Removes Lua comments outside quoted strings while preserving line breaks. */

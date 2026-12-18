@@ -24,6 +24,12 @@ import java.util.Set;
 final class CodeEditorWorkspace {
 
     private static final String WORKSPACE_DIR = "code_editor_workspace";
+    /**
+     * Normal FusionApp pages start with require "import"; the standalone editor's
+     * preview should expose the same basics (import, loadlayout, loadbitmap...)
+     * without asking the user to write this boilerplate.
+     */
+    private static final String RUNTIME_PRELUDE = "require \"import\"\n";
     private static final String APP_JSON = "{"
             + "\"modules\":[],"
             + "\"name\":\"代码编辑器\","
@@ -49,6 +55,13 @@ final class CodeEditorWorkspace {
         return new File(getDir(context), "libs");
     }
 
+    /** Make the built-in DEX repository available without touching the preview main.lua. */
+    static void ensureDexLibrary(Context context) throws IOException {
+        File libs = getLibsDir(context);
+        mkdirs(libs);
+        ensureAllDex(context, libs);
+    }
+
     /**
      * Rebuilds the minimal project and refreshes its libs from DEX warehouse.
      * Blocking IO: call from a background thread.
@@ -67,7 +80,8 @@ final class CodeEditorWorkspace {
         writeUtf8(new File(dir, "app.json"), APP_JSON);
         copyAsset(context, "project/Default_Light.json",
                 new File(theme, "Default_Light.json"));
-        writeUtf8(new File(page, "main.lua"), code == null ? "" : code);
+        writeUtf8(new File(page, "main.lua"),
+                RUNTIME_PRELUDE + (code == null ? "" : code));
 
         ensureAllDex(context, libs);
     }
