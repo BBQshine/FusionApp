@@ -11,9 +11,9 @@ android {
     defaultConfig {
         applicationId = "net.fusionapp"
         minSdk = 23
-        targetSdk = 28
-        versionCode = 27
-        versionName = "2.0.0-beta8.7.2"
+        targetSdk = 34
+        versionCode = 28
+        versionName = "2.0.1"
         multiDexEnabled = true
         ndk {
             abiFilters += "arm64-v8a"
@@ -87,6 +87,10 @@ dependencies {
     // org.antlr.v4.runtime.CharStreams。项目 libs 的 LuaDexClassLoader 以 IDE 的
     // app classloader 为父，IDE 内置该 runtime 后预览不再因缺类杀死进程。
     implementation(files("libs/antlr4-runtime-4.9.1.jar"))
+    // Non-SDK API reflection compatibility for targetSdk 34 (luajava.bindClass/
+    // new/override on legacy framework classes). Vendored from
+    // org.lsposed.hiddenapibypass:hiddenapibypass:6.2 (Apache-2.0).
+    implementation(files("libs/hiddenapibypass-6.2.jar"))
 }
 
 // ---------------------------------------------------------------------------

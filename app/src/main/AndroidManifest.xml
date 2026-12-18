@@ -19,7 +19,12 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <permission-group
+        android:name="net.fusionapp.andpermission"
+        android:label="@string/app_name" />
 
     <permission
         android:name="net.fusionapp.andpermission.bridge"
@@ -50,6 +55,7 @@
         <activity android:name="net.fusionapp.devutil.apireader.ClassDetailsActivity" />
         <activity
             android:name="net.fusionapp.ImportActivity"
+            android:exported="true"
             android:theme="@style/TransparentTheme">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -120,8 +126,13 @@
         <activity android:name="net.fusionapp.user.signup.SignUpActivity" />
         <activity android:name="net.fusionapp.editor.ui.activity.uiselector.UISelectorActivity" />
         <activity
-            android:name="net.fusionapp.devutil.library.IconsLibraryActivity"
+            android:name="com.icon.designer.IconLibraryActivity"
             android:label="@string/title_icon_library" />
+        <!-- Old callers (including BaseActivity/engine helpers) still target this class name. -->
+        <activity-alias
+            android:name="net.fusionapp.devutil.library.IconsLibraryActivity"
+            android:label="@string/title_icon_library"
+            android:targetActivity="com.icon.designer.IconLibraryActivity" />
         <activity
             android:name="net.fusionapp.editor.ui.activity.EditorActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|uiMode"
@@ -317,6 +328,11 @@
             android:windowSoftInputMode="adjustResize" />
         <service
             android:name="net.fusionapp.mcp.McpServerService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local MCP automation server" />
+        </service>
     </application>
 </manifest>

@@ -126,6 +126,27 @@ public class IconfontApi {
         t.start();
     }
 
+    /**
+     * Synchronous search for background callers that already have their own worker
+     * thread and should not wait for a main-thread callback (for example MCP tools).
+     * Shares the same LRU cache and ctoken as the UI search path.
+     */
+    public SearchResult searchBlocking(String query, int page, int pageSize) throws Exception {
+        final String q = query == null ? "" : query.trim();
+        final int size = Math.max(1, Math.min(100, pageSize));
+        final int pg = Math.max(1, page);
+        if (q.isEmpty()) {
+            return new SearchResult(new ArrayList<IconEntry>(), 0, pg);
+        }
+        final String key = q.toLowerCase(Locale.US) + "#" + pg + "#" + size;
+        SearchResult hit;
+        synchronized (this) { hit = cache.get(key); }
+        if (hit != null) return hit;
+        SearchResult result = doSearch(q, pg, size);
+        synchronized (this) { cache.put(key, result); }
+        return result;
+    }
+
     // ==================== 请求流程 ====================
 
     private SearchResult doSearch(String q, int page, int pageSize) throws Exception {

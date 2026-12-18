@@ -14,7 +14,7 @@ android {
     defaultConfig {
         applicationId = "net.fusionapp.core"
         minSdk = 23
-        targetSdk = 28
+        targetSdk = 34
         versionCode = 10330
         versionName = "1.0"
         ndk {
@@ -57,6 +57,12 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+dependencies {
+    // targetSdk 34 的隐藏 API 豁免（与 IDE 同一份库）；D8 合并时还会把该 jar
+    // 的 class 一起放进模板 classes.dex。
+    implementation(files(rootProject.file("app/libs/hiddenapibypass-6.2.jar")))
 }
 
 // 模板的 classes.dex 是引擎的原始字节码（dex2jar 往返会破坏部分类的校验器语义，
@@ -141,7 +147,12 @@ val injectEngineDex = tasks.register("injectEngineDex") {
             "--output", dexOut.absolutePath,
             engine.absolutePath
         )
+        val hiddenApiJar = rootProject.file("app/libs/hiddenapibypass-6.2.jar")
+        if (!hiddenApiJar.isFile) {
+            throw GradleException("hiddenapibypass jar not found: ${hiddenApiJar.absolutePath}")
+        }
         classFiles.forEach { d8Cmd.add(it.absolutePath) }
+        d8Cmd.add(hiddenApiJar.absolutePath)
         val d8Proc = ProcessBuilder(d8Cmd).redirectErrorStream(true).start()
         val d8Log = d8Proc.inputStream.bufferedReader().readText()
         if (d8Proc.waitFor() != 0) {

@@ -44,6 +44,10 @@
         <item name="android:windowNoTitle">true</item>
         <item name="materialAlertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
         <item name="alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="android:navigationBarColor">@color/windowBackground</item>
+        <item name="android:navigationBarDividerColor">@android:color/transparent</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_navigation_bar</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
     <style name="AppTheme.NoActionBar" parent="@style/AppTheme">
         <item name="windowActionBar">false</item>
@@ -60,6 +64,10 @@
         <item name="android:windowNoTitle">true</item>
         <item name="materialAlertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
         <item name="alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="android:navigationBarColor">@color/windowBackground</item>
+        <item name="android:navigationBarDividerColor">@android:color/transparent</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_navigation_bar</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
     <style name="Base.AlertDialog.AppCompat" parent="@android:style/Widget">
         <item name="android:layout">@layout/abc_alert_dialog_material</item>
@@ -1594,6 +1602,10 @@
         <item name="android:windowNoTitle">true</item>
         <item name="materialAlertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
         <item name="alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="android:navigationBarColor">@color/windowBackground</item>
+        <item name="android:navigationBarDividerColor">@android:color/transparent</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_navigation_bar</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
     <style name="MaterialAlertDialog.MaterialComponents" parent="@style/AlertDialog.AppCompat">
         <item name="android:layout">@layout/mtrl_alert_dialog</item>

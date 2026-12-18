@@ -54,8 +54,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * MCP 暴露给模型的 IDE 工具。工具只操作 IDE 自己的 projects 目录，
- * 不提供任意路径、网络请求或 shell 能力。
+ * MCP 暴露给模型的 IDE 工具。文件操作只操作 IDE 自己的 projects 目录，
+ * 不提供任意路径或 shell 能力；icon_search(source=network) 会按用户请求
+ * 访问 iconfont.cn，lua_manual_* 读取内置教学手册。
  */
 public final class McpTools {
 
@@ -168,10 +169,6 @@ public final class McpTools {
                             + "regex=true 时使用 Java 正则。",
                     schema(searchProps, "project", "query"), true, false));
 
-            TOOLS.add(new ToolSpec("project_validate", "校验项目", "检查项目必需文件",
-                    "校验项目：app.json、pages 目录、每页 main.lua/view.json 是否存在，并尝试解析 JSON。",
-                    schema(projectProps, "project"), true, false));
-
             TOOLS.add(new ToolSpec("project_open", "打开项目", "在 IDE 中打开项目",
                     "在 IDE 编辑器中打开项目（会启动界面）。",
                     schema(projectProps, "project"), false, false));
@@ -179,24 +176,43 @@ public final class McpTools {
             JSONObject iconSearchProps = new JSONObject();
             iconSearchProps.put("query", stringProp("图标名称或分类关键词，可留空返回前若干个"));
             iconSearchProps.put("limit", integerProp("最多返回多少个，默认 30，最大 100"));
-            TOOLS.add(new ToolSpec("icon_search", "搜索图标", "搜索内置 Material 图标",
-                    "在 IDE 内置的 Material 图标库中搜索图标，返回 name 和 category/name。"
-                            + "这些图标名可直接用于 topbar_menu_add/update 和 tab_update 的 icon 参数。",
+            iconSearchProps.put("source", stringProp(
+                    "图标仓库来源：local（本地 Material，默认）或 network（iconfont 网络图标）"));
+            iconSearchProps.put("category", stringProp(
+                    "仅 source=local 有效：本地分类，如 action 或中文标签“行动”"));
+            iconSearchProps.put("page", integerProp(
+                    "仅 source=network 有效：网络搜索结果页码，从 1 开始，默认 1"));
+            TOOLS.add(new ToolSpec("icon_search", "搜索图标", "搜索本地/网络图标仓库",
+                    "搜索 IDE 图标仓库。source=local（默认）搜索内置 Material 本地图标，"
+                            + "可按 category 筛选；source=network 通过 iconfont.cn 搜索网络图标，"
+                            + "query 必填，page 分页、limit 为每页数量。返回项的 id/ref 可直接作为 "
+                            + "project_icon_set、topbar_menu_add/update、tab_update 的 icon 参数，"
+                            + "或先用 icon_import 导入项目 images。网络图标为实时请求，"
+                            + "可看 total/has_more 翻页。",
                     schema(iconSearchProps), true, false));
 
-            TOOLS.add(new ToolSpec("project_image_list", "项目图片", "列出项目 images 目录里的图标",
-                    "列出项目 images 目录下的图片/图标文件名，可作为菜单或页面图标的引用。",
-                    schema(projectProps, "project"), true, false));
+            JSONObject iconImportProps = new JSONObject();
+            iconImportProps.put("project", stringProp("项目名"));
+            iconImportProps.put("icon", stringProp(
+                    "icon_search 返回的图标 id/ref，或项目 images 中已有的文件名"));
+            TOOLS.add(new ToolSpec("icon_import", "导入图标", "把图标仓库图标导入项目 images",
+                    "把 icon_search 找到的本地 Material 图标或网络 iconfont 图标渲染成项目 "
+                            + "images 下的 PNG 文件，也可传入项目 images 中已有文件名检查复用。"
+                            + "本地图标保持原来的 name 文件名；网络图标生成 iconfont_<name>_<hash>.png。"
+                            + "返回 fileName/path 可直接用于顶栏菜单、页面标签或 Lua 布局的图片引用。",
+                    schema(iconImportProps, "project", "icon"), false, false));
 
             JSONObject projectIconProps = new JSONObject();
             projectIconProps.put("project", stringProp("项目名"));
-            projectIconProps.put("icon", stringProp("图标：项目 images 中已有文件名，或内置 Material 图标名"));
+            projectIconProps.put("icon", stringProp(
+                    "图标：项目 images 中已有文件名，或 icon_search 返回的本地/网络图标 id"));
             projectIconProps.put("size", integerProp("Material 图标渲染尺寸，默认 512，范围 48-1024"));
             projectIconProps.put("background", stringProp("Material 图标背景色，如 #3F51B5；默认透明"));
             projectIconProps.put("foreground", stringProp("Material 图标前景色；默认透明背景时黑色，背景不透明时白色"));
             TOOLS.add(new ToolSpec("project_icon_set", "设置项目图标", "为项目设置 icon.png 应用图标",
                     "给项目根目录写入 icon.png。icon 可以是项目 images 中已有文件名（原样复制），"
-                            + "或内置 Material 图标名（按 size 渲染）；background/foreground 支持 #RRGGBB "
+                            + "或 icon_search 返回的本地 Material / 网络 iconfont 图标 id（按 size 渲染）；"
+                            + "background/foreground 支持 #RRGGBB "
                             + "或 #AARRGGBB，默认透明背景。",
                     schema(projectIconProps, "project", "icon"), false, false));
 
@@ -204,29 +220,26 @@ public final class McpTools {
             viewPageProps.put("project", stringProp("项目名"));
             viewPageProps.put("page", stringProp("页面名（project_get 返回的 pages 中的 name）"));
 
-            TOOLS.add(new ToolSpec("topbar_menu_list", "顶栏菜单列表", "读取页面顶栏菜单和图标",
-                    "读取页面 view.json 中 toolbar.menus 的菜单列表。type=0 表示带图标并显示在顶栏，"
-                            + "type=1 表示无图标并收进溢出菜单。",
-                    schema(viewPageProps, "project", "page"), true, false));
-
             JSONObject menuAddProps = new JSONObject();
             menuAddProps.put("project", stringProp("项目名"));
             menuAddProps.put("page", stringProp("页面名"));
             menuAddProps.put("title", stringProp("菜单标题，不能为空"));
-            menuAddProps.put("icon", stringProp("图标：项目 images 中已有文件名，或内置 Material 图标名"
-                    + "（可用 icon_search 查询；不填则菜单无图标）"));
+            menuAddProps.put("icon", stringProp("图标：项目 images 中已有文件名，或 icon_search 返回的"
+                    + "本地 Material / 网络 iconfont 图标 id（不填则菜单无图标）"));
             menuAddProps.put("position", integerProp("插入位置，0-based；默认追加到末尾"));
             menuAddProps.put("enable_toolbar", booleanProp("顶栏未启用时是否同时启用，默认 true"));
             TOOLS.add(new ToolSpec("topbar_menu_add", "添加顶栏菜单", "添加带图标的顶栏菜单项",
                     "添加一个页面顶栏菜单项。提供 icon 时为带图标菜单（type=0，显示在顶栏）；"
                             + "不提供 icon 时为无图标菜单（type=1，进入溢出菜单）。icon 可以是项目 images "
-                            + "中已有文件名，也可以是内置 Material 图标名；后者会自动生成 90x90 PNG 到 images。",
+                            + "中已有文件名，也可以是 icon_search 返回的本地 Material 或网络 iconfont 图标 id；"
+                            + "后者会自动生成 90x90 PNG 到 images。",
                     schema(menuAddProps, "project", "page", "title"), false, false));
 
             JSONObject menuUpdateProps = new JSONObject();
             menuUpdateProps.put("project", stringProp("项目名"));
             menuUpdateProps.put("page", stringProp("页面名"));
-            menuUpdateProps.put("index", integerProp("菜单索引，0-based，先用 topbar_menu_list 查看"));
+            menuUpdateProps.put("index", integerProp(
+                    "菜单索引，0-based，先用 file_read 查看 view.json 的 toolbar.menus"));
             menuUpdateProps.put("title", stringProp("新的菜单标题；省略则不变"));
             menuUpdateProps.put("icon", stringProp("新的图标；省略则不变"));
             menuUpdateProps.put("remove_icon", booleanProp("是否移除图标，移除后菜单进入溢出列表"));
@@ -238,20 +251,17 @@ public final class McpTools {
             JSONObject menuRemoveProps = new JSONObject();
             menuRemoveProps.put("project", stringProp("项目名"));
             menuRemoveProps.put("page", stringProp("页面名"));
-            menuRemoveProps.put("index", integerProp("菜单索引，0-based，先用 topbar_menu_list 查看"));
+            menuRemoveProps.put("index", integerProp(
+                    "菜单索引，0-based，先用 file_read 查看 view.json 的 toolbar.menus"));
             TOOLS.add(new ToolSpec("topbar_menu_remove", "删除顶栏菜单", "删除顶栏菜单项",
                     "删除指定顶栏菜单（0-based index）。不会删除项目 images 中已经生成或引用的图标文件。",
                     schema(menuRemoveProps, "project", "page", "index"), false, true));
 
-            TOOLS.add(new ToolSpec("tab_list", "页面标签列表", "读取 viewPager 页面及图标",
-                    "读取页面 view.json 中 viewPager.pages（底部/顶部页面标签）及其 indTitle、"
-                            + "indIcon、url。",
-                    schema(viewPageProps, "project", "page"), true, false));
-
             JSONObject tabUpdateProps = new JSONObject();
             tabUpdateProps.put("project", stringProp("项目名"));
             tabUpdateProps.put("page", stringProp("页面名"));
-            tabUpdateProps.put("index", integerProp("页面标签索引，0-based，先用 tab_list 查看"));
+            tabUpdateProps.put("index", integerProp(
+                    "页面标签索引，0-based，先用 file_read 查看 view.json 的 viewPager.pages"));
             tabUpdateProps.put("title", stringProp("新的标签标题（indTitle）；省略则不变"));
             tabUpdateProps.put("icon", stringProp("新的标签图标（indIcon）；省略则不变"));
             tabUpdateProps.put("url", stringProp("新的页面地址（url）；省略则不变"));
@@ -266,16 +276,6 @@ public final class McpTools {
             TOOLS.add(new ToolSpec("lua_check", "Lua 语法检查", "检查 Lua 代码语法",
                     "在隔离的 Lua 环境中编译代码但不执行，返回是否通过以及包含行号的语法错误。",
                     schema(luaCheckProps, "code"), true, false));
-
-            JSONObject htmlProps = new JSONObject();
-            htmlProps.put("project", stringProp("项目名"));
-            htmlProps.put("path", stringProp("项目内相对路径，必须以 .html 或 .htm 结尾"));
-            htmlProps.put("content", stringProp("HTML 文本内容"));
-            htmlProps.put("create_dirs", booleanProp("父目录不存在时是否自动创建，默认 true"));
-            TOOLS.add(new ToolSpec("html_write", "写入 HTML", "编写或覆盖 HTML 文件",
-                    "写入项目内 HTML 文件。path 必须位于项目内且以 .html 或 .htm 结尾；"
-                            + "文件可放在 html/ 目录或页面目录中。父目录默认自动创建。",
-                    schema(htmlProps, "project", "path", "content"), false, false));
 
             JSONObject pageCreateProps = new JSONObject();
             pageCreateProps.put("project", stringProp("项目名"));
@@ -343,6 +343,100 @@ public final class McpTools {
                             + " editorOpen=false。",
                     schema(new JSONObject()), true, false));
 
+            JSONObject codeEditorStateProps = new JSONObject();
+            codeEditorStateProps.put("include_text", booleanProp(
+                    "是否返回当前编辑器文本，默认 true"));
+            codeEditorStateProps.put("max_chars", integerProp(
+                    "返回 text 的最大字符数，默认 100000，最大 200000"));
+            TOOLS.add(new ToolSpec("code_editor_state", "代码编辑器状态",
+                    "读取独立代码编辑器的文本、光标、草稿和运行状态",
+                    "读取 Tools→代码编辑器的当前内容（若在前台）：mode（draft/manual）、"
+                            + "draftFile/draftPath、selection、光标行列、text 与 preparing。"
+                            + "open=false 时表示当前前台不是代码编辑器；先用 code_editor_open 打开。",
+                    schema(codeEditorStateProps), true, false));
+
+            JSONObject codeEditorOpenProps = new JSONObject();
+            codeEditorOpenProps.put("mode", stringProp(
+                    "draft=普通代码编辑器草稿（默认）；manual=manual_test 手动测试草稿"));
+            codeEditorOpenProps.put("text", stringProp("可选的初始 Lua 文本；省略则打开现有草稿"));
+            TOOLS.add(new ToolSpec("code_editor_open", "打开代码编辑器",
+                    "打开 Tools→独立代码编辑器并可写入初始代码",
+                    "启动独立代码编辑器（CodeEditorActivity）并等待到前台。mode=draft 使用普通 "
+                            + "Tools→代码编辑器草稿；mode=manual 使用隔离的 manual_test 草稿。"
+                            + "传入 text 会替换当前缓冲区并保存到对应草稿文件；不传则保留已有内容。"
+                            + "返回代码编辑器状态。",
+                    schema(codeEditorOpenProps), false, false));
+
+            JSONObject codeEditorSetProps = new JSONObject();
+            codeEditorSetProps.put("text", stringProp("要写入代码编辑器的完整 Lua 文本"));
+            codeEditorSetProps.put("selection_start", integerProp(
+                    "可选选区起点（0-based）；不传则光标在文本末尾"));
+            codeEditorSetProps.put("selection_end", integerProp(
+                    "可选选区终点；不传时等于 selection_start"));
+            TOOLS.add(new ToolSpec("code_editor_set_text", "设置编辑器文本",
+                    "替换独立代码编辑器文本并保存草稿",
+                    "要求代码编辑器在前台（先 code_editor_open）。把当前缓冲区文本整体替换为 text，"
+                            + "设置可选光标/选区（0-based 字符偏移），立即保存 draft.lua 或 "
+                            + "manual_test.lua，并返回最新 state。",
+                    schema(codeEditorSetProps, "text"), false, false));
+
+            TOOLS.add(new ToolSpec("code_editor_run", "运行代码编辑器",
+                    "用代码编辑器当前代码执行 FusionActivity 预览",
+                    "要求代码编辑器在前台。把当前文本保存到 draft 后写入代码编辑器内部工作区，"
+                            + "调用与编辑器的“运行”按钮相同的流程打开 FusionActivity。"
+                            + "工具会立即返回 started/preparing；预览输出用 runtime_log 查看，"
+                            + "预览会自动关闭由页面/调试控制台决定，也可用 back 返回。",
+                    schema(new JSONObject()), false, false));
+
+            JSONObject manualListProps = new JSONObject();
+            manualListProps.put("category", stringProp(
+                    "可选：分类 key 或中文标签，例如 基础、布局、FAS、androlua"));
+            manualListProps.put("query", stringProp("可选：按标题/正文关键词过滤"));
+            manualListProps.put("limit", integerProp("最多返回多少条，默认 200，最大 500"));
+            TOOLS.add(new ToolSpec("lua_manual_list", "Lua 教学手册目录",
+                    "列出 Lua 教学手册分类和文章目录",
+                    "列出内置 assets/manual/code.zip 的 Lua 教学手册文章（离线）。返回分类与数量、"
+                            + "文章 id/title/category/categoryLabel/length；省略过滤返回全部目录。"
+                            + "用 lua_manual_search 查主题，lua_manual_read 读全文，"
+                            + "lua_manual_open_in_code_editor 在代码编辑器中打开示例。",
+                    schema(manualListProps), true, false));
+
+            JSONObject manualSearchProps = new JSONObject();
+            manualSearchProps.put("query", stringProp("要学习/搜索的关键词，中文或英文均可"));
+            manualSearchProps.put("category", stringProp("可选分类过滤：基础、布局、界面、网络、FAS 等"));
+            manualSearchProps.put("limit", integerProp("最多返回多少条，默认 10，最大 50"));
+            TOOLS.add(new ToolSpec("lua_manual_search", "搜索 Lua 教学手册",
+                    "在 Lua 教学手册中全文搜索并返回代码片段",
+                    "在离线 Lua 教学手册中搜索标题/分类/正文（不区分大小写）。返回匹配的 id、标题、"
+                            + "分类、match_line 和 snippet；id 可直接传给 lua_manual_read 或 "
+                            + "lua_manual_open_in_code_editor。",
+                    schema(manualSearchProps, "query"), true, false));
+
+            JSONObject manualReadProps = new JSONObject();
+            manualReadProps.put("id", integerProp("文章 id（lua_manual_list/search 返回）"));
+            manualReadProps.put("title", stringProp("可选：文章完整标题；与 id 二选一"));
+            manualReadProps.put("category", stringProp("标题重名时可选分类"));
+            manualReadProps.put("start_char", integerProp("从正文第几个字符开始，默认 0"));
+            manualReadProps.put("max_chars", integerProp(
+                    "最多读取多少字符，默认 30000，最大 200000"));
+            TOOLS.add(new ToolSpec("lua_manual_read", "阅读 Lua 教学手册",
+                    "读取一篇 Lua 教学手册文章全文",
+                    "按 id（推荐）或 title 读取教学文章，返回标题、分类、content、总字符数。"
+                            + "长文章可传 start_char/max_chars 分段读；truncated 时把 next_start_char "
+                            + "作为下一次 start_char。可用于学习 FusionApp/安卓/Lua 的用法。",
+                    schema(manualReadProps), true, false));
+
+            JSONObject manualOpenProps = new JSONObject();
+            manualOpenProps.put("id", integerProp("要打开的文章 id（lua_manual_search 返回）"));
+            manualOpenProps.put("title", stringProp("可选：文章完整标题；与 id 二选一"));
+            manualOpenProps.put("category", stringProp("标题重名时可选分类"));
+            TOOLS.add(new ToolSpec("lua_manual_open_in_code_editor", "在教学代码中学习",
+                    "把 Lua 教学手册文章打开到代码编辑器，可修改运行",
+                    "读取一篇 Lua 教学手册文章，把它作为 manual_test 草稿打开到独立代码编辑器"
+                            + "（不影响普通 draft.lua），返回 lessonId/title 和 code_editor_state。"
+                            + "之后可用 code_editor_run 运行示例或 code_editor_set_text 修改。",
+                    schema(manualOpenProps), false, false));
+
             JSONObject projectRunProps = new JSONObject();
             projectRunProps.put("project", stringProp("项目名"));
             projectRunProps.put("page", stringProp("要运行的页面名，默认 main"));
@@ -366,12 +460,6 @@ public final class McpTools {
                             + "project_run 后的运行报错。每条日志带 runId；errors_only=true 时只返回"
                             + "错误条目，run_id 可只筛选某个运行批次。",
                     schema(runtimeLogProps), true, false));
-
-            JSONObject runtimeLogClearProps = new JSONObject();
-            runtimeLogClearProps.put("run_id", stringProp("只清空某次 project_run 的日志；省略则清空全部"));
-            TOOLS.add(new ToolSpec("runtime_log_clear", "清空运行日志", "清空 runtime_log 日志历史",
-                    "清空 MCP 捕获的预览运行日志历史。传 run_id 时只清空该运行批次，省略时清空全部。",
-                    schema(runtimeLogClearProps), false, true));
 
             JSONObject deviceLogcatProps = new JSONObject();
             deviceLogcatProps.put("lines", integerProp("读取最近多少行，默认 200，最大 2000"));
@@ -402,20 +490,6 @@ public final class McpTools {
                             + "指定 project 可额外检查项目 libs/*.dex。结果按类元数据缓存，"
                             + "查不到时在 reason 中返回原因。",
                     schema(apiClassProps, "class"), true, false));
-
-            JSONObject apiFrameworkProps = new JSONObject();
-            apiFrameworkProps.put("topic", stringProp(
-                    "主题：FusionActivity、uiManager、activity.getLoader()、FusionUtil、"
-                            + "R.id、core.R.id、pageCallbacks；省略返回入口总览"));
-            apiFrameworkProps.put("query", stringProp(
-                    "关键词过滤；用于类成员或页面回调名"));
-            apiFrameworkProps.put("limit", integerProp("每种成员最多返回多少条，默认 1000，最大 2000"));
-            TOOLS.add(new ToolSpec("api_framework", "查询框架 API",
-                    "查框架入口、UiManager、Loader、R.id 与页面回调",
-                    "不启动预览，只读查询 FusionActivity、uiManager、activity.getLoader()、"
-                            + "FusionUtil、R.id.* 以及框架支持的页面回调函数名。"
-                            + "省略 topic 返回总览和回调列表；查不到 topic/成员时返回明确 reason。",
-                    schema(apiFrameworkProps), true, false));
 
             JSONObject apiLuaProps = new JSONObject();
             apiLuaProps.put("query", stringProp(
@@ -516,30 +590,22 @@ public final class McpTools {
                 return filePatch(context, args);
             case "file_search":
                 return fileSearch(context, args);
-            case "project_validate":
-                return projectValidate(context, args);
             case "project_open":
                 return projectOpen(context, args);
             case "icon_search":
-                return iconSearch(context, args);
-            case "project_image_list":
-                return projectImageList(context, args);
-            case "topbar_menu_list":
-                return topbarMenuList(context, args);
+                return McpIconTools.search(context, args);
+            case "icon_import":
+                return iconImport(context, args);
             case "topbar_menu_add":
                 return topbarMenuAdd(context, args);
             case "topbar_menu_update":
                 return topbarMenuUpdate(context, args);
             case "topbar_menu_remove":
                 return topbarMenuRemove(context, args);
-            case "tab_list":
-                return tabList(context, args);
             case "tab_update":
                 return tabUpdate(context, args);
             case "lua_check":
                 return McpLua.check(args);
-            case "html_write":
-                return htmlWrite(context, args);
             case "page_create":
                 return pageCreate(context, args);
             case "page_delete":
@@ -556,18 +622,30 @@ public final class McpTools {
                 return permissionSearch(context, args);
             case "editor_state":
                 return McpEditorTools.state(context);
+            case "code_editor_state":
+                return McpCodeEditorTools.state(context, args);
+            case "code_editor_open":
+                return McpCodeEditorTools.open(context, args);
+            case "code_editor_set_text":
+                return McpCodeEditorTools.setText(context, args);
+            case "code_editor_run":
+                return McpCodeEditorTools.run(context, args);
+            case "lua_manual_list":
+                return McpLuaManualTools.list(context, args);
+            case "lua_manual_search":
+                return McpLuaManualTools.search(context, args);
+            case "lua_manual_read":
+                return McpLuaManualTools.read(context, args);
+            case "lua_manual_open_in_code_editor":
+                return McpLuaManualTools.openInCodeEditor(context, args);
             case "project_run":
                 return projectRun(context, args);
             case "runtime_log":
                 return McpDeviceTools.runtimeLog(args);
-            case "runtime_log_clear":
-                return McpDeviceTools.runtimeLogClear(args);
             case "device_logcat":
                 return McpDeviceTools.logcat(args);
             case "api_class":
                 return McpApiBrowser.apiClass(context, args);
-            case "api_framework":
-                return McpApiBrowser.apiFramework(context, args);
             case "api_lua_source":
                 return McpApiBrowser.apiLuaSource(context, args);
             case "api_theme_schema":
@@ -1300,10 +1378,14 @@ public final class McpTools {
                 return result;
             }
         }
-        IconEntry entry = findMaterialIcon(context, iconSpec);
+        boolean networkSource = McpIconTools.isNetworkRef(iconSpec);
+        IconEntry entry = networkSource
+                ? McpIconTools.resolveNetworkRef(iconSpec)
+                : findMaterialIcon(context, iconSpec);
         if (entry == null) {
             throw new IllegalArgumentException("找不到图标: " + iconSpec
-                    + "。请用 icon_search 查询内置图标，或传入项目 images 中已有的文件名。");
+                    + "。请用 icon_search(source=local 或 network) 查询图标仓库，"
+                    + "或传入项目 images 中已有的文件名。");
         }
         String backgroundText = optionalString(args, "background", null);
         String foregroundText = optionalString(args, "foreground", null);
@@ -1318,7 +1400,7 @@ public final class McpTools {
         JSONObject result = new JSONObject();
         result.put("project", projectName);
         result.put("icon", iconSpec);
-        result.put("iconSource", "material");
+        result.put("iconSource", networkSource ? "network" : "material");
         result.put("iconPath", "icon.png");
         result.put("size", size);
         result.put("background", colorText(background));
@@ -1352,6 +1434,22 @@ public final class McpTools {
         result.put("icons", icons);
         result.put("total", matches.size());
         result.put("truncated", matches.size() > limit);
+        return result;
+    }
+
+    private static JSONObject iconImport(Context context, JSONObject args) throws Exception {
+        String projectName = requireString(args, "project").trim();
+        File project = resolveProject(context, projectName);
+        String iconSpec = requireString(args, "icon").trim();
+        IconRef resolved = resolveIcon(context, project, iconSpec);
+        JSONObject result = new JSONObject();
+        result.put("project", projectName);
+        result.put("icon", iconSpec);
+        result.put("file", resolved.fileName);
+        result.put("fileName", resolved.fileName);
+        result.put("path", "images/" + resolved.fileName);
+        result.put("generated", resolved.generated);
+        result.put("iconSource", resolved.source);
         return result;
     }
 
@@ -2362,28 +2460,35 @@ public final class McpTools {
                 }
             }
         }
-        IconEntry entry = findMaterialIcon(context, spec);
+        boolean networkSource = McpIconTools.isNetworkRef(spec);
+        IconEntry entry = networkSource
+                ? McpIconTools.resolveNetworkRef(spec)
+                : findMaterialIcon(context, spec);
         if (entry == null) {
             throw new IllegalArgumentException("找不到图标: " + spec
-                    + "。请用 icon_search 查询内置图标，或传入项目 images 中已有的文件名。");
+                    + "。请用 icon_search(source=local 或 network) 查询图标仓库，"
+                    + "或传入项目 images 中已有的文件名。");
         }
-        if (!isSafeFileName(entry.name)) {
-            throw new IllegalArgumentException("内置图标名不安全: " + entry.name);
+        String fileName = networkSource
+                ? McpIconTools.networkIconFileName(entry) : entry.name;
+        if (!isSafeFileName(fileName)) {
+            throw new IllegalArgumentException("图标文件名不安全: " + fileName);
         }
         File imagesDir = new File(project, "images");
         if (!imagesDir.isDirectory() && !imagesDir.mkdirs()) {
             throw new IOException("无法创建 images 目录");
         }
-        File target = new File(imagesDir, entry.name).getCanonicalFile();
+        File target = new File(imagesDir, fileName).getCanonicalFile();
         if (!isInside(project, target)) {
-            throw new IllegalArgumentException("图标路径越界: " + entry.name);
+            throw new IllegalArgumentException("图标路径越界: " + fileName);
         }
         boolean generated = false;
         if (!target.isFile()) {
             renderMaterialIcon(entry, target);
             generated = true;
         }
-        return new IconRef(entry.name, generated, generated ? "material" : "project");
+        return new IconRef(fileName, generated,
+                generated ? (networkSource ? "network" : "material") : "project");
     }
 
     private static IconEntry findMaterialIcon(Context context, String spec) {

@@ -154,6 +154,16 @@ public class LuaEditor extends FrameLayout {
         editor.setSelection(position.line, position.column);
     }
 
+    /** Select a character range using the same 0-based offsets as getSelectionStart/End. */
+    public void setSelectionRange(int start, int end) {
+        int left = Math.min(start, end);
+        int right = Math.max(start, end);
+        CharPosition leftPosition = offsetToPosition(left);
+        CharPosition rightPosition = offsetToPosition(right);
+        editor.setSelectionRegion(leftPosition.line, leftPosition.column,
+                rightPosition.line, rightPosition.column);
+    }
+
     public void selectAllText() {
         editor.selectAll();
         editor.requestFocus();

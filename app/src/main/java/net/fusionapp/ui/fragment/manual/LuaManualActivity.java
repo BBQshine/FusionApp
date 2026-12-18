@@ -33,6 +33,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import net.fusionapp.R;
+import net.fusionapp.ui.fragment.tools.CodeEditorActivity;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -292,7 +293,7 @@ public class LuaManualActivity extends net.fusionapp.a {
             holder.itemView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    showCodeDialog(entry);
+                    openCodeForTest(entry);
                 }
             });
         }
@@ -310,6 +311,11 @@ public class LuaManualActivity extends net.fusionapp.a {
             super(itemView);
             title = itemView.findViewById(R.id.manual_entry_title);
         }
+    }
+
+    /** Manual entries open in the Tools code editor so their code can be edited and run. */
+    private void openCodeForTest(LuaManualRepository.ManualEntry entry) {
+        startActivity(CodeEditorActivity.manualTestIntent(this, entry.content));
     }
 
     private void showCodeDialog(final LuaManualRepository.ManualEntry entry) {

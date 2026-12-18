@@ -24,6 +24,10 @@
         <item name="android:windowNoTitle">true</item>
         <item name="materialAlertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
         <item name="alertDialogTheme">@style/AppAlertDialogTheme</item>
+        <item name="android:navigationBarColor">@color/windowBackground</item>
+        <item name="android:navigationBarDividerColor">@android:color/transparent</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_navigation_bar</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
     <style name="Theme.AppCompat.DayNight" parent="@style/Theme.AppCompat" />
     <style name="Theme.AppCompat.DayNight.DarkActionBar" parent="@style/Theme.AppCompat" />

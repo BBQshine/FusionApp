@@ -36,7 +36,7 @@ import java.util.zip.ZipInputStream;
  * <p>Some legacy entries have a missing title closer or a stray opener; the parser tolerates those
  * and recovers the article instead of discarding it.</p>
  */
-final class LuaManualRepository {
+public final class LuaManualRepository {
 
     private static final String TAG = "FA2Manual";
     private static final String ASSET_ZIP = "manual/code.zip";
@@ -48,7 +48,7 @@ final class LuaManualRepository {
     private LuaManualRepository() {
     }
 
-    static List<ManualEntry> load(Context context, File targetDir) throws IOException {
+    public static List<ManualEntry> load(Context context, File targetDir) throws IOException {
         synchronized (LOCK) {
             deleteRecursively(targetDir);
             if (!targetDir.mkdirs() && !targetDir.isDirectory()) {
@@ -150,7 +150,7 @@ final class LuaManualRepository {
         return CATEGORY_ORDER.length;
     }
 
-    static String categoryLabel(String category) {
+    public static String categoryLabel(String category) {
         if ("androlua".equalsIgnoreCase(category)) {
             return "AndroLua";
         }
@@ -247,12 +247,12 @@ final class LuaManualRepository {
         file.delete();
     }
 
-    static final class ManualEntry {
-        final String category;
-        final String categoryLabel;
-        final String title;
-        final String content;
-        final String searchText;
+    public static final class ManualEntry {
+        public final String category;
+        public final String categoryLabel;
+        public final String title;
+        public final String content;
+        public final String searchText;
 
         ManualEntry(String category, String categoryLabel, String title, String content) {
             this.category = category;

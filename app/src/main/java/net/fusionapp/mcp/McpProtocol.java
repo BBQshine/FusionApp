@@ -114,7 +114,12 @@ public final class McpProtocol {
         result.put("instructions",
                 "FusionApp IDE 本地 MCP 服务。project 参数是项目名（来自 project_list），"
                         + "path 参数是项目内相对路径。修改已有文件优先使用 file_patch；"
-                        + "project_open 会在 IDE 编辑器中打开项目。");
+                        + "project_open 会在 IDE 编辑器中打开项目。"
+                        + "icon_search 支持 source=local（本地 Material）和 source=network（iconfont），"
+                        + "返回的 id/ref 可直接传给 icon 参数或用 icon_import 导入 images。"
+                        + "code_editor_* 可读写/运行 Tools→代码编辑器的草稿；"
+                        + "lua_manual_search/list/read 可离线检索学习内置 Lua 教学手册，"
+                        + "lua_manual_open_in_code_editor 可把文章打开到代码编辑器运行。");
         return result;
     }
 

@@ -66,6 +66,9 @@ public class CodeEditorActivity extends net.fusionapp.a {
     private static final String TAG = "FA2CodeEditor";
     private static final int REQUEST_OPEN_DOCUMENT = 4101;
     private static final int REQUEST_SAVE_DOCUMENT = 4102;
+    private static final String EXTRA_MANUAL_TEST = "fa2.code_editor.extra.MANUAL_TEST";
+    private static final String EXTRA_MANUAL_CODE = "fa2.code_editor.extra.MANUAL_CODE";
+    private static final String MANUAL_TEST_DRAFT_FILE = "manual_test.lua";
     private static final String[] SYMBOL_KEYS = {
             "fun", ".", ",", ":", ";", "'", "\"", "~", "=", "-",
             "(", ")", "[", "]", "{", "}", "fill", "wrap", "%h", "%w",
@@ -89,6 +92,74 @@ public class CodeEditorActivity extends net.fusionapp.a {
     private String pendingSpeech;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+    /**
+     * Opens the standalone code editor with a Lua teaching-manual snippet for testing.
+     * The regular Tools draft (draft.lua) is deliberately not used or overwritten.
+     */
+    public static Intent manualTestIntent(Context context, String code) {
+        Intent intent = new Intent(context, CodeEditorActivity.class);
+        intent.putExtra(EXTRA_MANUAL_TEST, true);
+        intent.putExtra(EXTRA_MANUAL_CODE, code == null ? "" : code);
+        return intent;
+    }
+
+    // ------------------------------------------------------------------ MCP bridge
+    // These accessors must be invoked on the UI thread (McpCodeEditorTools does).
+
+    public String mcpGetText() {
+        return editor == null ? "" : editor.getText().toString();
+    }
+
+    public File mcpGetDraftFile() {
+        return draftFile;
+    }
+
+    public Uri mcpGetDocumentUri() {
+        return documentUri;
+    }
+
+    public boolean mcpIsManualTest() {
+        return draftFile != null && MANUAL_TEST_DRAFT_FILE.equals(draftFile.getName());
+    }
+
+    public boolean mcpIsPreparing() {
+        return preparing;
+    }
+
+    public int mcpGetSelectionStart() {
+        return editor == null ? 0 : Math.max(0, editor.getSelectionStart());
+    }
+
+    public int mcpGetSelectionEnd() {
+        return editor == null ? 0 : Math.max(0, editor.getSelectionEnd());
+    }
+
+    /** Replace the scratch buffer with text and set its selection; persists the draft. */
+    public void mcpSetText(String text, int selectionStart, int selectionEnd) {
+        if (editor == null) {
+            return;
+        }
+        String value = text == null ? "" : text;
+        editor.setText(value);
+        int start = Math.max(0, Math.min(selectionStart, value.length()));
+        int end = Math.max(0, Math.min(selectionEnd, value.length()));
+        editor.setSelectionRange(start, end);
+        saveDraft();
+    }
+
+    public void mcpSave() {
+        saveCurrentDocument(false);
+    }
+
+    /** Returns false only when the editor is already preparing a previous run. */
+    public boolean mcpRun() {
+        if (preparing) {
+            return false;
+        }
+        runCode();
+        return true;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -100,9 +171,26 @@ public class CodeEditorActivity extends net.fusionapp.a {
 
         editor = findViewById(R.id.code_editor_editor);
         File draftDir = new File(getFilesDir(), "code_editor");
-        draftFile = new File(draftDir, "draft.lua");
-        editor.setFilePath(draftFile.getAbsolutePath());
-        editor.setText(readDraft());
+        boolean manualTest = getIntent().getBooleanExtra(EXTRA_MANUAL_TEST, false);
+        if (manualTest) {
+            draftFile = new File(draftDir, MANUAL_TEST_DRAFT_FILE);
+            editor.setFilePath(draftFile.getAbsolutePath());
+            if (savedInstanceState == null) {
+                String manualCode = getIntent().getStringExtra(EXTRA_MANUAL_CODE);
+                editor.setText(manualCode == null ? "" : manualCode);
+                try {
+                    writeFile(draftFile, editor.getText().toString());
+                } catch (Throwable error) {
+                    Log.w(TAG, "save manual test draft failed", error);
+                }
+            } else {
+                editor.setText(readDraft());
+            }
+        } else {
+            draftFile = new File(draftDir, "draft.lua");
+            editor.setFilePath(draftFile.getAbsolutePath());
+            editor.setText(readDraft());
+        }
         editor.setSelection(0);
         editor.enableReferenceSelectionStyle();
 

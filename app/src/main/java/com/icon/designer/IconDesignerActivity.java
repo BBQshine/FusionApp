@@ -168,6 +168,7 @@ public class IconDesignerActivity extends AppCompatActivity {
         Window w = getWindow();
         w.setBackgroundDrawable(new ColorDrawable(background));
         w.setStatusBarColor(surface);
+        w.setNavigationBarColor(background);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             View decor = w.getDecorView();
             int flags = decor.getSystemUiVisibility();
@@ -175,6 +176,16 @@ public class IconDesignerActivity extends AppCompatActivity {
                 flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
             } else {
                 flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            }
+            decor.setSystemUiVisibility(flags);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            View decor = w.getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            if (theme.night) {
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            } else {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             }
             decor.setSystemUiVisibility(flags);
         }

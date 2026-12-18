@@ -11,6 +11,9 @@ import net.fusionapp.mcp.McpActivityTracker;
 public final class FusionAppApplication extends LuaApplication {
     @Override // com.androlua.LuaApplication, android.app.Application
     public void onCreate() {
+        // Must run before Lua states are created: targetSdk 34 otherwise blocks
+        // luajava.bindClass/new/override access to non-SDK framework members.
+        net.fusionapp.core.HiddenApiCompat.install();
         super.onCreate();
         McpActivityTracker.install(this);
         CrashHandler.install(this);
