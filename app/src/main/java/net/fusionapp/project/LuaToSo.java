@@ -5,6 +5,9 @@ import android.util.Log;
 
 import androidx.preference.PreferenceManager;
 
+import com.luajava.LuaState;
+import com.luajava.PlainLuaState;
+
 import net.fusionapp.core.config.AppConfig;
 
 import java.io.ByteArrayOutputStream;
@@ -29,7 +32,7 @@ import java.util.Set;
  * assets/ is moved into its own generated native library:
  *
  *   assets/pages/main/main.lua  ->  assets/pages/main/main.lua (tiny require stub)
- *   lib/arm64-v8a/libLuaPackElf<unique>.so  (ELF loader + appended Lua payload)
+ *   lib/arm64-v8a/libLuaPackElf<unique>.so  (ELF loader + appended binary Lua bytecode)
  *
  * The ELF template is a precompiled arm64-v8a Lua C module. Only its exported luaopen_*
  * string and SYSV ELF hash entry are patched per file; no NDK compilation happens on device.
@@ -96,24 +99,40 @@ public final class LuaToSo {
         SecureRandom random = new SecureRandom();
         Set<String> names = new HashSet<>();
         List<PackItem> plan = new ArrayList<>();
-        for (File file : targets) {
-            byte[] original = readAll(file);
-            String rootPath = root.getCanonicalPath();
-            String relative = file.getCanonicalPath().substring(rootPath.length() + 1)
-                    .replace(File.separatorChar, '/');
-            String moduleName;
-            do {
-                moduleName = nextModuleName(random);
-            } while (!names.add(moduleName)
-                    || new File(libDir, "lib" + moduleName + ".so").exists());
+        LuaState compiler = new PlainLuaState();
+        try {
+            for (File file : targets) {
+                byte[] original = readAll(file);
+                String rootPath = root.getCanonicalPath();
+                String relative = file.getCanonicalPath().substring(rootPath.length() + 1)
+                        .replace(File.separatorChar, '/');
+                String moduleName;
+                do {
+                    moduleName = nextModuleName(random);
+                } while (!names.add(moduleName)
+                        || new File(libDir, "lib" + moduleName + ".so").exists());
 
-            byte[] chunkName = ("@" + relative).getBytes(StandardCharsets.UTF_8);
-            byte[] so = makeSo(template, elf, "luaopen_" + moduleName,
-                    chunkName, original);
-            File soFile = new File(libDir, "lib" + moduleName + ".so");
-            byte[] stub = ("return require(\"" + moduleName + "\")(...)\n")
-                    .getBytes(StandardCharsets.UTF_8);
-            plan.add(new PackItem(file, original, soFile, so, stub));
+                String chunkName = "@" + relative;
+                byte[] chunkNameBytes = chunkName.getBytes(StandardCharsets.UTF_8);
+                /*
+                 * console.build uses the runtime's patched string.dump, whose result is a
+                 * text-safe (base64-like) representation, not plain Lua bytecode. Load the
+                 * existing chunk (or plaintext when encryption is off) through the native
+                 * loader, then use lua_dump directly to get real binary bytecode for the .so.
+                 */
+                byte[] bytecode = compileToBytecode(compiler, original, chunkName);
+                byte[] so = makeSo(template, elf, "luaopen_" + moduleName,
+                        chunkNameBytes, bytecode);
+                File soFile = new File(libDir, "lib" + moduleName + ".so");
+                byte[] stub = ("return require(\"" + moduleName + "\")(...)\n")
+                        .getBytes(StandardCharsets.UTF_8);
+                plan.add(new PackItem(file, original, soFile, so, stub));
+            }
+        } finally {
+            try {
+                compiler.close();
+            } catch (Throwable ignored) {
+            }
         }
 
         List<File> createdSo = new ArrayList<>();
@@ -126,6 +145,7 @@ public final class LuaToSo {
                 writeBytes(item.luaFile, item.stub);
             }
             Log.i(TAG, "lua_to_so packed " + plan.size() + " Lua file(s)");
+            Log.i(TAG, "lua_to_so payload: binary Lua bytecode (0x1a)");
         } catch (Throwable error) {
             for (PackItem item : plan) {
                 try {
@@ -173,6 +193,39 @@ public final class LuaToSo {
 
     private static boolean isLua(File file) {
         return file.getName().toLowerCase(Locale.ROOT).endsWith(".lua");
+    }
+
+    /**
+     * Loads an already guard-injected chunk and dumps it through lua_dump (the JNI
+     * {@code LuaState.dump} path), which returns binary bytecode instead of the text-safe
+     * output produced by the runtime's patched Lua string.dump.
+     */
+    private static byte[] compileToBytecode(LuaState state, byte[] chunk, String chunkName) {
+        int status = state.LloadBuffer(chunk, chunkName);
+        if (status != 0) {
+            String message;
+            try {
+                message = state.toString(-1);
+            } catch (Throwable ignored) {
+                message = "LUAI_ERROR(" + status + ")";
+            }
+            state.setTop(0);
+            throw new IllegalStateException("cannot compile " + chunkName + ": " + message);
+        }
+        byte[] bytecode = state.dump(-1);
+        state.setTop(0);
+        if (bytecode == null || bytecode.length < 5 || bytecode[0] != 0x1a
+                || bytecode[1] != 'L' || bytecode[2] != 'u' || bytecode[3] != 'a') {
+            throw new IllegalStateException("lua_dump did not return Lua bytecode");
+        }
+        /*
+         * Keep the 0x1a header written by the engine's JNI _dump. The runtime's
+         * patched f_parser recognizes 0x1a (and 0x1c) as its binary-bytecode
+         * signatures and uses the matching undumper. Replacing it with the stock
+         * 0x1b ESC signature would make the stock undumper read this engine's
+         * obfuscated string constants as raw data.
+         */
+        return bytecode;
     }
 
     private static boolean isInside(File root, File file) throws Exception {

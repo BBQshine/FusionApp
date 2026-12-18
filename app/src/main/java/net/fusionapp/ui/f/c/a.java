@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import net.fusionapp.R;
 import net.fusionapp.ui.fragment.manual.LuaManualActivity;
+import net.fusionapp.ui.fragment.tools.CodeEditorActivity;
 import net.fusionapp.ui.fragment.tools.DexRepositoryActivity;
 import net.fusionapp.ui.fragment.tools.ProjectReplaceActivity;
 
@@ -45,6 +46,15 @@ public class a extends net.fusionapp.ui.f.a {
                 @Override
                 public void onClick(View v) {
                     startActivity(new Intent(requireContext(), DexRepositoryActivity.class));
+                }
+            });
+        }
+        View codeEditorCard = view.findViewById(R.id.tool_code_editor_card);
+        if (codeEditorCard != null) {
+            codeEditorCard.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(requireContext(), CodeEditorActivity.class));
                 }
             });
         }

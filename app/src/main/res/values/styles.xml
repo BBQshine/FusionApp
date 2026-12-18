@@ -3539,4 +3539,36 @@
         <item name="android:layout_height">@dimen/ucrop_size_wrapper_rotate_button</item>
         <item name="background">?selectableItemBackgroundBorderless</item>
     </style>
+    <style name="CodeEditorBarAction">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">44dp</item>
+        <item name="android:paddingLeft">6dp</item>
+        <item name="android:paddingRight">6dp</item>
+        <item name="android:background">?selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/textColorPrimary</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="CodeEditorToolbarTitle" parent="@style/Toolbar.Title">
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="CodeEditorKey">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">32dp</item>
+        <item name="android:paddingLeft">3dp</item>
+        <item name="android:paddingRight">3dp</item>
+        <item name="android:background">?selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/textColorPrimary</item>
+        <item name="android:textSize">15sp</item>
+    </style>
 </resources>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/code_editor_action_run"
+        android:icon="@drawable/ic_action_play_24"
+        android:title="@string/code_editor_run"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/code_editor_action_undo"
+        android:icon="@drawable/ic_undo_white_24"
+        android:title="@string/code_editor_undo"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/code_editor_action_redo"
+        android:icon="@drawable/ic_redo_white_24"
+        android:title="@string/code_editor_redo"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/code_editor_action_add"
+        android:icon="@drawable/ic_add_24dp"
+        android:title="@string/code_editor_add"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/code_editor_action_save"
+        android:title="@string/code_editor_save"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/code_editor_action_share"
+        android:title="@string/code_editor_share"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/code_editor_action_copy"
+        android:title="@string/code_editor_copy"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/code_editor_action_read_saf"
+        android:title="@string/code_editor_read_saf"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/code_editor_action_save_saf"
+        android:title="@string/code_editor_save_saf"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/code_editor_action_exit"
+        android:title="@string/code_editor_exit"
+        app:showAsAction="never" />
+</menu>

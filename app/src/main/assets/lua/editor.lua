@@ -163,7 +163,9 @@ function getStructureList(code)
     local fs = ArrayList();
     local indexs = ArrayList();
     local result = ArrayList();
-    for s, i in code:gmatch("([%w%._]* *=? *function *[%w%._]*%b())()") do
+    -- Lua's %w only covers ASCII; include UTF-8 continuation/leading bytes so
+    -- Chinese (and other non-ASCII) function names are listed in full too.
+    for s, i in code:gmatch("([%w%._:\128-\255]* *=? *function *[%w%._:\128-\255]*%b())()") do
         i = utf8.len(code, 1, i) - 1
         s = s:gsub("^ +", "")
         fs.add(s);

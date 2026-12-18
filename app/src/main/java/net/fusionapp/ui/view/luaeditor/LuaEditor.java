@@ -28,6 +28,7 @@ import io.github.rosemoe.sora.event.SubscriptionReceipt;
 import io.github.rosemoe.sora.text.CharPosition;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.widget.EditorSearcher;
+import io.github.rosemoe.sora.widget.component.EditorTextActionWindow;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
 import io.github.rosemoe.sora.widget.schemes.SchemeDarcula;
 import io.github.rosemoe.sora.widget.schemes.SchemeEclipse;
@@ -48,6 +49,7 @@ public class LuaEditor extends FrameLayout {
     private ProgressBar loadingBar;
     private g selectionListener;
     private SubscriptionReceipt<SelectionChangeEvent> selectionReceipt;
+    private boolean referenceSelectionStyle;
 
     public LuaEditor(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -100,6 +102,15 @@ public class LuaEditor extends FrameLayout {
         scheme.setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND,
                 EditorColorStore.getColor(context, dark, EditorColorScheme.WHOLE_BACKGROUND));
         scheme.setColor(EditorColorScheme.LINE_DIVIDER, dark ? 0xFF3A3A3A : 0xFFE6E6E6);
+        if (referenceSelectionStyle) {
+            // Standalone code editor: match the reference inline selection palette.
+            // The normal editor palette activity still controls every other slot.
+            scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND, 0xFF1E88E5);
+            scheme.setColor(EditorColorScheme.SELECTED_TEXT_BORDER, 0xFF1E88E5);
+            scheme.setColor(EditorColorScheme.TEXT_SELECTED, 0xFFFFFFFF);
+            scheme.setColor(EditorColorScheme.SELECTION_HANDLE, 0xFF1E88E5);
+            scheme.setColor(EditorColorScheme.SELECTION_INSERT, 0xFF1E88E5);
+        }
         editor.setColorScheme(scheme);
         editor.setIndentGuideColor(dark ? 0x55FFFFFF : 0x33000000);
     }
@@ -107,6 +118,22 @@ public class LuaEditor extends FrameLayout {
     /** Called when returning from the palette activity, or after a theme change. */
     public void refreshColorScheme() {
         dark = detectDarkMode();
+        applyScheme();
+    }
+
+    /**
+     * Standalone code editor mode: use the reference blue selection highlight/handles and
+     * suppress sora's floating Copy/Paste window (the page supplies its own selection actions).
+     */
+    public void enableReferenceSelectionStyle() {
+        referenceSelectionStyle = true;
+        try {
+            EditorTextActionWindow window = editor.getComponent(EditorTextActionWindow.class);
+            if (window != null) {
+                window.setEnabled(false);
+            }
+        } catch (Throwable ignored) {
+        }
         applyScheme();
     }
 
@@ -125,6 +152,25 @@ public class LuaEditor extends FrameLayout {
     public void setSelection(int index) {
         CharPosition position = offsetToPosition(index);
         editor.setSelection(position.line, position.column);
+    }
+
+    public void selectAllText() {
+        editor.selectAll();
+        editor.requestFocus();
+    }
+
+    /** Bottom symbol bar's indent key: indent selected lines, otherwise insert two spaces. */
+    public void indentSelectionOrInsertSpaces() {
+        if (editor.isTextSelected()) {
+            editor.indentSelection();
+        } else {
+            editor.commitText("  ");
+        }
+        editor.requestFocus();
+    }
+
+    public void requestEditorFocus() {
+        editor.requestFocus();
     }
 
     public int getSelectionStart() {
