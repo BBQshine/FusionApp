@@ -19,6 +19,8 @@ import net.fusionapp.debug.DebugConsole;
 import net.fusionapp.editor.ui.activity.EditorActivity;
 import net.fusionapp.permission.PermissionDictionary;
 import net.fusionapp.permission.PermissionXml;
+import net.fusionapp.permission.ProjectManifestSync;
+import net.fusionapp.ui.f.e.ProjectListRefresh;
 import net.fusionapp.ui.f.e.ProjectListRefresh;
 
 import org.json.JSONArray;
@@ -1915,6 +1917,12 @@ public final class McpTools {
         try (FileOutputStream output = new FileOutputStream(appFile)) {
             output.write(data);
         }
+        ProjectManifestSync.sync(project,
+                appConfig.optString("name", ""),
+                appConfig.optString("packageName", ""),
+                appConfig.optInt("versionCode", 1),
+                appConfig.optString("versionName", ""));
+        ProjectListRefresh.refreshHome();
         JSONObject result = new JSONObject();
         result.put("project", projectName);
         result.put("path", "app.json");

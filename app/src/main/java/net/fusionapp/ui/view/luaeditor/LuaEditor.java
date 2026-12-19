@@ -18,6 +18,8 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 
+import androidx.preference.PreferenceManager;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
@@ -42,10 +44,13 @@ import net.fusionapp.ui.view.luaeditor.myopicmobile.textwarrior.common.h;
  */
 public class LuaEditor extends FrameLayout {
 
+    private static final String PREF_WORD_WRAP = "code_editor_word_wrap";
+
     private final LuaCodeEditor editor;
     private final LuaLanguage language = new LuaLanguage();
     private String filePath;
     private boolean dark = true;
+    private boolean wordWrap;
     private ProgressBar loadingBar;
     private g selectionListener;
     private SubscriptionReceipt<SelectionChangeEvent> selectionReceipt;
@@ -58,7 +63,8 @@ public class LuaEditor extends FrameLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         editor.setTextSize(16f);
         editor.setTypefaceText(Typeface.MONOSPACE);
-        editor.setWordwrap(false);
+        wordWrap = isWordWrapEnabled(context);
+        editor.setWordwrap(wordWrap);
         editor.setUndoEnabled(true);
         editor.setEditorLanguage(language);
         dark = detectDarkMode();
@@ -391,8 +397,11 @@ public class LuaEditor extends FrameLayout {
         input.setInputType(inputType);
         input.setHint(hint);
         input.setTextSize(15f);
-        input.setTextColor(0xFFE8E8E8);
-        input.setHintTextColor(0xFF8A8A8A);
+        // The action-mode bar follows the IDE's day/night theme. Keep the search
+        // query and line-number input readable in both modes instead of using
+        // the old fixed light text color (which vanished in day mode).
+        input.setTextColor(dark ? 0xFFE8E8E8 : 0xFF1B1B1B);
+        input.setHintTextColor(dark ? 0xFF9A9A9A : 0xFF666666);
         input.setBackgroundColor(0x00000000);
         return input;
     }
@@ -511,7 +520,27 @@ public class LuaEditor extends FrameLayout {
     // ------------------------------------------------------------------ 外观 / 配置
 
     public void setWordWrap(boolean wrap) {
+        this.wordWrap = wrap;
         editor.setWordwrap(wrap);
+        try {
+            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                    .putBoolean(PREF_WORD_WRAP, wrap).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public boolean isWordWrap() {
+        return wordWrap;
+    }
+
+    /** Persisted editor wrap preference (default off, like the original behavior). */
+    public static boolean isWordWrapEnabled(Context context) {
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(PREF_WORD_WRAP, false);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public void setDark(boolean dark) {

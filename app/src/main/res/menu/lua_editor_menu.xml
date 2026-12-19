@@ -29,5 +29,6 @@
     </item>
     <item android:id="@id/item_create_module" android:title="@string/title_create_module" app:showAsAction="never" />
     <item android:id="@+id/action_editor_colors" android:title="@string/editor_colors_title" android:showAsAction="never" />
+    <item android:id="@+id/action_editor_word_wrap" android:title="@string/editor_word_wrap" android:checkable="true" app:showAsAction="never" />
     <item android:icon="@drawable/ic_editor_folder" android:id="@id/menu_editor_file" android:title="@string/files" app:showAsAction="always" />
 </menu>

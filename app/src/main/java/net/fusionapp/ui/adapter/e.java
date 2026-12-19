@@ -61,6 +61,30 @@ public class e extends FragmentPagerAdapter {
     @Override // androidx.fragment.app.FragmentPagerAdapter, androidx.viewpager.widget.PagerAdapter
     @NonNull
     public Object instantiateItem(@NonNull ViewGroup viewGroup, int i2) {
-        return super.instantiateItem(viewGroup, i2);
+        Object item = super.instantiateItem(viewGroup, i2);
+        /*
+         * After a theme change AndroidX recreates MainActivity and restores the
+         * previously added fragments from FragmentManager. FragmentPagerAdapter
+         * then returns those restored instances, while the list supplied to us
+         * (also MainActivity.d) still contains the freshly constructed, never
+         * attached fragments. The home FAB resolves its handler through that
+         * list and skips non-added fragments, so clicking 创建 after a theme
+         * switch did nothing. Keep the list (and MainActivity's project
+         * fragment reference) pointed at the actual restored instances.
+         */
+        if (item instanceof Fragment && i2 >= 0 && i2 < this.a.size()) {
+            Fragment actual = (Fragment) item;
+            if (this.a.get(i2) != actual) {
+                this.a.set(i2, actual);
+            }
+            if (i2 == 0 && actual instanceof net.fusionapp.ui.f.e.b) {
+                android.content.Context context = viewGroup.getContext();
+                if (context instanceof net.fusionapp.MainActivity) {
+                    ((net.fusionapp.MainActivity) context).j =
+                            (net.fusionapp.ui.f.e.b) actual;
+                }
+            }
+        }
+        return item;
     }
 }

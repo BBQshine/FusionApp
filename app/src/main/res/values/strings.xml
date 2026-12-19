@@ -683,6 +683,7 @@ MD5：%s"</string>
     <string name="mcp_notification_starting">正在启动 MCP 服务</string>
     <string name="mcp_notification_stop">停止</string>
     <string name="editor_colors_title">编辑器配色</string>
+    <string name="editor_word_wrap">自动换行</string>
     <string name="editor_colors_back">返回</string>
     <string name="editor_colors_reset">重置</string>
     <string name="editor_colors_light">浅色</string>

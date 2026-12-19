@@ -927,6 +927,10 @@ public class LuaEditorFragmentEditor extends s {
                 }
             }
         }
+        MenuItem wordWrapItem = menu.findItem(R.id.action_editor_word_wrap);
+        if (wordWrapItem != null) {
+            wordWrapItem.setChecked(LuaEditor.isWordWrapEnabled(requireContext()));
+        }
     }
 
     @Override // androidx.fragment.app.Fragment
@@ -1053,6 +1057,12 @@ public class LuaEditorFragmentEditor extends s {
             }
         } else if (itemId == R.id.action_editor_colors) {
             startActivity(new Intent(requireActivity(), EditorColorActivity.class));
+        } else if (itemId == R.id.action_editor_word_wrap) {
+            if (this.d != null) {
+                boolean enabled = !this.d.isWordWrap();
+                this.d.setWordWrap(enabled);
+                menuItem.setChecked(enabled);
+            }
         }
         return super.onOptionsItemSelected(menuItem);
     }
