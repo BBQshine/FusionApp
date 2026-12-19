@@ -3,8 +3,11 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
 
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -27,6 +30,8 @@ public final class PatchApkV2Signing {
     private static final String NEW_OWNER = "net/fusionapp/project/ProjectApkSigner";
     private static final String NAME = "i";
     private static final String DESC = "(Ljava/lang/String;Ljava/lang/String;)V";
+    private static final String PROJECT_DESC =
+            "(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;)V";
 
     public static void main(String[] args) throws Exception {
         if (args.length != 2) {
@@ -73,13 +78,24 @@ public final class PatchApkV2Signing {
                     continue;
                 }
                 MethodInsnNode call = (MethodInsnNode) insn;
-                if (!NAME.equals(call.name) || !DESC.equals(call.desc)) {
+                if (!NAME.equals(call.name)) {
                     continue;
                 }
-                if (NEW_OWNER.equals(call.owner)) {
-                    found = true;
-                } else if (OLD_OWNER.equals(call.owner)) {
+                if (DESC.equals(call.desc)
+                        && (OLD_OWNER.equals(call.owner) || NEW_OWNER.equals(call.owner))) {
+                    // Push ProjectBuilder.f.j() (current project directory) as the third
+                    // argument so the signer can load that project's .signing config.
+                    InsnList projectDir = new InsnList();
+                    projectDir.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    projectDir.add(new FieldInsnNode(Opcodes.GETFIELD,
+                            "net/fusionapp/project/c", "f", "Lnet/fusionapp/project/g;"));
+                    projectDir.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                            "net/fusionapp/project/g", "j", "()Ljava/io/File;", false));
+                    method.instructions.insertBefore(call, projectDir);
                     call.owner = NEW_OWNER;
+                    call.desc = PROJECT_DESC;
+                    found = true;
+                } else if (NEW_OWNER.equals(call.owner) && PROJECT_DESC.equals(call.desc)) {
                     found = true;
                 }
             }

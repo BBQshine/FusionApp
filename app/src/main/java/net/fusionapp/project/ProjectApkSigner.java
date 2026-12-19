@@ -7,6 +7,7 @@ import com.androlua.LuaApplication;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
@@ -37,6 +38,15 @@ public final class ProjectApkSigner {
      * call, so the ProjectBuilder bytecode hook can simply retarget that invocation.
      */
     public static void i(String inputPath, String outputPath) {
+        i(inputPath, outputPath, null);
+    }
+
+    /**
+     * @param projectDir when non-null, .signing/signing.json in this project selects
+     *                   either the IDE default key or a project-local JKS plus the
+     *                   requested V1/V2/V3 signature scheme.
+     */
+    public static void i(String inputPath, String outputPath, File projectDir) {
         File input = new File(inputPath);
         File output = new File(outputPath);
         File alignedInput = new File(inputPath + ".aligned");
@@ -57,10 +67,28 @@ public final class ProjectApkSigner {
             ApkAligner.alignForTarget34(input, alignedInput, optimizePerformance);
             Log.i(TAG, "APK aligned for targetSdk34: resources.arsc STORED + 4-byte aligned; "
                     + "APK performance mode " + (optimizePerformance ? "ON" : "OFF"));
-            PrivateKey privateKey = loadPrivateKey();
-            X509Certificate certificate = loadCertificate();
-            List<X509Certificate> certificates = new ArrayList<>();
-            certificates.add(certificate);
+            ProjectSigningConfig.Data signing = ProjectSigningConfig.load(projectDir);
+            boolean projectJks = signing.isJks();
+            ProjectSigningConfig.Scheme scheme = projectJks
+                    ? signing.schemeEnum() : ProjectSigningConfig.Scheme.V1_V2;
+            PrivateKey privateKey;
+            List<X509Certificate> certificates;
+            if (projectJks) {
+                if (projectDir == null) {
+                    throw new IOException("项目签名配置需要工程目录");
+                }
+                ProjectSigningKeyLoader.LoadedKey loaded = ProjectSigningKeyLoader.load(
+                        ProjectSigningConfig.readKeystore(projectDir),
+                        signing.storePassword, signing.keyAlias, signing.keyPassword);
+                privateKey = loaded.privateKey;
+                certificates = loaded.certificates;
+                Log.i(TAG, "APK signing key: project JKS, alias=" + signing.keyAlias);
+            } else {
+                privateKey = loadPrivateKey();
+                certificates = new ArrayList<>();
+                certificates.add(loadCertificate());
+                Log.i(TAG, "APK signing key: IDE default");
+            }
 
             ApkSigner.SignerConfig.Builder signerBuilder =
                     new ApkSigner.SignerConfig.Builder(SIGNER_NAME, privateKey, certificates);
@@ -71,9 +99,9 @@ public final class ProjectApkSigner {
                     .setInputApk(alignedInput)
                     .setOutputApk(output)
                     .setMinSdkVersion(23)
-                    .setV1SigningEnabled(true)
-                    .setV2SigningEnabled(true)
-                    .setV3SigningEnabled(false)
+                    .setV1SigningEnabled(scheme.v1)
+                    .setV2SigningEnabled(scheme.v2)
+                    .setV3SigningEnabled(scheme.v3)
                     .setV4SigningEnabled(false)
                     // Keep ApkAligner's boundaries (resources.arsc 4-byte and, in
                     // performance mode, 4K for media) while the signer adds v1 JAR
@@ -82,7 +110,8 @@ public final class ProjectApkSigner {
                     .setCreatedBy("1.0 (Android SignApk)")
                     .build();
             signer.sign();
-            Log.i(TAG, "APK signed: v1 + v2");
+            Log.i(TAG, "APK signed: " + schemeText(scheme)
+                    + (projectJks ? " (project JKS)" : " (IDE default)"));
         } catch (Throwable error) {
             Log.e(TAG, "APK signing failed", error);
             // Do not leave a half-written file where the caller expects the finished APK.
@@ -96,6 +125,26 @@ public final class ProjectApkSigner {
                 alignedInput.delete();
             }
         }
+    }
+
+    private static String schemeText(ProjectSigningConfig.Scheme scheme) {
+        StringBuilder out = new StringBuilder();
+        if (scheme.v1) {
+            out.append("v1");
+        }
+        if (scheme.v2) {
+            if (out.length() > 0) {
+                out.append(" + ");
+            }
+            out.append("v2");
+        }
+        if (scheme.v3) {
+            if (out.length() > 0) {
+                out.append(" + ");
+            }
+            out.append("v3");
+        }
+        return out.toString();
     }
 
     private static PrivateKey loadPrivateKey() throws Exception {

@@ -28,4 +28,9 @@
         <TextView android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/permission_settings" android:layout_weight="1.0" android:layout_marginStart="@dimen/view_general_spacing" style="@style/projectItemTitleStyle" />
         <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_arrow_forward_24" />
     </LinearLayout>
+    <LinearLayout android:gravity="center_vertical" android:id="@+id/signing_key_entry" android:background="?selectableItemBackground" android:clickable="true" android:focusable="true" android:padding="@dimen/view_general_spacing" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_baseline_vpn_key_24" android:importantForAccessibility="no" />
+        <TextView android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="签名密钥" android:layout_weight="1.0" android:layout_marginStart="@dimen/view_general_spacing" style="@style/projectItemTitleStyle" />
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_arrow_forward_24" android:importantForAccessibility="no" />
+    </LinearLayout>
 </LinearLayout>
