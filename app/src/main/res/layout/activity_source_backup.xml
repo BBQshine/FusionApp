@@ -136,6 +136,23 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/source_backup_restore"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/source_restore_button_background"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:padding="12dp"
+            android:text="@string/source_restore_action"
+            android:textColor="@color/tool_icon_tint"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/source_backup_action"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

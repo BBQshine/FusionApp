@@ -112,6 +112,7 @@ steps = [
     # Keep last: replaces project/c.f(File), after earlier permission.xml hook edits.
     ('PatchPackagingManifestPreset', 'jar-p3-packaging-manifest-preset.jar'),
     ('PatchProjectSigningFeature', 'jar-p3-project-signing-feature.jar'),
+    ('PatchPackagingModuleCleanup', 'jar-p3-packaging-module-cleanup.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

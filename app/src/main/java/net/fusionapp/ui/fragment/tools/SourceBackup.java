@@ -17,9 +17,10 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * Creates a source backup in two ZIP layers. Each selected project directory
- * is first written to its own {@code <project>.fap} ZIP file (a project folder
- * at the archive root); all of those {@code .fap} files are then compressed
- * together into the final outer ZIP.
+ * is first written to its own {@code <project>.fap} ZIP file. The .fap archive
+ * contains the project's files and subdirectories directly at its root (there
+ * is NO enclosing project-name directory); all of those {@code .fap} files are
+ * then compressed together into the final outer ZIP.
  */
 final class SourceBackup {
     interface Progress {
@@ -81,10 +82,9 @@ final class SourceBackup {
                                             Progress progress) throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(
                 new FileOutputStream(fap)))) {
-            String rootName = project.getName();
-            zip.putNextEntry(new ZipEntry(rootName + "/"));
-            zip.closeEntry();
-            zipDirectory(zip, project, rootName, result, progress);
+            // Keep the project directory itself out of the archive. Its contents
+            // (app.json, pages/, images/, ...) are the archive root entries.
+            zipDirectory(zip, project, "", result, progress);
             zip.finish();
         }
     }
@@ -103,9 +103,10 @@ final class SourceBackup {
         });
         long lastUpdate = 0L;
         for (File child : children) {
-            String entryName = zipPrefix + "/" + child.getName();
+            String entryName = zipPrefix.isEmpty()
+                    ? child.getName() : zipPrefix + "/" + child.getName();
             if (child.isDirectory()) {
-                zip.putNextEntry(new ZipEntry(entryName + "/"));
+                zip.putNextEntry(new ZipEntry(entryName.replace('\\', '/') + "/"));
                 zip.closeEntry();
                 zipDirectory(zip, child, entryName, result, progress);
                 continue;

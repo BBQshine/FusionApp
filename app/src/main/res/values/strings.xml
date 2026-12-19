@@ -145,7 +145,7 @@
     <string name="page_package_guard">页面安全校验</string>
     <string name="summary_page_package_guard">开启后打包时为页面注入校验；关闭“加密Lua”时不可用</string>
     <string name="title_lua_to_so">Lua转SO</string>
-    <string name="summary_lua_to_so">开启后打包时将每个页面 Lua 写入对应的 .so，原 Lua 改为 require 加载；关闭后保持原打包方式</string>
+    <string name="summary_lua_to_so">开启后打包时将每个页面及已添加模块内的 Lua 文件写入对应的 .so，原 Lua 改为 require 加载；关闭后保持原打包方式</string>
     <string name="english_digits">abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.</string>
     <string name="error">错误</string>
     <string name="error_file_already_exists">文件已经存在！</string>
@@ -354,7 +354,6 @@ MD5：%s"</string>
     <string name="number_text">Number %d</string>
     <string name="one_sentence_introduction">为了更优雅的移动编程</string>
     <string name="open_other_app">打开其它应用</string>
-    <string name="optimized_packaging">优化打包</string>
     <string name="apk_performance_optimize">APK优化</string>
     <string name="summary_apk_performance_optimize">性能优先：图片、音频、视频、字体等资源以 STORED 方式打包并 4K 对齐；关闭时保持原压缩方式。开启后 APK 体积会变大。</string>
     <string name="options">选项</string>
@@ -449,7 +448,6 @@ MD5：%s"</string>
     <string name="summary_dex_migration">开启后打包时用 DEX 合并工具将 libs 中的 dex 合并为 classes2.dex（模板 classes.dex 不变）；合并失败时退回逐个迁移；关闭后 libs 按原样打包</string>
     <string name="summary_field_value_input">键入基本类型的静态字段时直接使用对应值。</string>
     <string name="summary_interface" formatted="false">%d个方法，%d个字段</string>
-    <string name="summary_optimize_apk">打包时自动删除APK内未被引用的文件</string>
     <string name="summary_strong_cleanup">代码文件删除后，一并删除相关缓存</string>
     <string name="sync_header">Sync</string>
     <string name="sync_title">Sync email periodically</string>
@@ -784,7 +782,7 @@ MD5：%s"</string>
     <string name="code_editor_indent">缩进</string>
     <string name="tool_source_backup">备份源码</string>
     <string name="source_backup_heading">选择要备份的工程</string>
-    <string name="source_backup_hint">勾选工程后，每个工程会先单独压缩成 .fap，再把这些 .fap 合并压缩为一个 ZIP 保存；保存时会打开系统文件选择器，默认定位根目录 Download 文件夹。</string>
+    <string name="source_backup_hint">勾选工程后，每个工程会把工程文件夹内部的所有内容（含子文件夹）压缩成 .fap，不会把工程文件夹本身作为压缩包根目录；再把这些 .fap 合并压缩为一个 ZIP 保存。保存时会打开系统文件选择器，默认定位 Download 文件夹。</string>
     <string name="source_backup_summary">已选 %1$d / %2$d 个工程</string>
     <string name="source_backup_select_all">全选</string>
     <string name="source_backup_clear_all">取消全选</string>
@@ -799,6 +797,19 @@ MD5：%s"</string>
     <string name="source_backup_failed">备份失败：%1$s</string>
     <string name="source_backup_open_failed">无法打开保存界面：%1$s</string>
     <string name="source_backup_saved_name">已保存为 %1$s</string>
+    <string name="source_restore_action">还原已备份源码</string>
+    <string name="source_restore_preparing">正在读取备份…</string>
+    <string name="source_restore_working">正在还原（已处理 %1$d 个文件）…</string>
+    <string name="source_restore_waiting_confirm">请确认是否覆盖同名工程</string>
+    <string name="source_restore_success">还原成功：%1$d 个工程，%2$d 个文件</string>
+    <string name="source_restore_failed">还原失败：%1$s</string>
+    <string name="source_restore_open_failed">无法打开文件选择器：%1$s</string>
+    <string name="source_restore_conflict_title">工程已存在</string>
+    <string name="source_restore_conflict_message">以下工程已存在，还原会覆盖：\n%1$s\n\n是否继续？</string>
+    <string name="source_restore_confirm">覆盖还原</string>
+    <string name="source_restore_cancel">取消</string>
+    <string name="source_restore_cancelled">已取消还原</string>
+    <string name="source_restore_invalid_archive">备份中没有可还原的 .fap 工程</string>
     <string name="storage_all_files_permission_hint">请开启“所有文件访问权限”，允许后返回即可正常保存和读取文件。</string>
     <string name="storage_all_files_permission_unavailable">无法打开“所有文件访问权限”设置，请在系统设置中手动为本应用开启。</string>
 </resources>

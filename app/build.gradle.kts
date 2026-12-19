@@ -12,11 +12,12 @@ android {
         applicationId = "net.fusionapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 32
-        versionName = "2.0.4"
+        versionCode = 33
+        versionName = "2.0.5"
         multiDexEnabled = true
         ndk {
             abiFilters += "arm64-v8a"
+            abiFilters += "armeabi-v7a"
         }
     }
 

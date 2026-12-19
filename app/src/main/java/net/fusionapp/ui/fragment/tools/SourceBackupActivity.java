@@ -3,12 +3,14 @@ package net.fusionapp.ui.fragment.tools;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -19,18 +21,21 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import net.fusionapp.R;
 import net.fusionapp.project.g;
+import net.fusionapp.ui.f.e.ProjectListRefresh;
 
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -50,6 +55,7 @@ import java.util.Set;
 public class SourceBackupActivity extends net.fusionapp.a {
     private static final String TAG = "FA2SourceBackup";
     private static final int REQUEST_SAVE_ZIP = 5521;
+    private static final int REQUEST_RESTORE_ZIP = 5522;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<BackupProject> projects = new ArrayList<>();
@@ -60,6 +66,7 @@ public class SourceBackupActivity extends net.fusionapp.a {
     private TextView summaryView;
     private TextView selectAllView;
     private TextView actionView;
+    private TextView restoreView;
     private TextView emptyView;
     private View progressRow;
     private ProgressBar progressBar;
@@ -82,6 +89,7 @@ public class SourceBackupActivity extends net.fusionapp.a {
         summaryView = findViewById(R.id.source_backup_summary);
         selectAllView = findViewById(R.id.source_backup_select_all);
         actionView = findViewById(R.id.source_backup_action);
+        restoreView = findViewById(R.id.source_backup_restore);
         emptyView = findViewById(R.id.source_backup_empty);
         progressRow = findViewById(R.id.source_backup_progress_row);
         progressBar = progressRow.findViewById(R.id.source_backup_progress_bar);
@@ -114,6 +122,12 @@ public class SourceBackupActivity extends net.fusionapp.a {
             @Override
             public void onClick(View view) {
                 chooseSaveLocation();
+            }
+        });
+        restoreView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                chooseRestoreFile();
             }
         });
 
@@ -166,6 +180,8 @@ public class SourceBackupActivity extends net.fusionapp.a {
                 : getString(R.string.source_backup_action));
         actionView.setEnabled(!working && count > 0);
         actionView.setAlpha(!working && count > 0 ? 1f : 0.45f);
+        restoreView.setEnabled(!working);
+        restoreView.setAlpha(!working ? 1f : 0.45f);
 
         if (working) {
             progressRow.setVisibility(View.VISIBLE);
@@ -235,6 +251,16 @@ public class SourceBackupActivity extends net.fusionapp.a {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_RESTORE_ZIP) {
+            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
+                working = false;
+                updateControls();
+                return;
+            }
+            Uri source = data.getData();
+            startRestore(source, displayName(source));
+            return;
+        }
         if (requestCode != REQUEST_SAVE_ZIP) {
             return;
         }
@@ -336,6 +362,234 @@ public class SourceBackupActivity extends net.fusionapp.a {
                 });
             }
         }, "fa2-source-backup").start();
+    }
+
+    private void chooseRestoreFile() {
+        if (working) {
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            Uri download = DocumentsContract.buildDocumentUri(
+                    "com.android.externalstorage.documents", "primary:Download");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, download);
+            }
+        } catch (Throwable ignored) {
+        }
+        working = true;
+        progressRow.setVisibility(View.VISIBLE);
+        progressBar.setVisibility(View.VISIBLE);
+        progressText.setText(R.string.source_restore_preparing);
+        updateControls();
+        try {
+            startActivityForResult(intent, REQUEST_RESTORE_ZIP);
+        } catch (Throwable error) {
+            working = false;
+            updateControls();
+            toast(getString(R.string.source_restore_open_failed, message(error)));
+        }
+    }
+
+    private String displayName(Uri uri) {
+        String name = null;
+        try (Cursor cursor = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) {
+                    name = cursor.getString(index);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (name == null || name.trim().isEmpty()) {
+            name = uri.getLastPathSegment();
+        }
+        return name == null ? "" : name;
+    }
+
+    private void startRestore(final Uri source, final String fileName) {
+        final Context app = getApplicationContext();
+        final File workDir = new File(app.getCacheDir(),
+                "source_restore_work_" + System.nanoTime());
+        working = true;
+        progressRow.setVisibility(View.VISIBLE);
+        progressBar.setVisibility(View.VISIBLE);
+        progressText.setText(R.string.source_restore_preparing);
+        updateControls();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                List<SourceRestore.Plan> plans = null;
+                Throwable failure = null;
+                try {
+                    if (!workDir.isDirectory() && !workDir.mkdirs()) {
+                        throw new IOException("无法创建还原临时目录");
+                    }
+                    File selected = new File(workDir, "selected_backup.bin");
+                    InputStream sourceStream = app.getContentResolver().openInputStream(source);
+                    if (sourceStream == null) {
+                        throw new IOException("无法读取所选备份文件");
+                    }
+                    try (InputStream input = sourceStream;
+                         OutputStream output = new FileOutputStream(selected)) {
+                        byte[] buffer = new byte[64 * 1024];
+                        int read;
+                        while ((read = input.read(buffer)) != -1) {
+                            output.write(buffer, 0, read);
+                        }
+                    }
+                    plans = SourceRestore.prepare(selected, fileName, workDir);
+                    if (plans.isEmpty()) {
+                        throw new IOException(app.getString(R.string.source_restore_invalid_archive));
+                    }
+                } catch (Throwable error) {
+                    Log.w(TAG, "source restore prepare failed", error);
+                    failure = error;
+                }
+                final List<SourceRestore.Plan> finalPlans = plans;
+                final Throwable finalFailure = failure;
+                mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) {
+                            deleteTree(workDir);
+                            return;
+                        }
+                        if (finalFailure != null) {
+                            working = false;
+                            progressBar.setVisibility(View.GONE);
+                            updateControls();
+                            deleteTree(workDir);
+                            toast(getString(R.string.source_restore_failed,
+                                    message(finalFailure)));
+                            return;
+                        }
+                        final List<String> conflicts = new ArrayList<>();
+                        File projectsRoot = net.fusionapp.project.d.b();
+                        if (projectsRoot != null) {
+                            for (SourceRestore.Plan plan : finalPlans) {
+                                if (new File(projectsRoot, plan.name).exists()) {
+                                    conflicts.add(plan.name);
+                                }
+                            }
+                        }
+                        if (conflicts.isEmpty()) {
+                            runRestore(workDir, finalPlans);
+                            return;
+                        }
+                        progressText.setText(R.string.source_restore_waiting_confirm);
+                        new AlertDialog.Builder(SourceBackupActivity.this)
+                                .setTitle(R.string.source_restore_conflict_title)
+                                .setMessage(getString(R.string.source_restore_conflict_message,
+                                        joinNames(conflicts)))
+                                .setPositiveButton(R.string.source_restore_confirm,
+                                        (dialog, which) -> runRestore(workDir, finalPlans))
+                                .setNegativeButton(R.string.source_restore_cancel,
+                                        (dialog, which) -> cancelRestore(workDir))
+                                .setOnCancelListener(dialog -> cancelRestore(workDir))
+                                .show();
+                    }
+                });
+            }
+        }, "fa2-source-restore-prepare").start();
+    }
+
+    private static String joinNames(List<String> names) {
+        StringBuilder builder = new StringBuilder();
+        for (String name : names) {
+            if (builder.length() > 0) {
+                builder.append("、");
+            }
+            builder.append(name);
+        }
+        return builder.toString();
+    }
+
+    private void cancelRestore(File workDir) {
+        deleteTree(workDir);
+        working = false;
+        progressBar.setVisibility(View.GONE);
+        updateControls();
+        toast(R.string.source_restore_cancelled);
+    }
+
+    private void runRestore(final File workDir, final List<SourceRestore.Plan> plans) {
+        final File projectsRoot = net.fusionapp.project.d.b();
+        if (projectsRoot == null) {
+            deleteTree(workDir);
+            working = false;
+            progressBar.setVisibility(View.GONE);
+            updateControls();
+            toast(getString(R.string.source_restore_failed, "找不到工程目录"));
+            return;
+        }
+        working = true;
+        progressRow.setVisibility(View.VISIBLE);
+        progressBar.setVisibility(View.VISIBLE);
+        progressText.setText(R.string.source_restore_preparing);
+        updateControls();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                SourceRestore.Result result = null;
+                Throwable failure = null;
+                try {
+                    result = SourceRestore.restore(projectsRoot, plans,
+                            new SourceRestore.Progress() {
+                                @Override
+                                public void onProgress(final int filesDone, long bytesDone,
+                                                        String current) {
+                                    mainHandler.post(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (isFinishing() || isDestroyed()) {
+                                                return;
+                                            }
+                                            if (working) {
+                                                progressText.setText(getString(
+                                                        R.string.source_restore_working, filesDone));
+                                            }
+                                        }
+                                    });
+                                }
+                            });
+                } catch (Throwable error) {
+                    Log.w(TAG, "source restore failed", error);
+                    failure = error;
+                } finally {
+                    deleteTree(workDir);
+                }
+                final SourceRestore.Result finalResult = result;
+                final Throwable finalFailure = failure;
+                mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        working = false;
+                        progressBar.setVisibility(View.GONE);
+                        updateControls();
+                        if (finalFailure != null) {
+                            toast(getString(R.string.source_restore_failed,
+                                    message(finalFailure)));
+                            return;
+                        }
+                        loadProjects();
+                        ProjectListRefresh.refreshHome();
+                        String message = getString(R.string.source_restore_success,
+                                finalResult == null ? 0 : finalResult.projects,
+                                finalResult == null ? 0 : finalResult.files);
+                        Toast.makeText(SourceBackupActivity.this, message,
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }, "fa2-source-restore").start();
     }
 
     private void toast(int res) {

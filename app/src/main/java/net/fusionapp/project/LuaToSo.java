@@ -29,7 +29,8 @@ import java.util.Set;
  * Optional "LuaToSo" packaging pass.
  *
  * Runs after ProjectPageGuard and the existing Lua encryption step. Every .lua file under
- * assets/ is moved into its own generated native library:
+ * assets/ plus every Lua file inside the project's added modules (build_temp/lua/<module>/)
+ * is moved into its own generated native library:
  *
  *   assets/pages/main/main.lua  ->  assets/pages/main/main.lua (tiny require stub)
  *   lib/arm64-v8a/libLuaPackElf<unique>.so  (ELF loader + appended binary Lua bytecode)
@@ -68,22 +69,28 @@ public final class LuaToSo {
                     .getBoolean(PREF_LUA_TO_SO, false)) {
                 return;
             }
-            packInternal(context, buildTempDir);
+            packInternal(context, buildTempDir, config);
         } catch (Throwable error) {
             Log.e(TAG, "lua_to_so failed; original page Lua preserved", error);
         }
     }
 
-    private static void packInternal(Context context, File buildTempDir) throws Exception {
+    private static void packInternal(Context context, File buildTempDir, AppConfig config)
+            throws Exception {
         File assetsDir = new File(buildTempDir, "assets");
         File root = assetsDir.getCanonicalFile();
+        File luaRoot = new File(buildTempDir, "lua").getCanonicalFile();
         File libDir = new File(buildTempDir, "lib" + File.separator + ABI_DIR);
         if (!root.isDirectory() || !new File(libDir, "libluajava.so").isFile()) {
             Log.w(TAG, "lua_to_so skipped: unsupported template ABI or missing assets");
             return;
         }
 
-        List<File> targets = collectTargets(root);
+        // Project modules are copied by ProjectBuilder into build_temp/lua/<module>/
+        // (not into assets), so they must be collected explicitly. Only directories
+        // listed in the project's AppConfig.modules are touched; the engine's own
+        // root lua/*.lua runtime files remain untouched.
+        List<File> targets = collectTargets(root, luaRoot, config);
         if (targets.isEmpty()) {
             Log.i(TAG, "lua_to_so packed 0 Lua file(s)");
             return;
@@ -103,9 +110,12 @@ public final class LuaToSo {
         try {
             for (File file : targets) {
                 byte[] original = readAll(file);
-                String rootPath = root.getCanonicalPath();
-                String relative = file.getCanonicalPath().substring(rootPath.length() + 1)
-                        .replace(File.separatorChar, '/');
+                String relative;
+                if (isInside(root, file)) {
+                    relative = relativeTo(root, file);
+                } else {
+                    relative = "lua/" + relativeTo(luaRoot, file);
+                }
                 String moduleName;
                 do {
                     moduleName = nextModuleName(random);
@@ -162,9 +172,26 @@ public final class LuaToSo {
         }
     }
 
-    private static List<File> collectTargets(File root) throws Exception {
+    private static List<File> collectTargets(File root, File luaRoot, AppConfig config)
+            throws Exception {
         List<File> result = new ArrayList<>();
-        collectTree(root, root, result);
+        Set<String> seen = new HashSet<>();
+        collectTree(root, root, result, seen);
+        if (config != null && config.getModules() != null) {
+            for (String module : config.getModules()) {
+                if (module == null || module.trim().isEmpty()) {
+                    continue;
+                }
+                File moduleDir = new File(luaRoot, module).getCanonicalFile();
+                if (luaRoot.equals(moduleDir) || !isInside(luaRoot, moduleDir)) {
+                    Log.w(TAG, "lua_to_so skipped unsafe module name: " + module);
+                    continue;
+                }
+                if (moduleDir.isDirectory()) {
+                    collectTree(moduleDir, moduleDir, result, seen);
+                }
+            }
+        }
         Collections.sort(result, new Comparator<File>() {
             @Override
             public int compare(File left, File right) {
@@ -174,7 +201,8 @@ public final class LuaToSo {
         return result;
     }
 
-    private static void collectTree(File dir, File root, List<File> out) throws Exception {
+    private static void collectTree(File dir, File root, List<File> out, Set<String> seen)
+            throws Exception {
         File[] children = dir.listFiles();
         if (children == null) {
             return;
@@ -184,11 +212,19 @@ public final class LuaToSo {
                 continue;
             }
             if (child.isDirectory()) {
-                collectTree(child, root, out);
+                collectTree(child, root, out, seen);
             } else if (child.isFile() && isLua(child)) {
-                out.add(child);
+                if (seen.add(child.getCanonicalPath())) {
+                    out.add(child);
+                }
             }
         }
+    }
+
+    private static String relativeTo(File base, File file) throws Exception {
+        String basePath = base.getCanonicalPath();
+        return file.getCanonicalPath().substring(basePath.length() + 1)
+                .replace(File.separatorChar, '/');
     }
 
     private static boolean isLua(File file) {
