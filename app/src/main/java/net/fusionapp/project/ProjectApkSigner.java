@@ -38,7 +38,13 @@ public final class ProjectApkSigner {
     public static void i(String inputPath, String outputPath) {
         File input = new File(inputPath);
         File output = new File(outputPath);
+        File alignedInput = new File(inputPath + ".aligned");
         try {
+            // LuaUtil.zip deflates every entry. Android 11+ / targetSdk 30+
+            // rejects a packaged APK with compressed or unaligned
+            // resources.arsc (-124), so rewrite/store/align it before signing.
+            ApkAligner.alignForTarget34(input, alignedInput);
+            Log.i(TAG, "APK aligned for targetSdk34: resources.arsc STORED + 4-byte aligned");
             PrivateKey privateKey = loadPrivateKey();
             X509Certificate certificate = loadCertificate();
             List<X509Certificate> certificates = new ArrayList<>();
@@ -50,13 +56,16 @@ public final class ProjectApkSigner {
             signerConfigs.add(signerBuilder.build());
 
             ApkSigner signer = new ApkSigner.Builder(signerConfigs)
-                    .setInputApk(input)
+                    .setInputApk(alignedInput)
                     .setOutputApk(output)
                     .setMinSdkVersion(23)
                     .setV1SigningEnabled(true)
                     .setV2SigningEnabled(true)
                     .setV3SigningEnabled(false)
                     .setV4SigningEnabled(false)
+                    // Keep ApkAligner's 4-byte boundary while the signer adds
+                    // v1 JAR entries and the v2 signing block.
+                    .setAlignmentPreserved(true)
                     .setCreatedBy("1.0 (Android SignApk)")
                     .build();
             signer.sign();
@@ -67,6 +76,11 @@ public final class ProjectApkSigner {
             if (output.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 output.delete();
+            }
+        } finally {
+            if (alignedInput.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                alignedInput.delete();
             }
         }
     }

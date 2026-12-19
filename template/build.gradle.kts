@@ -189,6 +189,16 @@ val injectEngineDex = tasks.register("injectEngineDex") {
                     ) continue
                     val copy = ZipEntry(name)
                     copy.time = entry.time
+                    // AGP stores resources.arsc uncompressed; a fresh ZipEntry
+                    // would otherwise default to DEFLATED and produce the
+                    // Android 11+/16 install error -124 (targetSdk 34).
+                    // Preserve STORED entries so zipalign below can align them.
+                    if (entry.method == ZipEntry.STORED) {
+                        copy.method = ZipEntry.STORED
+                        copy.size = entry.size
+                        copy.compressedSize = entry.compressedSize
+                        copy.crc = entry.crc
+                    }
                     out.putNextEntry(copy)
                     src.getInputStream(entry).use { it.copyTo(out) }
                     out.closeEntry()
