@@ -13,9 +13,10 @@
  *   1. its exported luaopen_<uniqueName> string patched in ELF .dynstr/.hash,
  *   2. appended data: [chunk name][Lua payload][20-byte footer].
  *
- * The template is compiled for arm64-v8a and linked to libluajava.so.
- * The exported function returns a Lua closure. Calling that closure runs the
- * appended payload with all arguments forwarded and returns all results.
+ * The template is compiled for both arm64-v8a (ELF64) and armeabi-v7a (ELF32),
+ * each linked to that ABI's libluajava.so. The exported function returns a
+ * Lua closure. Calling that closure runs the appended payload with all
+ * arguments forwarded and returns all results.
  */
 
 typedef struct lua_State lua_State;

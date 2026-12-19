@@ -33,17 +33,21 @@ import java.util.Set;
  * is moved into its own generated native library:
  *
  *   assets/pages/main/main.lua  ->  assets/pages/main/main.lua (tiny require stub)
- *   lib/arm64-v8a/libLuaPackElf<unique>.so  (ELF loader + appended binary Lua bytecode)
+ *   lib/arm64-v8a/libLuaPackElf<unique>.so    (ELF64 loader + appended binary Lua bytecode)
+ *   lib/armeabi-v7a/libLuaPackElf<unique>.so  (ELF32 loader + appended binary Lua bytecode)
  *
- * The ELF template is a precompiled arm64-v8a Lua C module. Only its exported luaopen_*
- * string and SYSV ELF hash entry are patched per file; no NDK compilation happens on device.
+ * Both ELF templates are precompiled Lua C modules linked to the matching ABI's
+ * libluajava.so. Only each template's exported luaopen_* string and SYSV ELF hash entry
+ * are patched per file; no NDK compilation happens on device. Every source Lua file gets
+ * one loader .so in each ABI directory present in the template, with the same module name
+ * so the architecture-independent require stub works on both 64-bit and 32-bit devices.
  */
 public final class LuaToSo {
 
     private static final String TAG = "FusionBuild";
     private static final String PREF_LUA_TO_SO = "lua_to_so";
-    private static final String TEMPLATE_ASSET = "lua_to_so/loader-arm64-v8a.so";
-    private static final String ABI_DIR = "arm64-v8a";
+    private static final String TEMPLATE_ASSET_PREFIX = "lua_to_so/loader-";
+    private static final String[] SUPPORTED_ABIS = {"arm64-v8a", "armeabi-v7a"};
 
     private static final String PLACEHOLDER_NAME = "LuaPackElf"
             + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -54,8 +58,10 @@ public final class LuaToSo {
     private static final int ELF_SHT_HASH = 5;
     private static final int ELF_SHT_DYNSYM = 11;
     private static final long ELF_SHT_GNU_HASH = 0x6ffffff6L;
-    private static final int SECTION_HEADER_SIZE = 64;
-    private static final int DYNSYM_ENTRY_SIZE = 24;
+    private static final int ELF64_SECTION_HEADER_SIZE = 64;
+    private static final int ELF32_SECTION_HEADER_SIZE = 40;
+    private static final int ELF64_DYNSYM_ENTRY_SIZE = 24;
+    private static final int ELF32_DYNSYM_ENTRY_SIZE = 16;
 
     private LuaToSo() {
     }
@@ -80,9 +86,28 @@ public final class LuaToSo {
         File assetsDir = new File(buildTempDir, "assets");
         File root = assetsDir.getCanonicalFile();
         File luaRoot = new File(buildTempDir, "lua").getCanonicalFile();
-        File libDir = new File(buildTempDir, "lib" + File.separator + ABI_DIR);
-        if (!root.isDirectory() || !new File(libDir, "libluajava.so").isFile()) {
+        if (!root.isDirectory()) {
             Log.w(TAG, "lua_to_so skipped: unsupported template ABI or missing assets");
+            return;
+        }
+        // Generate one loader .so per ABI directory present in the template. The current
+        // template ships both arm64-v8a and armeabi-v7a; keeping this list-driven also
+        // preserves the old single-ABI behavior for a template that only has one.
+        List<AbiTarget> abis = new ArrayList<>();
+        for (String abi : SUPPORTED_ABIS) {
+            File libDir = new File(buildTempDir, "lib" + File.separator + abi);
+            if (!new File(libDir, "libluajava.so").isFile()) {
+                continue;
+            }
+            byte[] template = readAsset(context, TEMPLATE_ASSET_PREFIX + abi + ".so");
+            ElfTemplate elf = inspectTemplate(template);
+            if (!libDir.exists() && !libDir.mkdirs() && !libDir.isDirectory()) {
+                throw new IllegalStateException("cannot create native lib directory: " + libDir);
+            }
+            abis.add(new AbiTarget(abi, libDir, template, elf));
+        }
+        if (abis.isEmpty()) {
+            Log.w(TAG, "lua_to_so skipped: template has no supported native ABI");
             return;
         }
 
@@ -92,15 +117,8 @@ public final class LuaToSo {
         // root lua/*.lua runtime files remain untouched.
         List<File> targets = collectTargets(root, luaRoot, config);
         if (targets.isEmpty()) {
-            Log.i(TAG, "lua_to_so packed 0 Lua file(s)");
+            Log.i(TAG, "lua_to_so packed 0 Lua file(s) for " + abis.size() + " ABI(s)");
             return;
-        }
-
-        byte[] template = readAsset(context, TEMPLATE_ASSET);
-        ElfTemplate elf = inspectTemplate(template);
-
-        if (!libDir.exists() && !libDir.mkdirs() && !libDir.isDirectory()) {
-            throw new IllegalStateException("cannot create native lib directory: " + libDir);
         }
 
         SecureRandom random = new SecureRandom();
@@ -117,10 +135,22 @@ public final class LuaToSo {
                     relative = "lua/" + relativeTo(luaRoot, file);
                 }
                 String moduleName;
-                do {
+                while (true) {
                     moduleName = nextModuleName(random);
-                } while (!names.add(moduleName)
-                        || new File(libDir, "lib" + moduleName + ".so").exists());
+                    if (!names.add(moduleName)) {
+                        continue;
+                    }
+                    boolean collision = false;
+                    for (AbiTarget abi : abis) {
+                        if (new File(abi.libDir, "lib" + moduleName + ".so").exists()) {
+                            collision = true;
+                            break;
+                        }
+                    }
+                    if (!collision) {
+                        break;
+                    }
+                }
 
                 String chunkName = "@" + relative;
                 byte[] chunkNameBytes = chunkName.getBytes(StandardCharsets.UTF_8);
@@ -129,14 +159,18 @@ public final class LuaToSo {
                  * text-safe (base64-like) representation, not plain Lua bytecode. Load the
                  * existing chunk (or plaintext when encryption is off) through the native
                  * loader, then use lua_dump directly to get real binary bytecode for the .so.
-                 */
+                */
                 byte[] bytecode = compileToBytecode(compiler, original, chunkName);
-                byte[] so = makeSo(template, elf, "luaopen_" + moduleName,
-                        chunkNameBytes, bytecode);
-                File soFile = new File(libDir, "lib" + moduleName + ".so");
+                List<SoArtifact> artifacts = new ArrayList<>();
+                for (AbiTarget abi : abis) {
+                    byte[] so = makeSo(abi.template, abi.elf, "luaopen_" + moduleName,
+                            chunkNameBytes, bytecode);
+                    artifacts.add(new SoArtifact(
+                            new File(abi.libDir, "lib" + moduleName + ".so"), so));
+                }
                 byte[] stub = ("return require(\"" + moduleName + "\")(...)\n")
                         .getBytes(StandardCharsets.UTF_8);
-                plan.add(new PackItem(file, original, soFile, so, stub));
+                plan.add(new PackItem(file, original, artifacts, stub));
             }
         } finally {
             try {
@@ -148,13 +182,16 @@ public final class LuaToSo {
         List<File> createdSo = new ArrayList<>();
         try {
             for (PackItem item : plan) {
-                writeBytes(item.soFile, item.so);
-                createdSo.add(item.soFile);
+                for (SoArtifact artifact : item.artifacts) {
+                    writeBytes(artifact.file, artifact.data);
+                    createdSo.add(artifact.file);
+                }
             }
             for (PackItem item : plan) {
                 writeBytes(item.luaFile, item.stub);
             }
-            Log.i(TAG, "lua_to_so packed " + plan.size() + " Lua file(s)");
+            Log.i(TAG, "lua_to_so packed " + plan.size() + " Lua file(s) for "
+                    + abis.size() + " ABI(s): " + abiNames(abis));
             Log.i(TAG, "lua_to_so payload: binary Lua bytecode (0x1a)");
         } catch (Throwable error) {
             for (PackItem item : plan) {
@@ -313,20 +350,53 @@ public final class LuaToSo {
     private static final class PackItem {
         final File luaFile;
         final byte[] original;
-        final File soFile;
-        final byte[] so;
+        final List<SoArtifact> artifacts;
         final byte[] stub;
 
-        PackItem(File luaFile, byte[] original, File soFile, byte[] so, byte[] stub) {
+        PackItem(File luaFile, byte[] original, List<SoArtifact> artifacts, byte[] stub) {
             this.luaFile = luaFile;
             this.original = original;
-            this.soFile = soFile;
-            this.so = so;
+            this.artifacts = artifacts;
             this.stub = stub;
         }
     }
 
-    // ---- ELF template handling -------------------------------------------------------------
+    private static final class SoArtifact {
+        final File file;
+        final byte[] data;
+
+        SoArtifact(File file, byte[] data) {
+            this.file = file;
+            this.data = data;
+        }
+    }
+
+    private static final class AbiTarget {
+        final String abi;
+        final File libDir;
+        final byte[] template;
+        final ElfTemplate elf;
+
+        AbiTarget(String abi, File libDir, byte[] template, ElfTemplate elf) {
+            this.abi = abi;
+            this.libDir = libDir;
+            this.template = template;
+            this.elf = elf;
+        }
+    }
+
+    private static String abiNames(List<AbiTarget> abis) {
+        StringBuilder out = new StringBuilder();
+        for (AbiTarget abi : abis) {
+            if (out.length() > 0) {
+                out.append(", ");
+            }
+            out.append(abi.abi);
+        }
+        return out.toString();
+    }
+
+    // ---- ELF template handling (ARM64 ELF64 and ARMv7 ELF32) --------------------------------
 
     private static final class ElfTemplate {
         int dynsymOffset;
@@ -342,16 +412,28 @@ public final class LuaToSo {
     }
 
     private static ElfTemplate inspectTemplate(byte[] data) {
-        if (data == null || data.length < 64
+        if (data == null || data.length < 52
                 || (data[0] & 0xff) != 0x7f
                 || data[1] != 'E' || data[2] != 'L' || data[3] != 'F'
-                || data[4] != 2 || data[5] != 1) {
-            throw new IllegalStateException("lua_to_so template is not a little-endian ELF64");
+                || (data[4] != 1 && data[4] != 2) || data[5] != 1) {
+            throw new IllegalStateException("lua_to_so template is not a little-endian ELF32/ELF64");
         }
-        long shoff = readU64(data, 0x28);
-        int shentsize = readU16(data, 0x3a);
-        int shnum = readU16(data, 0x3c);
-        if (shentsize < SECTION_HEADER_SIZE || shnum <= 0
+        boolean elf64 = data[4] == 2;
+        int expectedMachine = elf64 ? 183 : 40; // EM_AARCH64 or EM_ARM
+        if (readU16(data, 18) != expectedMachine) {
+            throw new IllegalStateException("lua_to_so template ELF machine does not match its class");
+        }
+        long shoff = elf64 ? readU64(data, 0x28) : readU32(data, 0x20);
+        int shentsize = readU16(data, elf64 ? 0x3a : 0x2e);
+        int shnum = readU16(data, elf64 ? 0x3c : 0x30);
+        int minSectionHeader = elf64
+                ? ELF64_SECTION_HEADER_SIZE : ELF32_SECTION_HEADER_SIZE;
+        int sectionOffsetAt = elf64 ? 24 : 16;
+        int sectionSizeAt = elf64 ? 32 : 20;
+        int sectionLinkAt = elf64 ? 40 : 24;
+        int dynsymEntrySize = elf64
+                ? ELF64_DYNSYM_ENTRY_SIZE : ELF32_DYNSYM_ENTRY_SIZE;
+        if (shentsize < minSectionHeader || shnum <= 0
                 || shoff < 0 || shoff + (long) shentsize * shnum > data.length) {
             throw new IllegalStateException("bad ELF section header table");
         }
@@ -365,9 +447,11 @@ public final class LuaToSo {
         for (int i = 0; i < shnum; i++) {
             int at = (int) (shoff + (long) i * shentsize);
             types[i] = (int) readU32(data, at + 4);
-            offsets[i] = readU64(data, at + 24);
-            sizes[i] = readU64(data, at + 32);
-            links[i] = (int) readU32(data, at + 40);
+            offsets[i] = elf64 ? readU64(data, at + sectionOffsetAt)
+                    : readU32(data, at + sectionOffsetAt);
+            sizes[i] = elf64 ? readU64(data, at + sectionSizeAt)
+                    : readU32(data, at + sectionSizeAt);
+            links[i] = (int) readU32(data, at + sectionLinkAt);
             if (types[i] == ELF_SHT_GNU_HASH) {
                 throw new IllegalStateException("lua_to_so template must use SYSV ELF hash only");
             }
@@ -382,9 +466,9 @@ public final class LuaToSo {
         }
         long dynsymOffset = offsets[dynsymIndex];
         long dynsymSize = sizes[dynsymIndex];
-        if (dynsymOffset < 0 || dynsymSize < DYNSYM_ENTRY_SIZE
+        if (dynsymOffset < 0 || dynsymSize < dynsymEntrySize
                 || dynsymOffset + dynsymSize > data.length
-                || dynsymSize % DYNSYM_ENTRY_SIZE != 0) {
+                || dynsymSize % dynsymEntrySize != 0) {
             throw new IllegalStateException("bad ELF dynsym section");
         }
         int strIndex = links[dynsymIndex];
@@ -405,9 +489,9 @@ public final class LuaToSo {
 
         int symbolIndex = -1;
         int nameOffset = -1;
-        int count = (int) (dynsymSize / DYNSYM_ENTRY_SIZE);
+        int count = (int) (dynsymSize / dynsymEntrySize);
         for (int i = 0; i < count; i++) {
-            int at = (int) dynsymOffset + i * DYNSYM_ENTRY_SIZE;
+            int at = (int) dynsymOffset + i * dynsymEntrySize;
             int stName = (int) readU32(data, at);
             String name = readCString(data, (int) dynstrOffset, (int) dynstrSize, stName);
             if (PLACEHOLDER_SYMBOL.equals(name)) {
