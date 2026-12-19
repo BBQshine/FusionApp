@@ -12,8 +12,8 @@ android {
         applicationId = "net.fusionapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 30
-        versionName = "2.0.2.fix"
+        versionCode = 31
+        versionName = "2.0.3"
         multiDexEnabled = true
         ndk {
             abiFilters += "arm64-v8a"
@@ -94,6 +94,10 @@ dependencies {
     // On-device DEX merge for packaging (DEX migration setting). Standalone
     // repackaging of AOSP dx's DexMerger (Apache-2.0), runs in the IDE app.
     implementation(files("libs/dalvik-dx-16.0.1.jar"))
+    // Compiles a project's editable AndroidManifest.xml text into binary AXML for packaging.
+    // ARSCLib uses the template APK's own resources.arsc and its bundled Android framework
+    // tables to resolve android:* attributes and @drawable/@style/@xml references on-device.
+    implementation(files("libs/ARSCLib-1.4.0.jar"))
 }
 
 // ---------------------------------------------------------------------------

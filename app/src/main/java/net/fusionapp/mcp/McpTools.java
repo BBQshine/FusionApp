@@ -87,7 +87,7 @@ public final class McpTools {
             projectCreateProps.put("package_name", stringProp("Android 包名；省略则根据 name 自动生成"));
             projectCreateProps.put("template", stringProp("启动页模板：basic/empty/custom/drawer/bottom/tab，默认 basic"));
             TOOLS.add(new ToolSpec("project_create", "新建项目", "创建新的 FusionApp 项目",
-                    "在 projects 目录下新建项目，写入 app.json、默认主题、permission.xml 和"
+                    "在 projects 目录下新建项目，写入 app.json、默认主题、AndroidManifest.xml 和"
                             + " pages/main 启动页。模板来自内置 templates.zip；项目名不能包含路径分隔符，"
                             + "不能与已有项目重名。省略 package_name 时会从项目名生成合法包名。",
                     schema(projectCreateProps, "name"), false, false));
@@ -313,8 +313,8 @@ public final class McpTools {
             JSONObject permissionProjectProps = new JSONObject();
             permissionProjectProps.put("project", stringProp("项目名"));
 
-            TOOLS.add(new ToolSpec("permission_list", "权限列表", "读取并校验项目 permission.xml",
-                    "读取项目 permission.xml，返回权限列表、原内容和校验结果。"
+            TOOLS.add(new ToolSpec("permission_list", "权限列表", "读取并校验项目 AndroidManifest.xml",
+                    "读取项目 AndroidManifest.xml，返回权限列表、原内容和校验结果。"
                             + "若文件不存在会按应用默认权限创建。",
                     schema(permissionProjectProps, "project"), true, false));
 
@@ -322,13 +322,13 @@ public final class McpTools {
             permissionChangeProps.put("project", stringProp("项目名"));
             permissionChangeProps.put("permissions",
                     arrayProp("权限名数组，例如 android.permission.CAMERA；也接受 CAMERA 短名", "string"));
-            TOOLS.add(new ToolSpec("permission_add", "添加权限", "向 permission.xml 添加权限",
-                    "向项目 permission.xml 追加 uses-permission 条目，自动跳过已存在项并保留注释。"
+            TOOLS.add(new ToolSpec("permission_add", "添加权限", "向 AndroidManifest.xml 添加权限",
+                    "向项目 AndroidManifest.xml 的根节点插入 uses-permission 条目，自动跳过已存在项并保留注释。"
                             + "短名（如 CAMERA）会规范化为 android.permission.CAMERA。",
                     schema(permissionChangeProps, "project", "permissions"), false, false));
 
-            TOOLS.add(new ToolSpec("permission_remove", "移除权限", "从 permission.xml 移除权限",
-                    "从项目 permission.xml 移除指定的 uses-permission 条目，保留注释和其他元素。"
+            TOOLS.add(new ToolSpec("permission_remove", "移除权限", "从 AndroidManifest.xml 移除权限",
+                    "从项目 AndroidManifest.xml 移除指定的根级 uses-permission 条目，保留注释和其他元素。"
                             + "不存在的权限会列在 notFound 中。",
                     schema(permissionChangeProps, "project", "permissions"), false, true));
 
@@ -1936,13 +1936,13 @@ public final class McpTools {
         PermissionXml.ensure(project);
         File file = PermissionXml.fileFor(project);
         if (!file.isFile()) {
-            throw new IllegalStateException("无法创建 permission.xml");
+            throw new IllegalStateException("无法创建 AndroidManifest.xml");
         }
         String text = readTextFile(file, MAX_READ_BYTES);
         PermissionXml.ValidationResult validation = PermissionXml.validate(text);
         JSONObject result = new JSONObject();
         result.put("project", projectName);
-        result.put("path", "permission.xml");
+        result.put("path", "AndroidManifest.xml");
         result.put("valid", validation.valid);
         result.put("message", validation.message == null ? "" : validation.message);
         result.put("line", validation.line);
@@ -1958,45 +1958,39 @@ public final class McpTools {
         PermissionXml.ensure(project);
         File file = PermissionXml.fileFor(project);
         if (!file.isFile()) {
-            throw new IllegalStateException("无法创建 permission.xml");
+            throw new IllegalStateException("无法创建 AndroidManifest.xml");
         }
         String text = readTextFile(file, MAX_READ_BYTES);
         PermissionXml.ValidationResult validation = PermissionXml.validate(text);
         if (!validation.valid) {
-            throw new IllegalArgumentException("permission.xml 校验失败（第 " + validation.line
+            throw new IllegalArgumentException("AndroidManifest.xml 校验失败（第 " + validation.line
                     + " 行）: " + validation.message);
         }
         List<String> requested = normalizePermissionList(readStringList(args, "permissions"));
         Set<String> existing = new LinkedHashSet<>(validation.permissionNames);
         List<String> added = new ArrayList<>();
         List<String> skipped = new ArrayList<>();
-        StringBuilder builder = new StringBuilder(text);
-        boolean changed = false;
+        String finalText = text;
         for (String name : requested) {
             if (!existing.add(name)) {
                 skipped.add(name);
                 continue;
             }
-            if (builder.length() > 0 && builder.charAt(builder.length() - 1) != '\n') {
-                builder.append('\n');
-            }
-            builder.append("<uses-permission android:name=\"")
-                    .append(name).append("\" />\n");
+            finalText = PermissionXml.insertPermission(finalText, name, "");
             added.add(name);
-            changed = true;
         }
-        String finalText = changed ? builder.toString() : text;
+        boolean changed = !added.isEmpty();
         if (changed) {
             PermissionXml.ValidationResult check = PermissionXml.validate(finalText);
             if (!check.valid) {
-                throw new IllegalStateException("添加后 permission.xml 校验失败: " + check.message);
+                throw new IllegalStateException("添加后 AndroidManifest.xml 校验失败: " + check.message);
             }
             PermissionXml.write(file, finalText);
         }
         PermissionXml.ValidationResult now = PermissionXml.validate(finalText);
         JSONObject result = new JSONObject();
         result.put("project", projectName);
-        result.put("path", "permission.xml");
+        result.put("path", "AndroidManifest.xml");
         result.put("added", stringArray(added));
         result.put("skipped", stringArray(skipped));
         result.put("permissions", stringArray(now.permissionNames));
@@ -2009,12 +2003,12 @@ public final class McpTools {
         PermissionXml.ensure(project);
         File file = PermissionXml.fileFor(project);
         if (!file.isFile()) {
-            throw new IllegalStateException("无法创建 permission.xml");
+            throw new IllegalStateException("无法创建 AndroidManifest.xml");
         }
         String text = readTextFile(file, MAX_READ_BYTES);
         PermissionXml.ValidationResult validation = PermissionXml.validate(text);
         if (!validation.valid) {
-            throw new IllegalArgumentException("permission.xml 校验失败（第 " + validation.line
+            throw new IllegalArgumentException("AndroidManifest.xml 校验失败（第 " + validation.line
                     + " 行）: " + validation.message);
         }
         List<String> requested = normalizePermissionList(readStringList(args, "permissions"));
@@ -2032,14 +2026,14 @@ public final class McpTools {
         if (!removed.isEmpty()) {
             PermissionXml.ValidationResult check = PermissionXml.validate(finalText);
             if (!check.valid) {
-                throw new IllegalStateException("移除后 permission.xml 校验失败: " + check.message);
+                throw new IllegalStateException("移除后 AndroidManifest.xml 校验失败: " + check.message);
             }
             PermissionXml.write(file, finalText);
         }
         PermissionXml.ValidationResult now = PermissionXml.validate(finalText);
         JSONObject result = new JSONObject();
         result.put("project", projectName);
-        result.put("path", "permission.xml");
+        result.put("path", "AndroidManifest.xml");
         result.put("removed", stringArray(removed));
         result.put("notFound", stringArray(notFound));
         result.put("permissions", stringArray(now.permissionNames));

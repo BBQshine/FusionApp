@@ -1,0 +1,128 @@
+package net.fusionapp.permission;
+
+import android.util.Log;
+
+import com.reandroid.apk.ApkModule;
+import com.reandroid.apk.xmlencoder.XMLEncodeSource;
+import com.reandroid.arsc.chunk.PackageBlock;
+import com.reandroid.arsc.chunk.TableBlock;
+import com.reandroid.xml.source.XMLFileParserSource;
+
+import net.fusionapp.project.g;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Compiles the project's editable AndroidManifest.xml preset into the binary Android
+ * manifest placed in the generated APK.
+ *
+ * <p>ARSCLib resolves android:* attributes through its bundled framework table and
+ * resolves @style/@drawable/@xml references against the template APK's resources.arsc,
+ * so edited components and attributes are compiled rather than merged by name.</p>
+ */
+public final class ProjectManifestPackager {
+
+    private static final String TAG = "FusionBuild";
+    private static final int TEMPLATE_FRAMEWORK_VERSION = 35;
+
+    private ProjectManifestPackager() {
+    }
+
+    /**
+     * Called from ProjectBuilder.f(File), where the argument is the extracted template's
+     * binary AndroidManifest.xml in the build_temp directory.
+     */
+    public static void compileForPackaging(g projectInfo, File targetManifest) {
+        if (projectInfo == null || targetManifest == null) {
+            throw new IllegalStateException("打包清单参数为空");
+        }
+        File projectDir = projectInfo.j();
+        if (projectDir == null) {
+            throw new IllegalStateException("无法读取项目目录");
+        }
+        PermissionXml.ensure(projectDir);
+        File source = PermissionXml.fileFor(projectDir);
+        if (!source.isFile()) {
+            throw new IllegalStateException("项目缺少 AndroidManifest.xml");
+        }
+        String sourceText = PermissionXml.read(source);
+        PermissionXml.ValidationResult check = PermissionXml.validate(sourceText);
+        if (!check.valid) {
+            String reason = check.message + (check.line > 0 ? "（第 " + check.line + " 行）" : "");
+            throw new IllegalStateException("AndroidManifest.xml 校验失败：" + reason);
+        }
+
+        File resources = new File(targetManifest.getParentFile(), "resources.arsc");
+        if (!resources.isFile()) {
+            throw new IllegalStateException("模板缺少 resources.arsc，无法编译 AndroidManifest.xml");
+        }
+
+        // ARSCLib 1.4.0's text XML encoder emits an invalid AXML chunk tree for comments.
+        // Comments are editor-only anyway, so compile a comment-free copy while keeping the
+        // project's original AndroidManifest.xml (including all comments) untouched.
+        File encodingSource = new File(targetManifest.getParentFile(),
+                "AndroidManifest.xml.encoding-source");
+        byte[] binary;
+        try (ApkModule module = new ApkModule()) {
+            TableBlock table = new TableBlock();
+            table.readBytes(resources);
+            module.setTableBlock(table);
+            module.initializeAndroidFramework(table,
+                    Integer.valueOf(TEMPLATE_FRAMEWORK_VERSION));
+            PackageBlock packageBlock = table.pickOne();
+            if (packageBlock == null) {
+                throw new IOException("模板 resources.arsc 中没有包数据");
+            }
+            String commentFree = sourceText.replaceAll("(?s)<!--.*?-->", "");
+            try (FileOutputStream out = new FileOutputStream(encodingSource)) {
+                out.write(commentFree.getBytes(StandardCharsets.UTF_8));
+            }
+            XMLEncodeSource encoder = new XMLEncodeSource(packageBlock,
+                    new XMLFileParserSource(PermissionXml.FILE_NAME, encodingSource));
+            binary = encoder.getBytes();
+        } catch (Throwable t) {
+            //noinspection ResultOfMethodCallIgnored
+            encodingSource.delete();
+            throw new IllegalStateException("AndroidManifest.xml 编译失败："
+                    + messageOf(t), t);
+        }
+        //noinspection ResultOfMethodCallIgnored
+        encodingSource.delete();
+        if (binary == null || binary.length == 0) {
+            throw new IllegalStateException("AndroidManifest.xml 编译结果为空");
+        }
+
+        File compiled = new File(targetManifest.getParentFile(),
+                "AndroidManifest.xml.compiling");
+        try {
+            try (FileOutputStream out = new FileOutputStream(compiled)) {
+                out.write(binary);
+                out.flush();
+            }
+            if (targetManifest.exists() && !targetManifest.delete()) {
+                throw new IOException("无法替换模板清单: " + targetManifest);
+            }
+            if (!compiled.renameTo(targetManifest)) {
+                throw new IOException("无法写入编译后的清单: " + targetManifest);
+            }
+        } catch (IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            compiled.delete();
+            throw new IllegalStateException("写入编译后的 AndroidManifest.xml 失败："
+                    + e.getMessage(), e);
+        }
+        Log.i(TAG, "AndroidManifest.xml compiled from project preset, "
+                + binary.length + " bytes");
+    }
+
+    private static String messageOf(Throwable error) {
+        String message = error.getMessage();
+        if (message == null || message.trim().isEmpty()) {
+            return error.getClass().getSimpleName();
+        }
+        return message;
+    }
+}

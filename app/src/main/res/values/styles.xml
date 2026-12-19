@@ -3583,4 +3583,21 @@
         <item name="android:textColor">@color/textColorPrimary</item>
         <item name="android:textSize">15sp</item>
     </style>
+    <!-- XML editor bottom symbol bar: flat, monospace keys like the code editor bar,
+         larger touch labels and non-focusable so tapping keeps the editor caret/keyboard. -->
+    <style name="XmlEditorSymbolKey" parent="CodeEditorKey">
+        <item name="android:layout_width">46dp</item>
+        <item name="android:layout_height">38dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingLeft">2dp</item>
+        <item name="android:paddingRight">2dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:focusable">false</item>
+        <item name="android:focusableInTouchMode">false</item>
+        <item name="android:textColor">@color/textColorSecondary</item>
+        <item name="android:textSize">20sp</item>
+    </style>
 </resources>

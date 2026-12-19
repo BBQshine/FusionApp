@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FusionApp 项目 AndroidManifest 预设。可自由编辑本文件；常用权限可用编辑器右下角的“权限词典”辅助插入。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="{{PACKAGE_NAME}}"
+    android:versionCode="{{VERSION_CODE}}"
+    android:versionName="{{VERSION_NAME}}">
+
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
+
+{{USES_PERMISSIONS}}
+    <application
+        android:name="net.fusionapp.core.FusionApplication"
+        android:allowBackup="true"
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+        android:extractNativeLibs="true"
+        android:icon="@drawable/icon"
+        android:label="{{APP_NAME}}"
+        android:largeHeap="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:persistent="true"
+        android:resizeableActivity="true"
+        android:supportsPictureInPicture="true"
+        android:supportsRtl="true"
+        android:theme="@style/ApplicationTheme"
+        android:usesCleartextTraffic="true">
+        <activity
+            android:name="net.fusionapp.core.WelcomeActivity"
+            android:exported="true"
+            android:configChanges="keyboardHidden|orientation">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fusion" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name="net.fusionapp.core.MyFileProvider"
+            android:authorities="{{PACKAGE_NAME}}.FileProvider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/web_files_public" />
+        </provider>
+        <activity
+            android:name="net.fusionapp.core.FusionActivity"
+            android:configChanges="orientation|screenSize|uiMode"
+            android:hardwareAccelerated="true"
+            android:label="{{APP_NAME}}"
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity
+            android:name="net.fusionapp.core.webcore.ActionActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false"
+            android:launchMode="standard"
+            android:theme="@style/actionActivity"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity
+            android:name="net.fusionapp.core.webcore.WebMediaPermissionActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <meta-data
+            android:name="android.vendor.full_screen"
+            android:value="true" />
+        <provider
+            android:name="com.download.library.DownloadFileProvider"
+            android:authorities="{{PACKAGE_NAME}}.DownloadFileProvider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/download_files_public" />
+        </provider>
+        <receiver
+            android:name="com.download.library.NotificationCancelReceiver"
+            android:exported="false" />
+        <provider
+            android:name="androidx.lifecycle.ProcessLifecycleOwnerInitializer"
+            android:authorities="{{PACKAGE_NAME}}.lifecycle-process"
+            android:exported="false"
+            android:multiprocess="true" />
+        <!-- 可在 application 内继续自由添加 activity、service、receiver、provider、meta-data 等组件。 -->
+    </application>
+</manifest>

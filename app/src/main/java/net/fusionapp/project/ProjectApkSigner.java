@@ -3,6 +3,7 @@ package net.fusionapp.project;
 import android.util.Log;
 
 import com.android.apksig.ApkSigner;
+import com.androlua.LuaApplication;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -40,11 +41,22 @@ public final class ProjectApkSigner {
         File output = new File(outputPath);
         File alignedInput = new File(inputPath + ".aligned");
         try {
+            boolean optimizePerformance = false;
+            try {
+                optimizePerformance = ApkPerformanceOptimizer.isEnabled(
+                        LuaApplication.getInstance());
+            } catch (Throwable preferenceError) {
+                Log.w(TAG, "APK optimization setting could not be read; using off",
+                        preferenceError);
+            }
             // LuaUtil.zip deflates every entry. Android 11+ / targetSdk 30+
             // rejects a packaged APK with compressed or unaligned
             // resources.arsc (-124), so rewrite/store/align it before signing.
-            ApkAligner.alignForTarget34(input, alignedInput);
-            Log.i(TAG, "APK aligned for targetSdk34: resources.arsc STORED + 4-byte aligned");
+            // When the "APK优化" setting is on, images/audio/etc are also stored
+            // uncompressed at 4K boundaries in the same rewrite pass.
+            ApkAligner.alignForTarget34(input, alignedInput, optimizePerformance);
+            Log.i(TAG, "APK aligned for targetSdk34: resources.arsc STORED + 4-byte aligned; "
+                    + "APK performance mode " + (optimizePerformance ? "ON" : "OFF"));
             PrivateKey privateKey = loadPrivateKey();
             X509Certificate certificate = loadCertificate();
             List<X509Certificate> certificates = new ArrayList<>();
@@ -63,8 +75,9 @@ public final class ProjectApkSigner {
                     .setV2SigningEnabled(true)
                     .setV3SigningEnabled(false)
                     .setV4SigningEnabled(false)
-                    // Keep ApkAligner's 4-byte boundary while the signer adds
-                    // v1 JAR entries and the v2 signing block.
+                    // Keep ApkAligner's boundaries (resources.arsc 4-byte and, in
+                    // performance mode, 4K for media) while the signer adds v1 JAR
+                    // entries and the v2 signing block.
                     .setAlignmentPreserved(true)
                     .setCreatedBy("1.0 (Android SignApk)")
                     .build();

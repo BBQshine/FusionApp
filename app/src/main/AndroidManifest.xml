@@ -118,7 +118,7 @@
             android:name="net.fusionapp.editor.ui.activity.PermissionEditorActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:exported="false"
-            android:label="权限编辑器"
+            android:label="Mainfest预设"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity
             android:name="com.yalantis.ucrop.UCropActivity"

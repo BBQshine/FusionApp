@@ -355,6 +355,8 @@ MD5：%s"</string>
     <string name="one_sentence_introduction">为了更优雅的移动编程</string>
     <string name="open_other_app">打开其它应用</string>
     <string name="optimized_packaging">优化打包</string>
+    <string name="apk_performance_optimize">APK优化</string>
+    <string name="summary_apk_performance_optimize">性能优先：图片、音频、视频、字体等资源以 STORED 方式打包并 4K 对齐；关闭时保持原压缩方式。开启后 APK 体积会变大。</string>
     <string name="options">选项</string>
     <string name="original_text" translatable="false">原文本</string>
     <string name="other_header">其它</string>
@@ -387,7 +389,7 @@ MD5：%s"</string>
     <string name="permission_name_storage">Storage</string>
     <string name="permission_request">请求权限</string>
     <string name="permission_requesting">Requesting permissions…</string>
-    <string name="permission_settings">权限设定</string>
+    <string name="permission_settings">Mainfest预设</string>
     <string name="permission_storage_summary">用于工程资源保存、相册浏览、外部工程导入等。</string>
     <string name="photo_grid_capture">Camera</string>
     <string name="pick_style">选择风格</string>

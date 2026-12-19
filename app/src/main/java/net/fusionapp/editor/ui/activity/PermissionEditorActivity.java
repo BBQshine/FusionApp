@@ -15,6 +15,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -40,7 +41,6 @@ import net.fusionapp.ui.view.luaeditor.LuaCodeEditor;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -52,7 +52,7 @@ import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
 import io.github.rosemoe.sora.widget.schemes.SchemeDarcula;
 import io.github.rosemoe.sora.widget.schemes.SchemeEclipse;
 
-/** Per-project XML permission editor opened from the manifest settings page. */
+/** Per-project AndroidManifest.xml preset editor opened from the 清单 page. */
 public final class PermissionEditorActivity extends net.fusionapp.a {
 
     public static final String EXTRA_PROJECT_DIR = "project_dir";
@@ -60,6 +60,17 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
     private static final int COLOR_OK = 0xFF4CAF50;
     private static final int COLOR_ERROR = 0xFFEF5350;
     private static final long VALIDATION_DELAY_MS = 220L;
+
+    /**
+     * One horizontal row containing exactly the symbols in the supplied example:
+     * the three source rows are flattened in reading order; nothing extra is added.
+     * The row is wider than a phone screen, so HorizontalScrollView scrolls sideways.
+     */
+    private static final String[] SYMBOL_KEYS = {
+            "\u2192", "/", "+", "-", "*", "=", "<", ">",
+            "\"", "'", ";", "|", "\\", "_", "()", "[]",
+            "{}", "..."
+    };
 
     private File projectDir;
     private File permissionFile;
@@ -115,8 +126,8 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
         ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(true);
-            actionBar.setTitle("权限编辑器");
-            actionBar.setSubtitle("permission.xml");
+            actionBar.setTitle("Mainfest预设");
+            actionBar.setSubtitle(PermissionXml.FILE_NAME);
         }
 
         PermissionXml.ensure(projectDir);
@@ -126,13 +137,13 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
         }
         savedText = PermissionXml.read(permissionFile);
         PermissionXml.ValidationResult initial = PermissionXml.validate(savedText);
-        List<String> extraNames = initial.valid
-                ? initial.permissionNames : Collections.<String>emptyList();
+        List<String> extraNames = initial.permissionNames;
 
         editor = findViewById(R.id.permission_editor);
         statusView = findViewById(R.id.permission_status);
         drawer = findViewById(R.id.permission_drawer);
         setupEditor();
+        setupSymbolBar();
         setupDictionary(extraNames);
 
         editor.setText(savedText);
@@ -153,6 +164,86 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
         editor.setPinLineNumber(true);
         editor.setEditorLanguage(new XmlLanguage());
         applyEditorScheme();
+    }
+
+    private void setupSymbolBar() {
+        LinearLayout container = findViewById(R.id.permission_symbol_container);
+        if (container == null) {
+            return;
+        }
+        container.removeAllViews();
+        int keyWidth = dp(46);
+        int keyHeight = dp(38);
+        container.setOrientation(LinearLayout.HORIZONTAL);
+        container.setMinimumHeight(keyHeight);
+        for (final String token : SYMBOL_KEYS) {
+            TextView key = new TextView(this, null, 0, R.style.XmlEditorSymbolKey);
+            String label = symbolLabel(token);
+            key.setText(label);
+            key.setContentDescription("插入 " + label);
+            key.setLayoutParams(new LinearLayout.LayoutParams(keyWidth, keyHeight));
+            key.setOnClickListener(v -> insertSymbol(token));
+            container.addView(key);
+        }
+    }
+
+    private static String symbolLabel(String token) {
+        if ("()".equals(token)) {
+            return "( )";
+        }
+        if ("[]".equals(token)) {
+            return "[ ]";
+        }
+        if ("{}".equals(token)) {
+            return "{ }";
+        }
+        return token;
+    }
+
+    /**
+     * Inserts at the current caret (replacing a selection through commitText's normal
+     * editing path). Brackets are inserted as a pair with the caret placed between them.
+     */
+    private void insertSymbol(String token) {
+        if (editor == null || token == null || token.isEmpty()) {
+            return;
+        }
+        boolean paired = "()".equals(token) || "[]".equals(token) || "{}".equals(token);
+        if (!paired) {
+            editor.commitText(token);
+        } else {
+            int start = editor.getCursor().getLeft();
+            int end = editor.getCursor().getRight();
+            if (end > start) {
+                String selected = editor.getText().subSequence(start, end).toString();
+                editor.commitText(token.charAt(0) + selected + token.charAt(1));
+            } else {
+                editor.commitText(token);
+                int caret = editor.getCursor().getLeft();
+                setCursorOffset(Math.max(0, caret - 1));
+            }
+        }
+        editor.requestFocus();
+    }
+
+    private void setCursorOffset(int offset) {
+        String text = editor.getText().toString();
+        int limit = Math.max(0, Math.min(offset, text.length()));
+        int line = 0;
+        int column = 0;
+        for (int i = 0; i < limit; i++) {
+            if (text.charAt(i) == '\n') {
+                line++;
+                column = 0;
+            } else {
+                column++;
+            }
+        }
+        editor.setSelection(line, column);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void applyEditorScheme() {
@@ -272,17 +363,7 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
             Toast.makeText(this, "已在权限列表中：" + entry.label, Toast.LENGTH_SHORT).show();
             return;
         }
-        StringBuilder addition = new StringBuilder();
-        if (!current.isEmpty() && !current.endsWith("\n")) {
-            addition.append('\n');
-        }
-        String label = entry.label == null ? "" : entry.label
-                .replace("--", "- -").replace('\r', ' ').replace('\n', ' ').trim();
-        if (!label.isEmpty()) {
-            addition.append("<!-- ").append(label).append(" -->\n");
-        }
-        addition.append("<uses-permission android:name=\"").append(entry.fullName).append("\" />\n");
-        String updated = current + addition;
+        String updated = PermissionXml.insertPermission(current, entry.fullName, entry.label);
         editor.setText(updated);
         moveCursorToEnd();
         validateNow();

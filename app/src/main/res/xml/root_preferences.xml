@@ -2,6 +2,7 @@
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
     <PreferenceCategory app:title="@string/title_build_settings">
         <SwitchPreferenceCompat app:key="optimize_apk" app:summary="@string/summary_optimize_apk" app:title="@string/optimized_packaging" />
+        <SwitchPreferenceCompat app:defaultValue="false" app:key="apk_performance_optimize" app:summary="@string/summary_apk_performance_optimize" app:title="@string/apk_performance_optimize" />
         <SwitchPreferenceCompat app:defaultValue="false" app:key="dex_migration" app:summary="@string/summary_dex_migration" app:title="@string/title_dex_migration" />
         <SwitchPreferenceCompat app:defaultValue="true" app:key="encryption_lua" app:title="@string/encryption_lua" />
         <SwitchPreferenceCompat app:defaultValue="true" app:dependency="encryption_lua" app:key="page_package_guard" app:summary="@string/summary_page_package_guard" app:title="@string/page_package_guard" />

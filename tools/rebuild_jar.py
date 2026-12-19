@@ -109,6 +109,8 @@ steps = [
     ('PatchCglibDexReadOnlyJar', 'jar-p3-cglib-dex-readonly.jar'),
     ('PatchPermissionReceiverFlags', 'jar-p3-permission-receiver-flags.jar'),
     ('PatchStorageAccess', 'jar-p3-storage-access.jar'),
+    # Keep last: replaces project/c.f(File), after earlier permission.xml hook edits.
+    ('PatchPackagingManifestPreset', 'jar-p3-packaging-manifest-preset.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

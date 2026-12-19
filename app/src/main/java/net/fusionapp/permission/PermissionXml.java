@@ -44,32 +44,42 @@ import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 
 /**
- * Reads, validates and migrates the per-project permission.xml file.
+ * Manages the per-project AndroidManifest.xml preset.
  *
- * <p>The file is a list of {@code <uses-permission>} elements and comments, not a complete
- * XML document. It intentionally has no {@code <manifest>} root, matching the Android
- * manifest permission snippet it replaces. A synthetic root is added while parsing.</p>
+ * <p>The file is a complete editable XML document with a {@code <manifest>} root. New
+ * projects get a FusionApp manifest template populated from app.json; old projects are
+ * migrated from the former permission.xml snippet without losing their permissions.
+ * The class keeps its historical name because several bytecode hooks call these static
+ * entry points.</p>
  */
 public final class PermissionXml {
 
     private static final String TAG = "PermissionXml";
-    public static final String FILE_NAME = "permission.xml";
-    private static final String ASSET_PATH = "pm/permission.xml";
+    public static final String FILE_NAME = "AndroidManifest.xml";
+    public static final String LEGACY_FILE_NAME = "permission.xml";
+    private static final String ASSET_PATH = "pm/AndroidManifest.xml";
 
-    private static final String WRAPPER_OPEN =
-            "<permissionFragment xmlns:android=\"http://schemas.android.com/apk/res/android\">\n";
-    private static final String WRAPPER_CLOSE = "\n</permissionFragment>";
+    private static final String PLACEHOLDER_APP_NAME = "{{APP_NAME}}";
+    private static final String PLACEHOLDER_PACKAGE = "{{PACKAGE_NAME}}";
+    private static final String PLACEHOLDER_VERSION_CODE = "{{VERSION_CODE}}";
+    private static final String PLACEHOLDER_VERSION_NAME = "{{VERSION_NAME}}";
+    private static final String PLACEHOLDER_PERMISSIONS = "{{USES_PERMISSIONS}}";
+    /** Width budget for leaving a whole self-closing element on one line in the phone editor. */
+    private static final int MAX_INLINE_WIDTH = 80;
 
-    /** Mirrors app/src/main/assets/pm/permission.xml, used when the asset is unavailable. */
-    private static final String DEFAULT_XML =
-            "<!-- 拥有完全的网络访问权限 -->\n"
-            + "<uses-permission android:name=\"android.permission.INTERNET\" />\n"
-            + "<!-- 查看网络连接 -->\n"
-            + "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />\n"
-            + "<!-- 查看WLAN连接 -->\n"
-            + "<uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\" />\n"
-            + "<!-- 请求安装文件包 -->\n"
-            + "<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\" />";
+    private static final String[] DEFAULT_PERMISSIONS = {
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.ACCESS_WIFI_STATE",
+            "android.permission.REQUEST_INSTALL_PACKAGES"
+    };
+
+    private static final String[] DEFAULT_PERMISSION_LABELS = {
+            "拥有完全的网络访问权限",
+            "查看网络连接",
+            "查看WLAN连接",
+            "请求安装文件包"
+    };
 
     private PermissionXml() {
     }
@@ -95,9 +105,14 @@ public final class PermissionXml {
         return new File(projectDir, FILE_NAME);
     }
 
+    public static File legacyFileFor(File projectDir) {
+        return new File(projectDir, LEGACY_FILE_NAME);
+    }
+
     /**
-     * Creates the missing file for an existing project. The default project permissions are
-     * used as the base, then any permissions still stored in app.json are retained.
+     * Ensures an existing project has AndroidManifest.xml. An old permission.xml is
+     * migrated into the new template with its exact permission list; otherwise the
+     * historical app.json userPermission list is merged with the default permissions.
      */
     public static void ensure(File projectDir) {
         if (projectDir == null) {
@@ -107,17 +122,32 @@ public final class PermissionXml {
         if (file.exists()) {
             return;
         }
+        File legacy = legacyFileFor(projectDir);
         try {
             Context context = LuaApplication.getInstance();
-            String base = defaultContent(context);
-            String tail = legacyTail(context, projectDir, base);
-            write(file, base + tail);
+            List<String> names = null;
+            boolean fromLegacy = legacy.isFile();
+            if (fromLegacy) {
+                names = readLegacyPermissions(readText(legacy));
+            }
+            boolean parsedLegacy = names != null;
+            if (names == null) {
+                names = new ArrayList<>();
+                Collections.addAll(names, DEFAULT_PERMISSIONS);
+                addLegacyAppPermissions(context, projectDir, names);
+            }
+            write(file, buildProjectManifest(context, projectDir, names));
+            if (fromLegacy && parsedLegacy) {
+                boolean deleted = legacy.delete();
+                Log.d(TAG, "migrated permission.xml to AndroidManifest.xml, oldDeleted="
+                        + deleted);
+            }
         } catch (Throwable t) {
-            Log.d(TAG, "ensure permission.xml failed: " + t);
+            Log.d(TAG, "ensure AndroidManifest.xml failed: " + t);
         }
     }
 
-    /** Creates a new project's permission.xml without inheriting app.json userPermission. */
+    /** Creates a new project's manifest from the template without inheriting userPermission. */
     public static void ensureDefault(Context context, File projectDir) {
         if (projectDir == null) {
             return;
@@ -127,9 +157,11 @@ public final class PermissionXml {
             return;
         }
         try {
-            write(file, defaultContent(context));
+            List<String> names = new ArrayList<>();
+            Collections.addAll(names, DEFAULT_PERMISSIONS);
+            write(file, buildProjectManifest(context, projectDir, names));
         } catch (Throwable t) {
-            Log.d(TAG, "ensure default permission.xml failed: " + t);
+            Log.d(TAG, "ensure default AndroidManifest.xml failed: " + t);
         }
     }
 
@@ -159,10 +191,17 @@ public final class PermissionXml {
         }
     }
 
+    /**
+     * Validates a complete manifest document. The parser is namespace-unaware so
+     * android:name / xmlns declarations can be checked without depending on a particular
+     * namespace prefix; Android manifests conventionally use the android prefix.
+     */
     public static ValidationResult validate(String text) {
         String source = text == null ? "" : text;
-        String wrapped = WRAPPER_OPEN + source + WRAPPER_CLOSE;
-        PermissionSaxHandler handler = new PermissionSaxHandler();
+        if (source.trim().isEmpty()) {
+            return error("文件为空，根节点必须是 <manifest>", 1, 1);
+        }
+        ManifestSaxHandler handler = new ManifestSaxHandler();
         try {
             SAXParserFactory factory = SAXParserFactory.newInstance();
             factory.setNamespaceAware(false);
@@ -170,109 +209,57 @@ public final class PermissionXml {
             setFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
             setFeature(factory, "http://xml.org/sax/features/external-parameter-entities", false);
             SAXParser parser = factory.newSAXParser();
-            parser.parse(new InputSource(new StringReader(wrapped)), handler);
+            parser.parse(new InputSource(new StringReader(source)), handler);
         } catch (SAXParseException e) {
-            int line = contentLine(e.getLineNumber(), source);
+            int line = Math.max(1, e.getLineNumber());
             String message = "XML 语法错误：" + cleanSaxMessage(e.getMessage());
             return error(message, line, Math.max(1, e.getColumnNumber()));
         } catch (SAXException e) {
-            int line = handler.semanticMessage != null
-                    ? handler.semanticLine : contentLine(1, source);
-            String message = handler.semanticMessage != null
-                    ? handler.semanticMessage : cleanSaxMessage(e.getMessage());
-            return error(message, line, Math.max(1, handler.semanticColumn));
+            if (handler.semanticMessage != null) {
+                return error(handler.semanticMessage, handler.semanticLine,
+                        handler.semanticColumn);
+            }
+            return error(cleanSaxMessage(e.getMessage()), 1, 1);
         } catch (Throwable t) {
-            return error("无法解析 XML：" + t.getMessage(), 1, 1);
+            return error("XML 解析失败：" + t.getMessage(), 1, 1);
         }
         if (handler.semanticMessage != null) {
-            return error(handler.semanticMessage, handler.semanticLine,
-                    Math.max(1, handler.semanticColumn));
+            return error(handler.semanticMessage, handler.semanticLine, handler.semanticColumn);
         }
-        return new ValidationResult(true, "", 1, 1,
+        if (!handler.rootSeen) {
+            return error("缺少根节点 <manifest>", 1, 1);
+        }
+        return new ValidationResult(true, "", 0, 0,
                 Collections.unmodifiableList(new ArrayList<>(handler.permissions)));
     }
 
-    /** Returns a copy of the permission list from a valid file. */
+    /** Returns the root uses-permission names for packaging or MCP callers. */
     public static String[] manifestPermissions(File projectDir) {
-        if (projectDir == null) {
-            throw new IllegalArgumentException("projectDir == null");
-        }
         ensure(projectDir);
-        String text = read(fileFor(projectDir));
-        ValidationResult result = validate(text);
-        if (!result.valid) {
-            throw new IllegalStateException("permission.xml 语法错误（第 " + result.line + " 行）："
-                    + result.message);
-        }
-        return result.permissionNames.toArray(new String[0]);
-    }
-
-    /**
-     * Reformats one uses-permission element per line, dropping blank lines and extra
-     * indentation. Comments are kept in their current order.
-     */
-    public static String format(String text) {
-        ValidationResult check = validate(text);
+        ValidationResult check = validate(read(fileFor(projectDir)));
         if (!check.valid) {
             String reason = check.message + (check.line > 0 ? "（第 " + check.line + " 行）" : "");
-            throw new IllegalArgumentException(reason);
+            throw new IllegalArgumentException("AndroidManifest.xml 校验失败：" + reason);
         }
-        String source = text == null ? "" : text;
-        String wrapped = WRAPPER_OPEN + source + WRAPPER_CLOSE;
-        try {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(false);
-            factory.setIgnoringComments(false);
-            setDocumentFeature(factory, "http://apache.org/xml/features/disallow-doctype-decl", true);
-            setDocumentFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
-            setDocumentFeature(factory, "http://xml.org/sax/features/external-parameter-entities", false);
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            builder.setErrorHandler(new DefaultHandler() {
-                @Override
-                public void error(SAXParseException e) throws SAXException {
-                    throw e;
-                }
+        return check.permissionNames.toArray(new String[0]);
+    }
 
-                @Override
-                public void fatalError(SAXParseException e) throws SAXException {
-                    throw e;
-                }
-            });
-            Document document = builder.parse(new InputSource(new StringReader(wrapped)));
-            Element root = document.getDocumentElement();
-            NodeList children = root.getChildNodes();
-            StringBuilder out = new StringBuilder();
-            for (int i = 0; i < children.getLength(); i++) {
-                Node node = children.item(i);
-                if (node.getNodeType() == Node.COMMENT_NODE) {
-                    appendSeparator(out);
-                    out.append("<!--").append(((Comment) node).getData()).append("-->");
-                } else if (node.getNodeType() == Node.ELEMENT_NODE) {
-                    Element element = (Element) node;
-                    appendSeparator(out);
-                    out.append('<').append(element.getTagName());
-                    NamedNodeMap attributes = element.getAttributes();
-                    for (int j = 0; j < attributes.getLength(); j++) {
-                        Node attribute = attributes.item(j);
-                        out.append(' ').append(attribute.getNodeName()).append("=\"")
-                                .append(escapeAttribute(attribute.getNodeValue())).append('"');
-                    }
-                    out.append(" />");
-                }
-            }
-            if (out.length() > 0) {
-                out.append('\n');
-            }
-            return out.toString();
+    /** Pretty-prints a complete manifest while preserving tags, attributes and comments. */
+    public static String format(String text) {
+        String source = text == null ? "" : text;
+        ValidationResult check = validate(source);
+        if (!check.valid) {
+            throw new IllegalArgumentException(check.message
+                    + (check.line > 0 ? "（第 " + check.line + " 行）" : ""));
+        }
+        try {
+            return formatDocument(parseDocument(source));
         } catch (Throwable t) {
             throw new IllegalArgumentException("格式化失败：" + t.getMessage(), t);
         }
     }
 
-    /**
-     * Removes matching root-level {@code uses-permission} elements while keeping comments and
-     * all unrelated elements in order. The returned text is reformatted like {@link #format}.
-     */
+    /** Removes matching root-level uses-permission elements from the manifest. */
     public static String removePermissions(String text, Collection<String> permissionNames) {
         ValidationResult check = validate(text);
         if (!check.valid) {
@@ -284,11 +271,200 @@ public final class PermissionXml {
         }
         Set<String> remove = new HashSet<>(permissionNames);
         String source = text == null ? "" : text;
-        String wrapped = WRAPPER_OPEN + source + WRAPPER_CLOSE;
         try {
+            Document document = parseDocument(source);
+            Element root = document.getDocumentElement();
+            NodeList children = root.getChildNodes();
+            boolean removed = false;
+            for (int i = children.getLength() - 1; i >= 0; i--) {
+                Node node = children.item(i);
+                if (node.getNodeType() == Node.ELEMENT_NODE
+                        && "uses-permission".equals(node.getNodeName())
+                        && remove.contains(((Element) node).getAttribute("android:name"))) {
+                    root.removeChild(node);
+                    removed = true;
+                }
+            }
+            return removed ? formatDocument(document) : source;
+        } catch (Throwable t) {
+            throw new IllegalArgumentException("移除权限失败：" + t.getMessage(), t);
+        }
+    }
+
+    /**
+     * Inserts a permission (and its human-readable comment) before the application block.
+     * The rest of the manifest is left byte-for-byte intact.
+     */
+    public static String insertPermission(String text, String fullName, String label) {
+        ValidationResult check = validate(text);
+        if (!check.valid) {
+            String reason = check.message + (check.line > 0 ? "（第 " + check.line + " 行）" : "");
+            throw new IllegalArgumentException(reason);
+        }
+        if (fullName == null || fullName.trim().isEmpty()) {
+            return text;
+        }
+        fullName = fullName.trim();
+        if (check.permissionNames.contains(fullName)) {
+            return text;
+        }
+        String source = text == null ? "" : text;
+        int insertAt = -1;
+        String indent = "    ";
+        int application = source.indexOf("<application");
+        if (application >= 0) {
+            int lineStart = source.lastIndexOf('\n', application - 1) + 1;
+            String prefix = source.substring(lineStart, application);
+            if (prefix.trim().isEmpty()) {
+                insertAt = lineStart;
+                if (!prefix.isEmpty()) {
+                    indent = prefix;
+                }
+            }
+        }
+        if (insertAt < 0) {
+            int close = source.lastIndexOf("</manifest>");
+            if (close >= 0) {
+                int lineStart = source.lastIndexOf('\n', close - 1) + 1;
+                String prefix = source.substring(lineStart, close);
+                if (prefix.trim().isEmpty()) {
+                    insertAt = lineStart;
+                    if (!prefix.isEmpty()) {
+                        indent = prefix;
+                    }
+                } else {
+                    insertAt = close;
+                }
+            }
+        }
+        if (insertAt < 0) {
+            throw new IllegalArgumentException("未找到 </manifest> 根节点结束标签");
+        }
+        StringBuilder addition = new StringBuilder();
+        if (insertAt > 0 && source.charAt(insertAt - 1) != '\n') {
+            addition.append('\n');
+        }
+        String safeLabel = label == null ? "" : label
+                .replace("--", "- -").replace('\r', ' ').replace('\n', ' ').trim();
+        if (!safeLabel.isEmpty()) {
+            addition.append(indent).append("<!-- ").append(safeLabel).append(" -->\n");
+        }
+        addition.append(indent).append("<uses-permission android:name=\"")
+                .append(escapeAttribute(fullName)).append("\" />\n");
+        return source.substring(0, insertAt) + addition + source.substring(insertAt);
+    }
+
+    private static String buildProjectManifest(Context context, File projectDir,
+                                               List<String> permissionNames) throws Exception {
+        String template = defaultContent(context);
+        JSONObject appJson = readAppJson(projectDir);
+        String appName = appJson == null ? "" : appJson.optString("name", "");
+        if (appName.trim().isEmpty()) {
+            appName = "我的应用";
+        }
+        appName = appName.replace('\r', ' ').replace('\n', ' ').trim();
+        String packageName = appJson == null ? "" : appJson.optString("packageName", "");
+        if (packageName.trim().isEmpty()) {
+            packageName = "com.example.app";
+        }
+        int versionCode = appJson == null ? 1 : appJson.optInt("versionCode", 1);
+        String versionName = appJson == null ? "" : appJson.optString("versionName", "");
+        if (versionName.trim().isEmpty()) {
+            versionName = "1.0.0";
+        }
+        String permissions = renderPermissions(context, permissionNames);
+        return template
+                .replace(PLACEHOLDER_PACKAGE, escapeAttribute(packageName.trim()))
+                .replace(PLACEHOLDER_VERSION_CODE, String.valueOf(versionCode))
+                .replace(PLACEHOLDER_VERSION_NAME, escapeAttribute(versionName.trim()))
+                .replace(PLACEHOLDER_APP_NAME, escapeAttribute(appName))
+                .replace(PLACEHOLDER_PERMISSIONS, permissions);
+    }
+
+    private static JSONObject readAppJson(File projectDir) {
+        try {
+            File file = new File(projectDir, "app.json");
+            return file.isFile() ? new JSONObject(readText(file)) : null;
+        } catch (Throwable t) {
+            Log.d(TAG, "read app.json for manifest template failed: " + t);
+            return null;
+        }
+    }
+
+    private static void addLegacyAppPermissions(Context context, File projectDir,
+                                                List<String> names) {
+        JSONObject json = readAppJson(projectDir);
+        if (json == null) {
+            return;
+        }
+        JSONArray permissions = json.optJSONArray("userPermission");
+        if (permissions == null) {
+            return;
+        }
+        Set<String> existing = new LinkedHashSet<>(names);
+        for (int i = 0; i < permissions.length(); i++) {
+            String shortName = permissions.optString(i, "");
+            if (shortName == null || shortName.trim().isEmpty()) {
+                continue;
+            }
+            shortName = shortName.trim();
+            String fullName = shortName.startsWith("android.permission.")
+                    ? shortName : "android.permission." + shortName;
+            if (existing.add(fullName)) {
+                names.add(fullName);
+            }
+        }
+    }
+
+    private static String renderPermissions(Context context, List<String> names) {
+        if (names == null || names.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        Set<String> seen = new LinkedHashSet<>();
+        for (String raw : names) {
+            if (raw == null) {
+                continue;
+            }
+            String fullName = raw.trim();
+            if (fullName.isEmpty() || !seen.add(fullName)) {
+                continue;
+            }
+            String label = defaultPermissionLabel(fullName);
+            if (label == null) {
+                label = permissionLabel(context, fullName);
+            }
+            if (label != null && !label.trim().isEmpty()) {
+                label = label.replace("--", "- -").replace('\r', ' ').replace('\n', ' ').trim();
+                if (!label.isEmpty()) {
+                    out.append("    <!-- ").append(label).append(" -->\n");
+                }
+            }
+            out.append("    <uses-permission android:name=\"")
+                    .append(escapeAttribute(fullName)).append("\" />\n");
+        }
+        return out.toString();
+    }
+
+    private static String defaultPermissionLabel(String fullName) {
+        for (int i = 0; i < DEFAULT_PERMISSIONS.length; i++) {
+            if (DEFAULT_PERMISSIONS[i].equals(fullName)) {
+                return DEFAULT_PERMISSION_LABELS[i];
+            }
+        }
+        return null;
+    }
+
+    /** Parses the former permission.xml fragment (uses-permission list without a root). */
+    private static List<String> readLegacyPermissions(String text) {
+        if (text == null) {
+            return null;
+        }
+        try {
+            String wrapped = "<permissionFragment xmlns:android=\"http://schemas.android.com/apk/res/android\">\n"
+                    + text + "\n</permissionFragment>";
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(false);
-            factory.setIgnoringComments(false);
             setDocumentFeature(factory, "http://apache.org/xml/features/disallow-doctype-decl", true);
             setDocumentFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
             setDocumentFeature(factory, "http://xml.org/sax/features/external-parameter-entities", false);
@@ -305,49 +481,269 @@ public final class PermissionXml {
                 }
             });
             Document document = builder.parse(new InputSource(new StringReader(wrapped)));
-            Element root = document.getDocumentElement();
-            NodeList children = root.getChildNodes();
-            StringBuilder out = new StringBuilder();
-            boolean removed = false;
-            for (int i = 0; i < children.getLength(); i++) {
-                Node node = children.item(i);
-                if (node.getNodeType() == Node.COMMENT_NODE) {
-                    appendSeparator(out);
-                    out.append("<!--").append(((Comment) node).getData()).append("-->");
-                } else if (node.getNodeType() == Node.ELEMENT_NODE) {
-                    Element element = (Element) node;
-                    if ("uses-permission".equals(element.getTagName())
-                            && remove.contains(element.getAttribute("android:name"))) {
-                        removed = true;
-                        continue;
-                    }
-                    appendSeparator(out);
-                    out.append('<').append(element.getTagName());
-                    NamedNodeMap attributes = element.getAttributes();
-                    for (int j = 0; j < attributes.getLength(); j++) {
-                        Node attribute = attributes.item(j);
-                        out.append(' ').append(attribute.getNodeName()).append("=\"")
-                                .append(escapeAttribute(attribute.getNodeValue())).append('"');
-                    }
-                    out.append(" />");
+            NodeList nodes = document.getDocumentElement().getChildNodes();
+            List<String> names = new ArrayList<>();
+            for (int i = 0; i < nodes.getLength(); i++) {
+                Node node = nodes.item(i);
+                if (node.getNodeType() != Node.ELEMENT_NODE) {
+                    continue;
+                }
+                Element element = (Element) node;
+                if (!"uses-permission".equals(element.getTagName())) {
+                    continue;
+                }
+                String name = element.getAttribute("android:name");
+                if (name != null && !name.trim().isEmpty()) {
+                    names.add(name.trim());
                 }
             }
-            if (!removed) {
-                return source;
-            }
-            if (out.length() > 0) {
-                out.append('\n');
-            }
-            return out.toString();
+            return names;
         } catch (Throwable t) {
-            throw new IllegalArgumentException("移除权限失败：" + t.getMessage(), t);
+            Log.d(TAG, "read legacy permission.xml failed: " + t);
+            return null;
         }
     }
 
-    private static void appendSeparator(StringBuilder out) {
-        if (out.length() > 0) {
-            out.append('\n');
+    private static Document parseDocument(String source) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(false);
+        factory.setIgnoringComments(false);
+        factory.setCoalescing(false);
+        setDocumentFeature(factory, "http://apache.org/xml/features/disallow-doctype-decl", true);
+        setDocumentFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
+        setDocumentFeature(factory, "http://xml.org/sax/features/external-parameter-entities", false);
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        builder.setErrorHandler(new DefaultHandler() {
+            @Override
+            public void error(SAXParseException e) throws SAXException {
+                throw e;
+            }
+
+            @Override
+            public void fatalError(SAXParseException e) throws SAXException {
+                throw e;
+            }
+        });
+        return builder.parse(new InputSource(new StringReader(source)));
+    }
+
+    private static String formatDocument(Document document) {
+        StringBuilder out = new StringBuilder();
+        out.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
+        NodeList nodes = document.getChildNodes();
+        for (int i = 0; i < nodes.getLength(); i++) {
+            Node node = nodes.item(i);
+            if (node.getNodeType() == Node.ELEMENT_NODE) {
+                if (hasBlankLineBefore(node) && out.length() > 0) {
+                    out.append('\n');
+                }
+                writeElementPretty((Element) node, 0, out);
+            } else if (node.getNodeType() == Node.COMMENT_NODE) {
+                if (hasBlankLineBefore(node) && out.length() > 0) {
+                    out.append('\n');
+                }
+                appendIndent(out, 0);
+                out.append("<!--").append(((Comment) node).getData()).append("-->\n");
+            }
         }
+        return out.toString();
+    }
+
+    private static void writeElementPretty(Element element, int depth, StringBuilder out) {
+        NodeList children = element.getChildNodes();
+        boolean hasStructure = false;
+        boolean hasText = false;
+        for (int i = 0; i < children.getLength(); i++) {
+            Node child = children.item(i);
+            int type = child.getNodeType();
+            if (type == Node.ELEMENT_NODE || type == Node.COMMENT_NODE) {
+                hasStructure = true;
+            } else if ((type == Node.TEXT_NODE || type == Node.CDATA_SECTION_NODE)
+                    && child.getNodeValue() != null && !child.getNodeValue().trim().isEmpty()) {
+                hasText = true;
+            }
+        }
+        appendIndent(out, depth);
+        if (hasText) {
+            writeElementInline(element, out);
+            out.append('\n');
+            return;
+        }
+        if (!hasStructure) {
+            writeEmptyElement(element, depth, out);
+            return;
+        }
+        out.append('<').append(element.getTagName());
+        appendStructureAttributes(element.getAttributes(), depth, out);
+        out.append(">\n");
+        for (int i = 0; i < children.getLength(); i++) {
+            Node child = children.item(i);
+            if (child.getNodeType() == Node.ELEMENT_NODE) {
+                if (hasBlankLineBefore(child) && out.charAt(out.length() - 1) == '\n') {
+                    out.append('\n');
+                }
+                writeElementPretty((Element) child, depth + 1, out);
+            } else if (child.getNodeType() == Node.COMMENT_NODE) {
+                if (hasBlankLineBefore(child) && out.charAt(out.length() - 1) == '\n') {
+                    out.append('\n');
+                }
+                appendIndent(out, depth + 1);
+                out.append("<!--").append(((Comment) child).getData()).append("-->\n");
+            }
+        }
+        appendIndent(out, depth);
+        out.append("</").append(element.getTagName()).append(">\n");
+    }
+
+    /**
+     * A short leaf stays on one line. A long leaf opens on its own line and puts each
+     * attribute on a continuation line, so permission/meta-data entries with long names
+     * do not run off a phone screen.
+     */
+    private static void writeEmptyElement(Element element, int depth, StringBuilder out) {
+        String inline = inlineEmptyElement(element);
+        if (depth * 4 + inline.length() <= MAX_INLINE_WIDTH) {
+            out.append(inline).append('\n');
+            return;
+        }
+        out.append('<').append(element.getTagName());
+        appendAttributeLines(element.getAttributes(), depth, out);
+        out.append(" />\n");
+    }
+
+    private static String inlineEmptyElement(Element element) {
+        StringBuilder out = new StringBuilder();
+        out.append('<').append(element.getTagName());
+        NamedNodeMap attributes = element.getAttributes();
+        for (int i = 0; i < attributes.getLength(); i++) {
+            Node attribute = attributes.item(i);
+            out.append(' ').append(attribute.getNodeName()).append("=\"")
+                    .append(escapeAttribute(attribute.getNodeValue())).append('"');
+        }
+        out.append(" />");
+        return out.toString();
+    }
+
+    /**
+     * Android Studio style: namespace declarations stay with the opening tag name
+     * ({@code <manifest xmlns:android="..."}), then ordinary attributes align one per
+     * continuation line. Other structures (application, activity, provider) start with
+     * the tag name alone and follow the same one-attribute-per-line rule.
+     */
+    private static void appendStructureAttributes(NamedNodeMap attributes, int depth,
+                                                  StringBuilder out) {
+        // Emit namespace declarations first even if the platform DOM returns attributes
+        // in a different order (this also keeps the root start tag idiomatic on every JVM).
+        for (int i = 0; i < attributes.getLength(); i++) {
+            Node attribute = attributes.item(i);
+            String name = attribute.getNodeName();
+            if ("xmlns".equals(name) || name.startsWith("xmlns:")) {
+                out.append(' ').append(name).append("=\"")
+                        .append(escapeAttribute(attribute.getNodeValue())).append('"');
+            }
+        }
+        for (int i = 0; i < attributes.getLength(); i++) {
+            Node attribute = attributes.item(i);
+            String name = attribute.getNodeName();
+            if ("xmlns".equals(name) || name.startsWith("xmlns:")) {
+                continue;
+            }
+            out.append('\n');
+            appendIndent(out, depth + 1);
+            out.append(name).append("=\"")
+                    .append(escapeAttribute(attribute.getNodeValue())).append('"');
+        }
+    }
+
+    /** Structures put every attribute on a fresh, deeper-indented line. */
+    private static void appendAttributeLines(NamedNodeMap attributes, int depth, StringBuilder out) {
+        for (int i = 0; i < attributes.getLength(); i++) {
+            Node attribute = attributes.item(i);
+            out.append('\n');
+            appendIndent(out, depth + 1);
+            out.append(attribute.getNodeName()).append("=\"")
+                    .append(escapeAttribute(attribute.getNodeValue())).append('"');
+        }
+    }
+
+    private static void writeElementInline(Element element, StringBuilder out) {
+        writeStartTag(element, out);
+        out.append('>');
+        NodeList children = element.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            Node child = children.item(i);
+            int type = child.getNodeType();
+            if (type == Node.ELEMENT_NODE) {
+                writeElementInline((Element) child, out);
+            } else if (type == Node.TEXT_NODE || type == Node.CDATA_SECTION_NODE) {
+                out.append(escapeText(child.getNodeValue()));
+            } else if (type == Node.COMMENT_NODE) {
+                out.append("<!--").append(((Comment) child).getData()).append("-->");
+            }
+        }
+        out.append("</").append(element.getTagName()).append('>');
+    }
+
+    private static void writeStartTag(Element element, StringBuilder out) {
+        out.append('<').append(element.getTagName());
+        NamedNodeMap attributes = element.getAttributes();
+        for (int i = 0; i < attributes.getLength(); i++) {
+            Node attribute = attributes.item(i);
+            out.append(' ').append(attribute.getNodeName()).append("=\"")
+                    .append(escapeAttribute(attribute.getNodeValue())).append('"');
+        }
+    }
+
+    /**
+     * Returns true when the whitespace immediately before this node contains a blank
+     * line (two or more line breaks). This keeps the user's grouping blank lines while
+     * collapsing runs of multiple empty lines to one.
+     */
+    private static boolean hasBlankLineBefore(Node node) {
+        for (Node prev = node.getPreviousSibling(); prev != null; prev = prev.getPreviousSibling()) {
+            short type = prev.getNodeType();
+            if (type == Node.TEXT_NODE || type == Node.CDATA_SECTION_NODE) {
+                String value = prev.getNodeValue();
+                if (value == null || value.trim().isEmpty()) {
+                    if (value != null && containsBlankLine(value)) {
+                        return true;
+                    }
+                    continue;
+                }
+                return false;
+            }
+            return false;
+        }
+        return false;
+    }
+
+    private static boolean containsBlankLine(String value) {
+        int lineBreaks = 0;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == '\n') {
+                lineBreaks++;
+                if (lineBreaks >= 2) {
+                    return true;
+                }
+            } else if (c != '\r' && c != ' ' && c != '\t') {
+                lineBreaks = 0;
+            }
+        }
+        return false;
+    }
+
+    private static void appendIndent(StringBuilder out, int depth) {
+        for (int i = 0; i < depth; i++) {
+            out.append("    ");
+        }
+    }
+
+    private static String escapeText(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private static ValidationResult error(String message, int line, int column) {
@@ -367,32 +763,6 @@ public final class PermissionXml {
             factory.setFeature(name, value);
         } catch (Throwable ignored) {
         }
-    }
-
-    private static int contentLine(int parserLine, String source) {
-        int line = parserLine - 1;
-        if (line < 1) {
-            line = 1;
-        }
-        int count = 1;
-        int lastContentLine = 1;
-        boolean lineHasContent = false;
-        for (int i = 0; i < source.length(); i++) {
-            char c = source.charAt(i);
-            if (c == '\n') {
-                if (lineHasContent) {
-                    lastContentLine = count;
-                    lineHasContent = false;
-                }
-                count++;
-            } else if (!Character.isWhitespace(c)) {
-                lineHasContent = true;
-            }
-        }
-        if (lineHasContent) {
-            lastContentLine = count;
-        }
-        return Math.min(line, lastContentLine);
     }
 
     private static String cleanSaxMessage(String message) {
@@ -456,75 +826,26 @@ public final class PermissionXml {
         }
     }
 
-    private static String defaultContent(Context context) {
+    private static String defaultContent(Context context) throws IOException {
         Context ctx = context != null ? context : LuaApplication.getInstance();
-        if (ctx != null) {
-            try (InputStream in = ctx.getAssets().open(ASSET_PATH)) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buffer = new byte[4096];
-                int count;
-                while ((count = in.read(buffer)) > 0) {
-                    out.write(buffer, 0, count);
-                }
-                String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
-                if (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
-                    text = text.substring(1);
-                }
-                if (!text.isEmpty()) {
-                    return text;
-                }
-            } catch (Throwable t) {
-                Log.d(TAG, "read assets/" + ASSET_PATH + " failed: " + t);
-            }
+        if (ctx == null) {
+            throw new IOException("Context 不可用，无法读取 Manifest 模板");
         }
-        return DEFAULT_XML;
-    }
-
-    private static String legacyTail(Context context, File projectDir, String base) {
-        File appJson = new File(projectDir, "app.json");
-        if (!appJson.isFile()) {
-            return "";
-        }
-        try {
-            JSONObject json = new JSONObject(readText(appJson));
-            JSONArray permissions = json.optJSONArray("userPermission");
-            if (permissions == null || permissions.length() == 0) {
-                return "";
+        try (InputStream in = ctx.getAssets().open(ASSET_PATH)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = in.read(buffer)) > 0) {
+                out.write(buffer, 0, count);
             }
-            Set<String> existing = new LinkedHashSet<>();
-            ValidationResult current = validate(base);
-            if (current.valid) {
-                existing.addAll(current.permissionNames);
+            String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
+            if (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
+                text = text.substring(1);
             }
-            StringBuilder tail = new StringBuilder();
-            for (int i = 0; i < permissions.length(); i++) {
-                String shortName = permissions.optString(i, "");
-                if (shortName == null || shortName.trim().isEmpty()) {
-                    continue;
-                }
-                shortName = shortName.trim();
-                String fullName = shortName.startsWith("android.permission.")
-                        ? shortName : "android.permission." + shortName;
-                if (!existing.add(fullName)) {
-                    continue;
-                }
-                if (tail.length() == 0 && !base.endsWith("\n")) {
-                    tail.append('\n');
-                }
-                String label = permissionLabel(context, fullName);
-                if (label != null && !label.trim().isEmpty()) {
-                    label = label.replace("--", "- -").replace('\r', ' ').replace('\n', ' ').trim();
-                    if (!label.isEmpty()) {
-                        tail.append("<!-- ").append(label).append(" -->\n");
-                    }
-                }
-                tail.append("<uses-permission android:name=\"")
-                        .append(escapeAttribute(fullName)).append("\" />\n");
+            if (text.isEmpty()) {
+                throw new IOException("Manifest 模板为空");
             }
-            return tail.toString();
-        } catch (Throwable t) {
-            Log.d(TAG, "legacy permissions migration failed: " + t);
-            return "";
+            return text;
         }
     }
 
@@ -546,10 +867,11 @@ public final class PermissionXml {
         return null;
     }
 
-    private static final class PermissionSaxHandler extends DefaultHandler {
+    private static final class ManifestSaxHandler extends DefaultHandler {
         private final LinkedHashSet<String> permissions = new LinkedHashSet<>();
         private Locator locator;
         private int depth;
+        private boolean rootSeen;
         private String semanticMessage;
         private int semanticLine = 1;
         private int semanticColumn = 1;
@@ -566,19 +888,27 @@ public final class PermissionXml {
             if (semanticMessage != null) {
                 return;
             }
-            if (depth == 2) {
-                if (!"uses-permission".equals(qName)) {
-                    fail("根节点下只能包含 <uses-permission> 元素");
+            if (depth == 1) {
+                if (!"manifest".equals(qName)) {
+                    fail("根节点必须是 <manifest>，当前是 <" + qName + ">");
                     return;
                 }
+                String pkg = attributes.getValue("package");
+                if (pkg == null || pkg.trim().isEmpty()) {
+                    fail("根节点 <manifest> 缺少 package 属性");
+                    return;
+                }
+                rootSeen = true;
+            } else if (depth == 2 && "uses-permission".equals(qName)) {
                 String name = attributes.getValue("android:name");
                 if (name == null || name.trim().isEmpty()) {
-                    fail("<uses-permission> 缺少 android:name 属性");
+                    fail("uses-permission 缺少 android:name");
                     return;
                 }
-                permissions.add(name.trim());
-            } else if (depth > 2) {
-                fail("只支持根级的 <uses-permission> 元素，不支持嵌套标签");
+                String trimmed = name.trim();
+                if (!permissions.contains(trimmed)) {
+                    permissions.add(trimmed);
+                }
             }
         }
 
@@ -587,26 +917,13 @@ public final class PermissionXml {
             depth--;
         }
 
-        @Override
-        public void characters(char[] ch, int start, int length) {
-            if (semanticMessage != null) {
-                return;
-            }
-            for (int i = start; i < start + length; i++) {
-                if (!Character.isWhitespace(ch[i])) {
-                    fail("标签之间只能包含空白字符");
-                    return;
-                }
-            }
-        }
-
         private void fail(String message) {
             if (semanticMessage != null) {
                 return;
             }
             semanticMessage = message;
             if (locator != null) {
-                semanticLine = Math.max(1, locator.getLineNumber() - 1);
+                semanticLine = Math.max(1, locator.getLineNumber());
                 semanticColumn = Math.max(1, locator.getColumnNumber());
             }
         }
