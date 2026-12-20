@@ -114,6 +114,7 @@ steps = [
     ('PatchProjectSigningFeature', 'jar-p3-project-signing-feature.jar'),
     ('PatchPackagingModuleCleanup', 'jar-p3-packaging-module-cleanup.jar'),
     ('PatchAppConfigManifestSync', 'jar-p3-app-config-manifest-sync.jar'),
+    ('PatchEditorRestoreGuard', 'jar-p3-editor-restore-guard.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

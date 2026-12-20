@@ -426,6 +426,56 @@ public class LuaEditorFragmentEditor extends s {
         return hange.litefileloader.g.a.a(this.f2436i, hange.litefileloader.g.c.b(file.getName()));
     }
 
+    /**
+     * The activity-scoped tab list survives recreation but this fragment's
+     * selected FileBean field does not. Restore it from the previously selected
+     * path / this fragment's initial content path / first valid tab. All callers
+     * that need the current tab must use this instead of assuming f2438k != null.
+     */
+    @Nullable
+    private FileBean restoreSelectedFileBean() {
+        if (this.f2437j == null || this.f2437j.isEmpty()) {
+            this.f2438k = null;
+            return null;
+        }
+        if (this.f2438k != null && this.f2437j.contains(this.f2438k)) {
+            return this.f2438k;
+        }
+        String preferred = null;
+        try {
+            if (this.l != null && this.l.d() != null) {
+                preferred = this.l.d().getValue();
+            }
+        } catch (Throwable ignored) {
+        }
+        if ((preferred == null || preferred.isEmpty()) && this.f2433f != null) {
+            preferred = this.f2433f.getAbsolutePath();
+        }
+        if (preferred != null) {
+            for (FileBean bean : this.f2437j) {
+                if (bean != null && preferred.equals(bean.file)) {
+                    this.f2438k = bean;
+                    return bean;
+                }
+            }
+        }
+        FileBean firstExisting = null;
+        FileBean first = null;
+        for (FileBean bean : this.f2437j) {
+            if (bean == null || bean.file == null || bean.file.isEmpty()) {
+                continue;
+            }
+            if (first == null) {
+                first = bean;
+            }
+            if (firstExisting == null && new File(bean.file).exists()) {
+                firstExisting = bean;
+            }
+        }
+        this.f2438k = firstExisting != null ? firstExisting : first;
+        return this.f2438k;
+    }
+
     static /* synthetic */ boolean J(Class cls) {
         return (cls.getName().endsWith(".R") || cls.getName().contains("R$")) ? false : true;
     }
@@ -711,7 +761,11 @@ public class LuaEditorFragmentEditor extends s {
 
     /* JADX INFO: Access modifiers changed from: private */
     public void o0() {
-        if (new File(this.f2438k.file).exists()) {
+        FileBean selected = restoreSelectedFileBean();
+        if (selected == null || selected.file == null) {
+            return;
+        }
+        if (new File(selected.file).exists()) {
             return;
         }
         u0(0);
@@ -969,8 +1023,9 @@ public class LuaEditorFragmentEditor extends s {
             GeneralActivity.u(requireActivity(), 7, bundle);
         } else if (itemId == R.id.action_run) {
             p0();
-            if (f() != null) {
-                f().i(this.f2438k.file);
+            FileBean selected = restoreSelectedFileBean();
+            if (f() != null && selected != null && selected.file != null) {
+                f().i(selected.file);
             }
         } else if (itemId == R.id.edit_undo) {
             F().h1();
@@ -1124,9 +1179,12 @@ public class LuaEditorFragmentEditor extends s {
 
     @Override // androidx.fragment.app.Fragment
     public void onStop() {
+        FileBean selected = restoreSelectedFileBean();
         if (this.l != null && f() != null && this.f2437j.size() > 1) {
             this.l.a().setValue(this.f2437j);
-            this.l.f(this.f2438k.file);
+            if (selected != null && selected.file != null) {
+                this.l.f(selected.file);
+            }
         }
         Log.d("fa2", "onStop save");
         p0();
@@ -1161,6 +1219,7 @@ public class LuaEditorFragmentEditor extends s {
             if (value != null && value.size() > 1) {
                 this.f2437j = value;
             }
+            restoreSelectedFileBean();
             this.m.a().observe(getViewLifecycleOwner(), new Observer() { // from class: net.fusionapp.editor.ui.fragment.m
                 @Override // androidx.lifecycle.Observer
                 public final void onChanged(Object obj) {
