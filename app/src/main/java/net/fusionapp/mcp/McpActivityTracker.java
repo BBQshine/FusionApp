@@ -96,10 +96,12 @@ public final class McpActivityTracker {
      * Otherwise the editor's onPause/onStop auto-save can write its stale
      * in-memory buffer over the MCP edit. Finish the resumed EditorActivity,
      * wait until it is destroyed (so its final save completed), then wait for
-     * the existing MainActivity underneath to become resumed again.
+     * the IDE screen underneath to become resumed again. That screen is
+     * normally MainActivity, but may be McpSettingsActivity when MCP was
+     * enabled from 我的 → MCP 服务 before opening a project.
      *
-     * @return true when an EditorActivity was closed and the IDE returned to
-     * the main page; false when no EditorActivity was resumed.
+     * @return true when an EditorActivity was closed and another IDE activity
+     * resumed; false when no EditorActivity was resumed.
      */
     public static boolean leaveEditorForAiEdit() {
         Activity current = getResumedActivity();
@@ -127,11 +129,11 @@ public final class McpActivityTracker {
         while (SystemClock.uptimeMillis() < mainDeadline) {
             Activity resumed = getResumedActivity();
             if (resumed != null && !resumed.isFinishing() && !resumed.isDestroyed()
-                    && MAIN_ACTIVITY.equals(resumed.getClass().getName())) {
+                    && !(resumed instanceof EditorActivity)) {
                 return true;
             }
             SystemClock.sleep(30L);
         }
-        throw new IllegalStateException("项目页已关闭，但 IDE 未回到主页");
+        throw new IllegalStateException("项目页已关闭，但 IDE 未返回可操作页面");
     }
 }

@@ -21,7 +21,6 @@ import net.fusionapp.permission.PermissionDictionary;
 import net.fusionapp.permission.PermissionXml;
 import net.fusionapp.permission.ProjectManifestSync;
 import net.fusionapp.ui.f.e.ProjectListRefresh;
-import net.fusionapp.ui.f.e.ProjectListRefresh;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -135,9 +134,19 @@ public final class McpTools {
             fileWriteProps.put("create_dirs", booleanProp("父目录不存在时是否自动创建，默认 true"));
             TOOLS.add(new ToolSpec("file_write", "写入文件", "写入或覆盖文本文件",
                     "写入或覆盖项目内 UTF-8 文本文件。父目录不存在时默认自动创建。"
-                            + "若 IDE 当前停在项目编辑页，会先退出项目页回到主页再写入，"
+                            + "若 IDE 当前停在项目编辑页，会先退出项目页再写入，"
                             + "避免旧编辑缓存覆盖 AI 写入内容。",
                     schema(fileWriteProps, "project", "path", "content"), false, true));
+
+            JSONObject fileDeleteProps = new JSONObject();
+            fileDeleteProps.put("project", stringProp("项目名"));
+            fileDeleteProps.put("path", stringProp("项目内相对文件路径"));
+            TOOLS.add(new ToolSpec("file_delete", "删除文件", "删除项目内的单个文件",
+                    "删除项目内指定路径的单个文件，不能删除目录或项目根目录。"
+                            + "若 IDE 当前停在项目编辑页，会先退出项目页让编辑器完成保存，"
+                            + "再删除文件，避免旧缓冲区在保存时把已删除文件写回来。"
+                            + "删除后无法恢复，也不提供撤销。",
+                    schema(fileDeleteProps, "project", "path"), false, true));
 
             JSONObject editProps = new JSONObject();
             editProps.put("oldText", stringProp("要被替换的原文，必须与文件内容完全一致"));
@@ -159,7 +168,7 @@ public final class McpTools {
             TOOLS.add(new ToolSpec("file_patch", "补丁修改", "精确文本替换修改文件",
                     "对项目内已有 UTF-8 文本文件按顺序执行精确文本替换。每处 oldText 必须存在；"
                             + "匹配多处时需设置 replaceAll=true。若 IDE 当前停在项目编辑页，"
-                            + "会先退出项目页回到主页再修改，避免旧编辑缓存覆盖修改结果。",
+                            + "会先退出项目页再修改，避免旧编辑缓存覆盖修改结果。",
                     schema(patchProps, "project", "path", "edits"), false, true));
 
             JSONObject searchProps = new JSONObject();
@@ -595,6 +604,8 @@ public final class McpTools {
                 return fileRead(context, args);
             case "file_write":
                 return fileWrite(context, args);
+            case "file_delete":
+                return fileDelete(context, args);
             case "file_patch":
                 return filePatch(context, args);
             case "file_search":
@@ -886,6 +897,40 @@ public final class McpTools {
         result.put("path", relativePath(project, file));
         result.put("bytes", data.length);
         result.put("created", !existed);
+        result.put("returnedToHome", returnedToHome);
+        refreshProjectList();
+        return result;
+    }
+
+    private static JSONObject fileDelete(Context context, JSONObject args) throws Exception {
+        String projectName = requireString(args, "project").trim();
+        File project = resolveProject(context, projectName);
+        String requestedPath = requireString(args, "path");
+        File file = resolveFile(project, requestedPath);
+        if (!file.exists()) {
+            throw new IllegalArgumentException("文件不存在: " + requestedPath);
+        }
+        if (!file.isFile()) {
+            throw new IllegalArgumentException("只能删除文件，不能删除目录: " + requestedPath);
+        }
+
+        // Close the project editor first and wait for its onStop/onDestroy save.
+        // Otherwise that pending save could recreate the file after we delete it.
+        boolean returnedToHome = McpActivityTracker.leaveEditorForAiEdit();
+        if (!file.exists()) {
+            throw new IllegalArgumentException("文件不存在: " + requestedPath);
+        }
+        if (!file.isFile()) {
+            throw new IllegalArgumentException("只能删除文件，不能删除目录: " + requestedPath);
+        }
+        if (!file.delete() || file.exists()) {
+            throw new IOException("无法删除文件: " + relativePath(project, file));
+        }
+
+        JSONObject result = new JSONObject();
+        result.put("project", projectName);
+        result.put("path", relativePath(project, file));
+        result.put("deleted", true);
         result.put("returnedToHome", returnedToHome);
         refreshProjectList();
         return result;
