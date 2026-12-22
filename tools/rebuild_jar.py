@@ -116,6 +116,7 @@ steps = [
     ('PatchAppConfigManifestSync', 'jar-p3-app-config-manifest-sync.jar'),
     ('PatchEditorRestoreGuard', 'jar-p3-editor-restore-guard.jar'),
     ('PatchDeleteFileConfirm', 'jar-p3-delete-file-confirm.jar'),
+    ('PatchLuaDestroyGuard', 'jar-p3-lua-destroy-guard.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:

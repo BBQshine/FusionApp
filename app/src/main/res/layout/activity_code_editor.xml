@@ -108,6 +108,11 @@
             android:paddingEnd="4dp">
 
             <TextView
+                android:id="@+id/code_editor_sel_copy_selection"
+                style="@style/CodeEditorBarAction"
+                android:text="@string/code_editor_copy_selection" />
+
+            <TextView
                 android:id="@+id/code_editor_sel_comment_lines"
                 style="@style/CodeEditorBarAction"
                 android:text="@string/code_editor_comment_lines" />

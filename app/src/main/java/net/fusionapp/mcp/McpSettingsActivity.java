@@ -38,6 +38,7 @@ public final class McpSettingsActivity extends AppCompatActivity {
     private static final int REQUEST_NOTIFICATIONS = 3001;
 
     private SwitchMaterial mEnable;
+    private SwitchMaterial mAutoStart;
     private SwitchMaterial mAllowLan;
     private SwitchMaterial mRequireAuth;
     private View mStatusDot;
@@ -84,6 +85,7 @@ public final class McpSettingsActivity extends AppCompatActivity {
         });
 
         mEnable = findViewById(R.id.mcp_enable);
+        mAutoStart = findViewById(R.id.mcp_auto_start);
         mAllowLan = findViewById(R.id.mcp_allow_lan);
         mRequireAuth = findViewById(R.id.mcp_require_auth);
         mStatusDot = findViewById(R.id.mcp_status_dot);
@@ -106,6 +108,7 @@ public final class McpSettingsActivity extends AppCompatActivity {
         mPort.setText(String.valueOf(McpPrefs.getPort(this)));
         mAllowLan.setChecked(McpPrefs.isAllowLan(this));
         mRequireAuth.setChecked(McpPrefs.isAuthRequired(this));
+        mAutoStart.setChecked(McpPrefs.isAutoStartEnabled(this));
         updateEndpointViews();
         setupListeners();
         refreshStatus();
@@ -146,6 +149,19 @@ public final class McpSettingsActivity extends AppCompatActivity {
             } else {
                 McpPrefs.setEnabled(this, false);
                 McpServerService.stop(this);
+            }
+            refreshStatus();
+        });
+
+        mAutoStart.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (mUpdatingUi) {
+                return;
+            }
+            McpPrefs.setAutoStartEnabled(this, isChecked);
+            if (isChecked && !McpServerService.isRunning()
+                    && !McpServerService.isStarting()) {
+                ensureNotificationPermission();
+                McpAutoStart.startNow(this);
             }
             refreshStatus();
         });

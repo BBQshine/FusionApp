@@ -20,6 +20,7 @@ public final class McpPrefs {
 
     private static final String PREFS_NAME = "mcp_settings";
     private static final String KEY_ENABLED = "enabled";
+    private static final String KEY_AUTO_START = "auto_start";
     private static final String KEY_PORT = "port";
     private static final String KEY_ALLOW_LAN = "allow_lan";
     private static final String KEY_REQUIRE_AUTH = "require_auth";
@@ -39,6 +40,16 @@ public final class McpPrefs {
 
     public static void setEnabled(Context context, boolean enabled) {
         preferences(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
+    }
+
+    /** 打开软件时是否自动启动 MCP 服务。默认关闭，与当前运行开关独立保存。 */
+    public static boolean isAutoStartEnabled(Context context) {
+        return preferences(context).getBoolean(KEY_AUTO_START, false);
+    }
+
+    public static void setAutoStartEnabled(Context context, boolean enabled) {
+        // 同步写入：用户刚拨动开关就强停/重启软件时也不能丢设置。
+        preferences(context).edit().putBoolean(KEY_AUTO_START, enabled).commit();
     }
 
     public static int getPort(Context context) {

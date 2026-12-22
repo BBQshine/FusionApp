@@ -638,8 +638,10 @@ MD5：%s"</string>
     <string name="mcp_service">MCP 服务</string>
     <string name="mcp_subtitle">AI 工具接入</string>
     <string name="mcp_status_title">服务状态</string>
-    <string name="mcp_status_enable">启用 MCP 服务</string>
-    <string name="mcp_status_off">已停止</string>
+<string name="mcp_status_enable">启用 MCP 服务</string>
+<string name="mcp_auto_start">打开软件时自动启动</string>
+<string name="mcp_auto_start_summary">默认关闭；开启后打开 IDE 时自动启动 MCP 服务</string>
+<string name="mcp_status_off">已停止</string>
     <string name="mcp_status_on">运行中</string>
     <string name="mcp_status_starting">正在启动…</string>
     <string name="mcp_status_start_failed">启动失败：%1$s</string>
@@ -774,6 +776,7 @@ MD5：%s"</string>
     <string name="code_editor_comment_lines">注释选中行</string>
     <string name="code_editor_uncomment_lines">取消行注释</string>
     <string name="code_editor_delete_lines">删除选中行</string>
+    <string name="code_editor_copy_selection">复制选中代码</string>
     <string name="code_editor_speak">语音朗读</string>
     <string name="code_editor_replace_selection">替换选中</string>
     <string name="code_editor_uppercase">转为大写</string>

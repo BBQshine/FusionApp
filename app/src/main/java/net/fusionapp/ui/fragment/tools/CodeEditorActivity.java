@@ -358,6 +358,7 @@ public class CodeEditorActivity extends net.fusionapp.a {
 
     private void bindSelectionActionViews() {
         int[] ids = {
+                R.id.code_editor_sel_copy_selection,
                 R.id.code_editor_sel_comment_lines,
                 R.id.code_editor_sel_uncomment_lines,
                 R.id.code_editor_sel_delete_lines,
@@ -509,6 +510,10 @@ public class CodeEditorActivity extends net.fusionapp.a {
             return;
         }
         String source = editor.getText().toString();
+        if (id == R.id.code_editor_sel_copy_selection) {
+            copySelectedCode(source, start, end);
+            return;
+        }
         if (id == R.id.code_editor_sel_comment_lines
                 || id == R.id.code_editor_sel_uncomment_lines) {
             int firstStart = lineStartOffset(source, start);
@@ -558,6 +563,23 @@ public class CodeEditorActivity extends net.fusionapp.a {
                 replaceSourceRange(source, start, end, converted,
                         start + converted.length());
             }
+        }
+    }
+
+    /**
+     * Copy exactly the selected text to the clipboard. Never expand the range
+     * to whole lines and do not change the editor text or selection.
+     */
+    private void copySelectedCode(String source, int start, int end) {
+        if (start < 0 || end <= start || end > source.length()) {
+            return;
+        }
+        String selected = source.substring(start, end);
+        ClipboardManager clipboard =
+                (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(ClipData.newPlainText("Lua code", selected));
+            toast(R.string.copy_success);
         }
     }
 

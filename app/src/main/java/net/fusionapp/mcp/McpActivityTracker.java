@@ -36,6 +36,7 @@ public final class McpActivityTracker {
 
             @Override
             public void onActivityStarted(Activity activity) {
+                McpAutoStart.onActivityStarted(activity);
             }
 
             @Override
@@ -54,6 +55,7 @@ public final class McpActivityTracker {
 
             @Override
             public void onActivityStopped(Activity activity) {
+                McpAutoStart.onActivityStopped(activity);
             }
 
             @Override
