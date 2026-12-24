@@ -294,7 +294,14 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
         scheme.setColor(EditorColorScheme.SELECTED_TEXT_BACKGROUND,
                 dark ? 0xFF3E4A5C : 0xFFB5D5FF);
         editor.setColorScheme(scheme);
-        editor.setIndentGuideColor(dark ? 0x55FFFFFF : 0x33000000);
+        if (net.fusionapp.ui.view.luaeditor.EditorColorStore.isIndentGuideColored(this, dark)) {
+            editor.setIndentGuideColors(
+                    net.fusionapp.ui.view.luaeditor.EditorColorStore.indentGuideColors(this, dark));
+        } else {
+            editor.setIndentGuideColor(
+                    net.fusionapp.ui.view.luaeditor.EditorColorStore
+                            .originalIndentGuideColor(dark));
+        }
     }
 
     private void setupDictionary(List<String> extraNames) {

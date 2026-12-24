@@ -690,8 +690,10 @@ MD5：%s"</string>
     <string name="editor_colors_reset">重置</string>
     <string name="editor_colors_light">浅色</string>
     <string name="editor_colors_dark">深色</string>
-    <string name="editor_colors_preview_desc">当前配色预览</string>
-    <string name="editor_colors_import_json">导入 JSON</string>
+<string name="editor_colors_preview_desc">当前配色预览</string>
+<string name="editor_colors_indent_colored">启用彩色缩进线</string>
+<string name="editor_colors_indent_colored_summary">默认关闭，使用原本的灰色缩进线；开启后按层级使用下方颜色</string>
+<string name="editor_colors_import_json">导入 JSON</string>
     <string name="editor_colors_export_json">导出 JSON</string>
     <string name="editor_colors_reset_title">重置%1$s配色？</string>
     <string name="editor_colors_reset_message">将当前%1$s方案恢复为默认颜色，不会影响另一套方案。</string>

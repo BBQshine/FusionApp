@@ -118,7 +118,11 @@ public class LuaEditor extends FrameLayout {
             scheme.setColor(EditorColorScheme.SELECTION_INSERT, 0xFF1E88E5);
         }
         editor.setColorScheme(scheme);
-        editor.setIndentGuideColor(dark ? 0x55FFFFFF : 0x33000000);
+        if (EditorColorStore.isIndentGuideColored(context, dark)) {
+            editor.setIndentGuideColors(EditorColorStore.indentGuideColors(context, dark));
+        } else {
+            editor.setIndentGuideColor(EditorColorStore.originalIndentGuideColor(dark));
+        }
     }
 
     /** Called when returning from the palette activity, or after a theme change. */

@@ -23,6 +23,7 @@ public class LuaCodeEditor extends CodeEditor {
     private static final int INDENT_UNIT = 2;
 
     private final Paint guidePaint = new Paint();
+    private int[] guideColors = {0x55FFFFFF};
     private final float baseTextSizePx;
 
     public LuaCodeEditor(Context context) {
@@ -45,8 +46,31 @@ public class LuaCodeEditor extends CodeEditor {
     }
 
     public void setIndentGuideColor(int color) {
-        guidePaint.setColor(color);
+        setIndentGuideColors(new int[]{color});
+    }
+
+    /**
+     * Set one color per indentation level, outermost first. Levels beyond the
+     * end of the array cycle back to its start.
+     */
+    public void setIndentGuideColors(int[] colors) {
+        if (colors == null || colors.length == 0) {
+            return;
+        }
+        guideColors = colors.clone();
         invalidate();
+    }
+
+    private int guideColorForLevel(int level) {
+        int[] colors = guideColors;
+        if (colors == null || colors.length == 0) {
+            return 0x55FFFFFF;
+        }
+        int index = level % colors.length;
+        if (index < 0) {
+            index += colors.length;
+        }
+        return colors[index];
     }
 
     @Override
@@ -131,6 +155,13 @@ public class LuaCodeEditor extends CodeEditor {
             if (bottom < 0f || top > getHeight()) {
                 continue;
             }
+            // Guide x is at the indentation column of the block boundary.
+            // Convert that visual offset to a level: 0 spaces -> color 1,
+            // 2 spaces -> color 2, 4 spaces -> color 3, and so on.
+            float unitWidth = getTextPaint().getSpaceWidth() * INDENT_UNIT;
+            float indentWidth = Math.max(0f, x - textStartX);
+            int level = unitWidth > 0f ? Math.round(indentWidth / unitWidth) : 0;
+            guidePaint.setColor(guideColorForLevel(level));
             canvas.drawLine(x, top, x, bottom, guidePaint);
         }
         canvas.restoreToCount(saveCount);
@@ -179,6 +210,7 @@ public class LuaCodeEditor extends CodeEditor {
             }
             float indentWidth = 0f;
             int spaceRun = 0;
+            int level = 0;
             for (int col = 0; col < length; col++) {
                 char ch = lineText.charAt(col);
                 boolean guide = false;
@@ -199,8 +231,10 @@ public class LuaCodeEditor extends CodeEditor {
                 if (guide) {
                     float x = textStartX + indentWidth;
                     if (x >= 0f && x <= getWidth()) {
+                        guidePaint.setColor(guideColorForLevel(level));
                         canvas.drawLine(x, top, x, bottom, guidePaint);
                     }
+                    level++;
                 }
             }
         }

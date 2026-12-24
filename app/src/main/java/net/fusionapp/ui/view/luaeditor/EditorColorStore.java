@@ -22,8 +22,13 @@ public final class EditorColorStore {
     public static final int CUSTOM_BRACKET = 100;
     public static final int CUSTOM_NUMBER = 101;
     public static final int CUSTOM_REQUIRE = 102;
+    /** 缩进参考线按层级取色：第一层用 FIRST，依次递增，超过最后一种后循环。 */
+    public static final int INDENT_GUIDE_FIRST = 110;
+    public static final int INDENT_GUIDE_COUNT = 8;
+    public static final String INDENT_GUIDE_GROUP_TITLE = "缩进线（由外到内）";
 
     private static final String PREFS = "editor_color_schemes";
+    private static final String KEY_INDENT_GUIDE_COLORED = "indent_guide_colored";
 
     public static final class Item {
         public final int slot;
@@ -61,6 +66,7 @@ public final class EditorColorStore {
                     new Item(6, "选中底色", 0xFFB5D5FF, 0xFF3E4A5C),
                     new Item(30, "选中文字", 0xFFFFFFFF, 0xFFFFFFFF)
             }),
+            new Group(INDENT_GUIDE_GROUP_TITLE, indentGuideItems()),
             new Group("语法", new Item[] {
                     new Item(21, "关键字", 0xFFB36B3E, 0xFFD69875),
                     new Item(22, "注释", 0xFF808080, 0xFF808080),
@@ -91,8 +97,40 @@ public final class EditorColorStore {
     private EditorColorStore() {
     }
 
+    private static Item[] indentGuideItems() {
+        // Eight distinct, semi-opaque rainbow steps. They are intentionally
+        // stronger than the old single 20%/33% guide so indentation is easy
+        // to see, while alpha keeps them behind the code visually.
+        int[] light = {
+                0xCCC62828, 0xCCE65100, 0xCC9E7B00, 0xCC2E7D32,
+                0xCC00695C, 0xCC1565C0, 0xCC5E35B1, 0xCCAD1457
+        };
+        int[] dark = {
+                0xCCEF9A9A, 0xCCFFCC80, 0xCCFFF59D, 0xCCA5D6A7,
+                0xCC80DEEA, 0xCC90CAF9, 0xCCCE93D8, 0xCCF48FB1
+        };
+        Item[] items = new Item[INDENT_GUIDE_COUNT];
+        for (int i = 0; i < items.length; i++) {
+            items[i] = new Item(INDENT_GUIDE_FIRST + i,
+                    "第" + (i + 1) + "条缩进线", light[i], dark[i]);
+        }
+        return items;
+    }
+
     public static Group[] groups() {
         return GROUPS;
+    }
+
+    /**
+     * Colors used for indent guides from outermost level to innermost level.
+     * LuaCodeEditor loops over this array when code nests deeper than it.
+     */
+    public static int[] indentGuideColors(Context context, boolean dark) {
+        int[] colors = new int[INDENT_GUIDE_COUNT];
+        for (int i = 0; i < colors.length; i++) {
+            colors[i] = getColor(context, dark, INDENT_GUIDE_FIRST + i);
+        }
+        return colors;
     }
 
     public static int defaultColor(boolean dark, int slot) {
@@ -114,6 +152,25 @@ public final class EditorColorStore {
         prefs(context).edit().putInt(key(dark, slot), color).apply();
     }
 
+    /**
+     * Colored indent guides are opt-in and default off: until enabled, editors
+     * keep the original single gray guide color for that light/dark palette.
+     */
+    public static boolean isIndentGuideColored(Context context, boolean dark) {
+        return prefs(context).getBoolean(
+                key(dark, KEY_INDENT_GUIDE_COLORED), false);
+    }
+
+    public static void setIndentGuideColored(Context context, boolean dark, boolean colored) {
+        prefs(context).edit().putBoolean(
+                key(dark, KEY_INDENT_GUIDE_COLORED), colored).apply();
+    }
+
+    /** The original low-key gray guide used while colored indent guides are off. */
+    public static int originalIndentGuideColor(boolean dark) {
+        return dark ? 0x55FFFFFF : 0x33000000;
+    }
+
     public static void resetMode(Context context, boolean dark) {
         SharedPreferences.Editor editor = prefs(context).edit();
         for (Group group : GROUPS) {
@@ -121,6 +178,7 @@ public final class EditorColorStore {
                 editor.remove(key(dark, item.slot));
             }
         }
+        editor.remove(key(dark, KEY_INDENT_GUIDE_COLORED));
         editor.apply();
     }
 
@@ -130,6 +188,10 @@ public final class EditorColorStore {
 
     private static String key(boolean dark, int slot) {
         return (dark ? "dark_" : "light_") + slot;
+    }
+
+    private static String key(boolean dark, String name) {
+        return (dark ? "dark_" : "light_") + name;
     }
 
     /**
@@ -177,6 +239,7 @@ public final class EditorColorStore {
 
     private static JSONObject modeJson(Context context, boolean dark) throws Exception {
         JSONObject result = new JSONObject();
+        result.put(KEY_INDENT_GUIDE_COLORED, isIndentGuideColored(context, dark));
         for (Group group : GROUPS) {
             for (Item item : group.items) {
                 result.put(String.valueOf(item.slot),
@@ -203,24 +266,43 @@ public final class EditorColorStore {
                 return false;
             }
             Map<String, Integer> pending = new LinkedHashMap<>();
+            Boolean lightColored = optionalColoredFlag(light);
+            Boolean darkColored = optionalColoredFlag(dark);
             for (Group group : GROUPS) {
                 for (Item item : group.items) {
                     stage(pending, light, false, item.slot);
                     stage(pending, dark, true, item.slot);
                 }
             }
-            if (pending.isEmpty()) {
+            if (pending.isEmpty() && lightColored == null && darkColored == null) {
                 return false;
             }
             SharedPreferences.Editor editor = prefs(context).edit();
             for (Map.Entry<String, Integer> entry : pending.entrySet()) {
                 editor.putInt(entry.getKey(), entry.getValue());
             }
+            if (lightColored != null) {
+                editor.putBoolean(key(false, KEY_INDENT_GUIDE_COLORED), lightColored);
+            }
+            if (darkColored != null) {
+                editor.putBoolean(key(true, KEY_INDENT_GUIDE_COLORED), darkColored);
+            }
             editor.apply();
             return true;
         } catch (Throwable error) {
             return false;
         }
+    }
+
+    private static Boolean optionalColoredFlag(JSONObject object) throws Exception {
+        if (object == null || !object.has(KEY_INDENT_GUIDE_COLORED)) {
+            return null;
+        }
+        Object raw = object.get(KEY_INDENT_GUIDE_COLORED);
+        if (!(raw instanceof Boolean)) {
+            throw new IllegalArgumentException("indent_guide_colored must be a boolean");
+        }
+        return (Boolean) raw;
     }
 
     private static void stage(Map<String, Integer> pending, JSONObject object,

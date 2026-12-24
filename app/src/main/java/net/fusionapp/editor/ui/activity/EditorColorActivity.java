@@ -19,6 +19,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import net.fusionapp.R;
 import net.fusionapp.ui.view.luaeditor.EditorColorPreview;
@@ -152,6 +153,31 @@ public final class EditorColorActivity extends AppCompatActivity {
             headingParams.bottomMargin = dp(2);
             mSections.addView(heading, headingParams);
             first = false;
+
+            if (EditorColorStore.INDENT_GUIDE_GROUP_TITLE.equals(group.title)) {
+                View toggleRow = getLayoutInflater().inflate(
+                        R.layout.item_editor_color_switch, mSections, false);
+                final SwitchMaterial toggle =
+                        toggleRow.findViewById(R.id.editor_color_switch);
+                toggle.setChecked(EditorColorStore.isIndentGuideColored(this, mDark));
+                toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                    EditorColorStore.setIndentGuideColored(
+                            EditorColorActivity.this, mDark, isChecked);
+                    refreshUi();
+                });
+                toggleRow.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        toggle.toggle();
+                    }
+                });
+                mSections.addView(toggleRow);
+                if (!toggle.isChecked()) {
+                    // Preserve the original gray indent lines by default and
+                    // reveal the eight per-level color rows only after opting in.
+                    continue;
+                }
+            }
 
             for (final EditorColorStore.Item item : group.items) {
                 View row = getLayoutInflater().inflate(

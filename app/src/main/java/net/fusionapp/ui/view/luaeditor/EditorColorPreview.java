@@ -130,6 +130,31 @@ public final class EditorColorPreview extends View {
         float boxHeight = dp(50, density);
         float left = width - boxWidth - dp(16, density);
         float boxTop = height - boxHeight - dp(14, density);
+
+        // Live indent-guide palette strip: one vertical guide per level, in
+        // the same outer-to-inner order used by LuaCodeEditor. Kept left of
+        // the completion card so every custom color remains visible here.
+        float guideTop = height - dp(84, density);
+        float guideBottom = height - dp(18, density);
+        int guideCount = EditorColorStore.INDENT_GUIDE_COUNT;
+        boolean coloredGuides = EditorColorStore.isIndentGuideColored(getContext(), dark);
+        int originalGuideColor = EditorColorStore.originalIndentGuideColor(dark);
+        float guideSpacing = Math.min(dp(9, density),
+                (left - textStart - dp(8, density)) / Math.max(1, guideCount - 1));
+        if (guideSpacing > 0f) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeWidth(Math.max(dp(1.4f, density), 1f));
+            for (int i = 0; i < guideCount; i++) {
+                paint.setColor(coloredGuides
+                        ? color(EditorColorStore.INDENT_GUIDE_FIRST + i) : originalGuideColor);
+                float guideX = textStart + guideSpacing * i;
+                canvas.drawLine(guideX, guideTop, guideX, guideBottom, paint);
+            }
+            paint.setStrokeCap(Paint.Cap.BUTT);
+            paint.setStyle(Paint.Style.FILL);
+        }
+
         paint.setColor(color(19));
         canvas.drawRoundRect(left, boxTop, left + boxWidth, boxTop + boxHeight,
                 dp(8, density), dp(8, density), paint);
