@@ -10,9 +10,9 @@
    when the message contains "Invalid base64 text" (truncated encrypted chunk -> white screen)
    the Activity is recreated once per process, guarded against a restart loop.
 
-Java fatal crashes are already covered by the engine's com.androlua.CrashHandler, which writes
-crash-*.log into the same files/crash directory; CrashLogger deliberately does not install a
-second uncaught handler (that produced duplicate files per crash).
+The engine still installs its original com.androlua.CrashHandler first. CrashLogger.init then
+installs RuntimeCrashHandler (template Java source) over it: fatal errors are saved as
+crash-*.log in the same files/crash directory before the isolated-process ErrorActivity opens.
 
 CrashLogger itself is Java source in the template module; :template:assembleRelease keeps the
 module's classes.dex as classes2.dex (see injectEngineDex).

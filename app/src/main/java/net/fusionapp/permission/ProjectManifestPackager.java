@@ -27,6 +27,15 @@ public final class ProjectManifestPackager {
 
     private static final String TAG = "FusionBuild";
     private static final int TEMPLATE_FRAMEWORK_VERSION = 35;
+    private static final String ERROR_ACTIVITY_NAME = "net.fusionapp.crash.ErrorActivity";
+    private static final String ERROR_ACTIVITY_DECLARATION =
+            "        <activity\n"
+            + "            android:name=\"" + ERROR_ACTIVITY_NAME + "\"\n"
+            + "            android:excludeFromRecents=\"true\"\n"
+            + "            android:exported=\"false\"\n"
+            + "            android:launchMode=\"singleTask\"\n"
+            + "            android:process=\":crash\"\n"
+            + "            android:theme=\"@style/ErrorTheme\" />\n";
 
     private ProjectManifestPackager() {
     }
@@ -54,6 +63,12 @@ public final class ProjectManifestPackager {
             String reason = check.message + (check.line > 0 ? "（第 " + check.line + " 行）" : "");
             throw new IllegalStateException("AndroidManifest.xml 校验失败：" + reason);
         }
+
+        // Projects created before the template crash page existed keep an older
+        // copy of the manifest preset in their own directory. Inject the
+        // template-owned crash activity into the compiled copy so every
+        // packaged app can launch ErrorActivity without editing user projects.
+        sourceText = ensureCrashActivity(sourceText);
 
         File resources = new File(targetManifest.getParentFile(), "resources.arsc");
         if (!resources.isFile()) {
@@ -116,6 +131,23 @@ public final class ProjectManifestPackager {
         }
         Log.i(TAG, "AndroidManifest.xml compiled from project preset, "
                 + binary.length + " bytes");
+    }
+
+    /**
+     * Adds the template's isolated crash-screen component to the manifest that
+     * is compiled into the APK. The project's own AndroidManifest.xml is left
+     * untouched; newer manifests may already contain the declaration.
+     */
+    public static String ensureCrashActivity(String manifest) {
+        if (manifest == null || manifest.contains(ERROR_ACTIVITY_NAME)) {
+            return manifest;
+        }
+        int close = manifest.lastIndexOf("</application>");
+        if (close < 0) {
+            throw new IllegalStateException("AndroidManifest.xml 缺少 application 结束标签");
+        }
+        return manifest.substring(0, close) + ERROR_ACTIVITY_DECLARATION
+                + manifest.substring(close);
     }
 
     private static String messageOf(Throwable error) {

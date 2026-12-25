@@ -38,6 +38,13 @@
                 <data android:scheme="fusion" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="net.fusionapp.crash.ErrorActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":crash"
+            android:theme="@style/ErrorTheme" />
         <provider
             android:name="net.fusionapp.core.MyFileProvider"
             android:authorities="{{PACKAGE_NAME}}.FileProvider"

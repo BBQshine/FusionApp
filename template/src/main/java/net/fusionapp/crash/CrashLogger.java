@@ -16,8 +16,9 @@ import java.util.Locale;
  * One file per event, named lua-yyyyMMdd-HHmmss-SSS.log.
  *
  * <p>Called from the engine's error runnable and from h.b()'s LuaException catch (see
- * tools/patch_template_crash.py). Java fatal crashes are covered by the engine's own
- * com.androlua.CrashHandler, which already writes crash-*.log into the same directory.</p>
+ * tools/patch_template_crash.py). Fatal Java/background exceptions are handled by
+ * RuntimeCrashHandler (installed from init below), which writes crash-*.log into the
+ * same directory and opens the template's ErrorActivity; Lua-only errors stay here.</p>
  */
 public final class CrashLogger {
 
@@ -32,6 +33,7 @@ public final class CrashLogger {
     public static void init(Context context) {
         if (context != null) {
             sContext = context.getApplicationContext();
+            RuntimeCrashHandler.install(sContext);
         }
     }
 

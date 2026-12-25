@@ -1135,6 +1135,9 @@ public class LuaEditorFragmentEditor extends s {
         LuaEditor editor = this.d;
         if (editor != null) {
             editor.refreshColorScheme();
+            // Entering the project code page must focus the editor so its blinking
+            // caret is visible immediately (sora hides the caret while unfocused).
+            editor.requestEditorFocus();
         }
         this.mAutoSaveHandler.removeCallbacks(this.mAutoSaveTick);
         this.mAutoSaveHandler.postDelayed(this.mAutoSaveTick, 1500L);

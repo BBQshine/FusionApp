@@ -45,6 +45,11 @@ import net.fusionapp.ui.view.luaeditor.myopicmobile.textwarrior.common.h;
 public class LuaEditor extends FrameLayout {
 
     private static final String PREF_WORD_WRAP = "code_editor_word_wrap";
+    // Project editor caret: white, 2dp and blinking, like a conventional editor caret.
+    // On a light background use a dark color so the caret remains visible.
+    private static final float PROJECT_CURSOR_WIDTH_DP = 2f;
+    private static final int PROJECT_CURSOR_DARK = 0xFFFFFFFF;
+    private static final int PROJECT_CURSOR_LIGHT = 0xFF1565C0;
 
     private final LuaCodeEditor editor;
     private final LuaLanguage language = new LuaLanguage();
@@ -116,8 +121,27 @@ public class LuaEditor extends FrameLayout {
             scheme.setColor(EditorColorScheme.TEXT_SELECTED, 0xFFFFFFFF);
             scheme.setColor(EditorColorScheme.SELECTION_HANDLE, 0xFF1E88E5);
             scheme.setColor(EditorColorScheme.SELECTION_INSERT, 0xFF1E88E5);
+        } else {
+            // The normal project editor uses a white caret; light mode keeps a dark
+            // caret so it is still visible on the light background.
+            scheme.setColor(EditorColorScheme.SELECTION_INSERT,
+                    dark ? PROJECT_CURSOR_DARK : PROJECT_CURSOR_LIGHT);
         }
         editor.setColorScheme(scheme);
+        float density = getResources().getDisplayMetrics().density;
+        if (referenceSelectionStyle) {
+            // Tools' standalone editor keeps sora's original thin blinking caret.
+            editor.setCursorWidth(1.5f * density);
+            editor.setCursorAnimationEnabled(true);
+            editor.setCursorBlinkPeriod(io.github.rosemoe.sora.widget.CodeEditor
+                    .DEFAULT_CURSOR_BLINK_PERIOD);
+        } else {
+            editor.setCursorWidth(Math.max(2f,
+                    PROJECT_CURSOR_WIDTH_DP * density));
+            editor.setCursorAnimationEnabled(true);
+            editor.setCursorBlinkPeriod(io.github.rosemoe.sora.widget.CodeEditor
+                    .DEFAULT_CURSOR_BLINK_PERIOD);
+        }
         if (EditorColorStore.isIndentGuideColored(context, dark)) {
             editor.setIndentGuideColors(EditorColorStore.indentGuideColors(context, dark));
         } else {
