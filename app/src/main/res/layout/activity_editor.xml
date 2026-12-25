@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:theme="@style/Toolbar"
             app:contentInsetEnd="@dimen/small_padding"
-            app:layout_scrollFlags="enterAlways|scroll|snap"
+            app:layout_scrollFlags="noScroll"
             app:titleTextAppearance="@style/Toolbar.Title" />
 
         <net.lucode.hackware.magicindicator.MagicIndicator

@@ -4,7 +4,6 @@
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
     android:orientation="vertical"
-    android:paddingBottom="?actionBarSize"
     app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
     <net.fusionapp.ui.view.luaeditor.LuaEditor

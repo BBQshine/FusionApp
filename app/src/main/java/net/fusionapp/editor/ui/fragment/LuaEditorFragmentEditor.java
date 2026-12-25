@@ -1136,8 +1136,11 @@ public class LuaEditorFragmentEditor extends s {
         if (editor != null) {
             editor.refreshColorScheme();
             // Entering the project code page must focus the editor so its blinking
-            // caret is visible immediately (sora hides the caret while unfocused).
-            editor.requestEditorFocus();
+            // caret is visible (sora hides the caret while unfocused). Post the
+            // request instead of stealing focus inside onResume: the document is
+            // still being restored/layout is not settled there and synchronous
+            // focus+animation could block the editor on some projects.
+            editor.requestEditorFocusWhenReady();
         }
         this.mAutoSaveHandler.removeCallbacks(this.mAutoSaveTick);
         this.mAutoSaveHandler.postDelayed(this.mAutoSaveTick, 1500L);

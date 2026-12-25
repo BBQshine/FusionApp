@@ -60,6 +60,7 @@ public class LuaEditor extends FrameLayout {
     private g selectionListener;
     private SubscriptionReceipt<SelectionChangeEvent> selectionReceipt;
     private boolean referenceSelectionStyle;
+    private boolean pendingEditorFocus;
 
     public LuaEditor(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -135,12 +136,20 @@ public class LuaEditor extends FrameLayout {
             editor.setCursorAnimationEnabled(true);
             editor.setCursorBlinkPeriod(io.github.rosemoe.sora.widget.CodeEditor
                     .DEFAULT_CURSOR_BLINK_PERIOD);
+            editor.setVerticalExtraSpaceFactor(0.5f);
         } else {
             editor.setCursorWidth(Math.max(2f,
                     PROJECT_CURSOR_WIDTH_DP * density));
-            editor.setCursorAnimationEnabled(true);
+            // Keep the 500ms blink, but do not run the move/fade cursor animator:
+            // that extra animation is not needed for blinking and adds focus-time
+            // invalidation/layout work while a project page is being opened.
+            editor.setCursorAnimationEnabled(false);
             editor.setCursorBlinkPeriod(io.github.rosemoe.sora.widget.CodeEditor
                     .DEFAULT_CURSOR_BLINK_PERIOD);
+            // sora defaults to reserving half a viewport of scrollable empty space
+            // below the final line. At the bottom of a short file that looks like a
+            // large broken blank area, so keep the end of the document at the viewport end.
+            editor.setVerticalExtraSpaceFactor(0f);
         }
         if (EditorColorStore.isIndentGuideColored(context, dark)) {
             editor.setIndentGuideColors(EditorColorStore.indentGuideColors(context, dark));
@@ -215,6 +224,27 @@ public class LuaEditor extends FrameLayout {
 
     public void requestEditorFocus() {
         editor.requestFocus();
+    }
+
+    /**
+     * Focus after the current lifecycle callback/layout pass instead of grabbing
+     * focus synchronously from Fragment.onResume. This lets the restored document
+     * settle first, avoiding focus/animation work racing with page creation.
+     */
+    public void requestEditorFocusWhenReady() {
+        if (pendingEditorFocus || editor.isFocused()) {
+            return;
+        }
+        pendingEditorFocus = true;
+        editor.post(new Runnable() {
+            @Override
+            public void run() {
+                pendingEditorFocus = false;
+                if (editor.isAttachedToWindow() && editor.isShown()) {
+                    editor.requestFocus();
+                }
+            }
+        });
     }
 
     public int getSelectionStart() {
