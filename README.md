@@ -2,7 +2,7 @@
 
 ![visitors](https://visitor-badge.laobi.icu/badge?page_id=BBQshine.FusionApp)
 
-# FusionApp 2.1.0
+# FusionApp 2.1.1
 
 **逆向重建的 Android Studio 工程** — 从官方混淆 APK 还原出可编译、可安装、可运行的完整 Gradle 项目
 
@@ -20,7 +20,7 @@
 
 FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在手机上新建工程、编写 Lua 代码与界面配置，然后一键打包成独立的 APK。
 
-本仓库是 **FusionApp 2.1.0**（包名 `net.fusionapp`，versionCode 39，targetSdk 34）的完整逆向重建工程。最初基于官方 **2.0.0-beta8.7.2**（versionCode 27）APK 还原，随后持续修复并升级；官方包经过 R8 混淆与裁剪，本项目以原版 APK 为基准，还原了资源、清单、Lua 脚本和可编译源码；无法还原为源码的类以原始字节码形式提供。目标不是“能看的反编译文本”，而是 **能直接用 Android Studio 打开、Sync、编译、安装运行** 的工程。
+本仓库是 **FusionApp 2.1.1**（包名 `net.fusionapp`，versionCode 40，targetSdk 34）的完整逆向重建工程。最初基于官方 **2.0.0-beta8.7.2**（versionCode 27）APK 还原，随后持续修复并升级；官方包经过 R8 混淆与裁剪，本项目以原版 APK 为基准，还原了资源、清单、Lua 脚本和可编译源码；无法还原为源码的类以原始字节码形式提供。目标不是“能看的反编译文本”，而是 **能直接用 Android Studio 打开、Sync、编译、安装运行** 的工程。
 
 - 🧱 两个模块：`app`（IDE 本体）+ `template`（打包模板）
 - ✅ `gradlew :app:assembleDebug` 构建通过，资源 ID / Lua / 清单 / 组件与原包逐项对齐
@@ -51,7 +51,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 图标仓库 | “我的 → 图标仓库”：本地图标（972 个 / 16 个中文分类）与网络图标（iconfont.cn 搜索 / 分页 / 滚动加载）；支持保存到相册、导出 SVG、分享、制作图标；保留旧 `IconsLibraryActivity` 入口别名 |
 | 开发辅助 | API 浏览器（类 / 成员索引，复制 `import` 代码）、Lua 官方手册、导入分析（后台执行 + 预建索引）、语法查错、类详情；文件浏览器删除文件改为明确确认（文件名 + 绝对路径 + 不可恢复提示，不再弹算术验证） |
 | 预览调试台 | 仅 IDE 预览时出现的悬浮控制台，捕获 `print`/`error`/`assert` 与运行时 / 语法错误 |
-| 稳定性 | Splash 跟随主题（浅色 #FAFAFA / 深色 #1B1B1B）、ErrorActivity、崩溃日志、覆盖安装自动刷新资源；手势提示线 / 导航栏随主题明暗适配；编辑器 onStop 空 FileBean / 恢复期空 ViewConfig 修复（多 tab 与进程重建后完整恢复） |
+| 稳定性 | Splash 跟随主题（浅色 #FAFAFA / 深色 #1B1B1B）、ErrorActivity、崩溃日志、覆盖安装自动刷新资源；手势提示线 / 导航栏随主题明暗适配；编辑器 onStop 空 FileBean / 恢复期空 ViewConfig 修复（多 tab 与进程重建后完整恢复）；模板新增同款 ErrorActivity 崩溃报告页（未捕获异常先存盘，独立 :crash 进程，仅手机 / 崩溃信息，可复制 / 重启） |
 | 工具页 | Lua 教学手册（`assets/manual/code.zip`：分类 / 全文搜索 / 代码 Dialog + 一键复制 + 语法高亮；“我的 → 教学手册”入口同样进入 Lua 教学手册）、项目内替换（`.lua` / `.aly` 字面量批量替换）、DEX仓库（内置 27 个 DEX，多选添加到工程 `libs`）、备份源码（多选 / 全选工程，每工程单独压成 .fap 再合并为 ZIP，经 SAF 保存到 Download；.fap 根目录直接为工程内部文件）、还原已备份源码（选择备份 ZIP / 单个 .fap，同名工程确认覆盖，失败回滚） |
 | 代码编辑器 | 工具页独立编辑器：Lua 高亮 / 补全 / 缩进参考线、代码片段 BottomSheet（9 类 111 条）、42 键横向符号条（粘贴固定）、选区蓝色高亮与上下文操作（最前“复制选中代码”原样复制选区）、SAF 读取 / 保存、草稿；运行无需建工程，自动装载 DEX 仓库 27 个 DEX 并自动加载 import / loadlayout 等基础库；“导入分析”可识别缺失的 Java 类并多选导入 |
 | MCP 服务 | “我的 → MCP 服务”：内置 MCP Streamable HTTP 服务（默认 `127.0.0.1:8765`），41 个工具覆盖项目 / 文件 / 页面 / 菜单 / 标签 / 图标（本地 + 网络）/ 配置 / 权限 / 运行预览 / 日志、只读 API 浏览器、独立代码编辑器（4 个）与 Lua 教学手册（4 个）；支持局域网、令牌鉴权、前台服务通知（Android 14 specialUse）；“打开软件时自动启动”开关默认关闭 |
@@ -74,6 +74,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 - **编辑器配色**：溢出菜单进入；浅色 / 深色两套方案独立保存（24 个基础色槽 + 8 个缩进线色槽 110–117），实时预览、重置、JSON 导入 / 导出；色槽使用 IDE 自带颜色选择器，修改后返回编辑器立即生效；新增“启用彩色缩进线”开关（默认关闭，使用原版灰色；开启后按层级使用 8 色递进，浅 / 深两套独立）
 - **自动换行**：溢出菜单“编辑器配色”下方新增开关（默认关闭，SharedPreferences `code_editor_word_wrap` 持久化），切换即时生效并跨重开工程保持
 - **搜索 / 跳转输入**：溢出菜单“转到 → 搜索 / 跳转”的输入框文字与 hint 跟随日夜主题切换颜色（深色浅字 / 浅色深字）
+- **光标**：项目编辑器光标 2dp（深色纯白 / 浅色深蓝）、约 500ms 闪烁；进入代码页或从后台 / 配色页返回自动聚焦，光标立即显示（Tools 独立编辑器保持 1.5dp 蓝色闪烁）
 - **选择柄自动滚动**：修复 sora-editor 边缘滚动加速不生效的问题（`isSameSign` 阈值 / 初始步长 8dp → 12dp）
 - **搜索**：内置搜索；空查询时点“下一个 / 上一个”不再崩溃
 - **语法查错**：“代码 → 语法查错”用本地 `loadstring` 只编译不执行，不再下载远程脚本
@@ -105,7 +106,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 ### 打包模板（`template` 模块）
 
 - 打包产物底座 `net.fusionapp.core`：资源 / 清单 / Lua / so 可修改，引擎类使用原始 dex（不重新编译）；**targetSdk 34**（compileSdk 35、minSdk 23）
-- 构建时由 D8 合并引擎 dex、模块类（`CrashLogger`、`LuaErrorRecovery`、`LuaCallbackFallback`、`HttpGuard`、`WebMediaPermission*`、`WebVideoFullscreenHelper`、`HiddenApiCompat`、`DexReadOnlyCompat`）与 `hiddenapibypass-6.2.jar` → **单一 `classes.dex`**（5,629,744 字节 / 5,199 类 / 44,263 method refs / 36,908 field refs）；模板 APK 4,943,295 字节（`injectEngineDex` 保留原 STORED 条目与 CRC，`resources.arsc` / `.so` 等不被压缩，由 zipalign 对齐）；模板内置 arm64-v8a + armeabi-v7a 各 14 个 .so
+- 构建时由 D8 合并引擎 dex、模块类（`CrashLogger`、`ErrorActivity`、`RuntimeCrashHandler`、`CrashReportFiles`、`LuaErrorRecovery`、`LuaCallbackFallback`、`HttpGuard`、`WebMediaPermission*`、`WebVideoFullscreenHelper`、`HiddenApiCompat`、`DexReadOnlyCompat`）与 `hiddenapibypass-6.2.jar` → **单一 `classes.dex`**（5,635,936 字节 / 5,204 类 / 44,304 method refs / 36,919 field refs）；模板 APK 4,951,812 字节（`injectEngineDex` 保留原 STORED 条目与 CRC，`resources.arsc` / `.so` 等不被压缩，由 zipalign 对齐）；模板内置 arm64-v8a + armeabi-v7a 各 14 个 .so
 - 引擎补丁：`LuaApplication` 目录私有化、崩溃日志、SSL 弹窗错误码转字符串、`BasePagerAdapter` 返回键保护、WindowInsets 回调兜底；targetSdk 34 适配：`FusionApplication.onCreate` 调用 `HiddenApiCompat.install()`（LSPosed HiddenApiBypass 6.2，恢复 `luajava.bindClass` / `new` / `override` 对隐藏 API 的反射）、`DexMaker.generateClassLoader` 与 `LuaDexLoader.loadDex` 在加载前把生成 jar / 项目 libs DEX 置为只读副本（`DexReadOnlyCompat.prepare`）；移除 `WelcomeActivity` 的 `isTaskRoot()` 提前结束分支
 - WebView 图片上传 / 相机麦克风权限、视频全屏沉浸式（与 IDE 侧一致）
 - 模板内置 `HttpGuard` 防抓包：检测到抓包 / TLS MITM 后进入进程内全局阻断（sticky，不自动恢复）；Lua `Http` 请求直接失败、回调 `content=nil`，模板 WebView / AgentWeb 请求返回本地 503，已注册 WebView 停止加载并禁止联网；不再把业务请求改写为百度，也不再发送原请求的 Cookie / Header / Body（仅模板启用）
@@ -124,7 +125,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.1.0-r29`（最新） | `FusionApp-2.1.0-r29-arm64.apk` | 24,287,469 字节 | `9ee61ae4d0d03279021f7eb3e6e0ddda8b772f8fd9422d4354c96fd2595216b4` |
+| `v2.1.1-r30`（最新） | `FusionApp-2.1.1-r30-arm64.apk` | 24,296,474 字节 | `51d4caa1ed1979a646bb556ff8943b09b53a7fc043c7771109333bc514c7f8f8` |
+| `v2.1.0-r29` | `FusionApp-2.1.0-r29-arm64.apk` | 24,287,469 字节 | `9ee61ae4d0d03279021f7eb3e6e0ddda8b772f8fd9422d4354c96fd2595216b4` |
 | `v2.0.9-r28` | `FusionApp-2.0.9-r28-arm64.apk` | 24,282,851 字节 | `16ba9fb641bc17d4d1613a14ef3338a92b02452b4434db7ba30bb88428cd938c` |
 | `v2.0.8-r27` | `FusionApp-2.0.8-r27-arm64.apk` | 24,280,615 字节 | `6bcf0fe63760a270a9605d45623b5a5ff8c9a13857d81b5ff95e7c9cd46b87e1` |
 | `v2.0.7-r26` | `FusionApp-2.0.7-r26-arm64.apk` | 24,279,202 字节 | `01778655311d2492896bca3e4981b3cb723a26ca4748fef1edc76d0c9b1c7bd7` |
@@ -156,9 +158,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 **安装注意**
 
-- r29 为 **2.1.0 / versionCode 39 / targetSdk 34**；r28 为 2.0.9 / versionCode 38，r27 为 2.0.8 / versionCode 37，r26 为 2.0.7 / versionCode 36，r25 为 2.0.6 / versionCode 35，r24 为 2.0.5.fix / versionCode 34，r23 为 2.0.5 / versionCode 33，r22 为 2.0.4 / versionCode 32，r21 为 2.0.3 / versionCode 31，r20 为 2.0.2.fix / versionCode 30，r19 为 2.0.2 / versionCode 29，r18 为 2.0.1 / versionCode 28，r2–r17 为 2.0.0-beta8.7.2 / versionCode 27。本仓库签名与官方不同 → **无法覆盖安装官方 FusionApp**（如已装官方版请先卸载）；r29 可覆盖安装本仓库此前所有同签名版本（versionCode 更高，保留用户数据）。
-- `r29` 为最新构建（升级 2.1.0：编辑器配色新增可选“彩色缩进线”——默认仍为原版灰色，可在“编辑器配色 → 缩进线（由外到内）”按浅 / 深主题开启，8 个缩进线色槽按层级 8 色递进），可覆盖安装本仓库此前版本（同签名）；`r28`、`r27`、`r26`、`r25`、`r24`、`r23`、`r22`、`r21`、`r20`、`r19`、`r18`、`r17`、`r16`、`r15`、`r14`、`r13`、`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.1.0-r29` → `dff50f6`，`v2.0.9-r28` → `7617f17`，`v2.0.8-r27` → `3ad9362`，`v2.0.7-r26` → `5bf3dca`，`v2.0.6-r25` → `b3a97b3`，`v2.0.5.fix-r24` → `bf5d6c2`，`v2.0.5-r23` → `0f64ff7`，`v2.0.4-r22` → `d787bdd`，`v2.0.3-r21` → `222f27e`，`v2.0.2.fix-r20` → `85aff9c`，`v2.0.2-r19` → `c4126b9`，`v2.0.1-r18` → `9aafa79`，`v2.0.0-beta8.7.2-r17` → `76dbde3`，`v2.0.0-beta8.7.2-r16` → `5a8843d`，`v2.0.0-beta8.7.2-r15` → `edfc7b6`，`v2.0.0-beta8.7.2-r14` → `274c678`，`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- r30 为 **2.1.1 / versionCode 40 / targetSdk 34**；r29 为 2.1.0 / versionCode 39，r28 为 2.0.9 / versionCode 38，r27 为 2.0.8 / versionCode 37，r26 为 2.0.7 / versionCode 36，r25 为 2.0.6 / versionCode 35，r24 为 2.0.5.fix / versionCode 34，r23 为 2.0.5 / versionCode 33，r22 为 2.0.4 / versionCode 32，r21 为 2.0.3 / versionCode 31，r20 为 2.0.2.fix / versionCode 30，r19 为 2.0.2 / versionCode 29，r18 为 2.0.1 / versionCode 28，r2–r17 为 2.0.0-beta8.7.2 / versionCode 27。本仓库签名与官方不同 → **无法覆盖安装官方 FusionApp**（如已装官方版请先卸载）；r30 可覆盖安装本仓库此前所有同签名版本（versionCode 更高，保留用户数据）。
+- `r30` 为最新构建（升级 2.1.1：模板新增同款 ErrorActivity 崩溃报告页——未捕获异常先存盘、独立 :crash 进程展示，仅手机 / 崩溃信息；项目代码编辑器光标改白色 / 浅色深蓝 2dp 闪烁，进入代码页自动聚焦），可覆盖安装本仓库此前版本（同签名）；`r29`、`r28`、`r27`、`r26`、`r25`、`r24`、`r23`、`r22`、`r21`、`r20`、`r19`、`r18`、`r17`、`r16`、`r15`、`r14`、`r13`、`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.1.1-r30` → `1b1863b`，`v2.1.0-r29` → `dff50f6`，`v2.0.9-r28` → `7617f17`，`v2.0.8-r27` → `3ad9362`，`v2.0.7-r26` → `5bf3dca`，`v2.0.6-r25` → `b3a97b3`，`v2.0.5.fix-r24` → `bf5d6c2`，`v2.0.5-r23` → `0f64ff7`，`v2.0.4-r22` → `d787bdd`，`v2.0.3-r21` → `222f27e`，`v2.0.2.fix-r20` → `85aff9c`，`v2.0.2-r19` → `c4126b9`，`v2.0.1-r18` → `9aafa79`，`v2.0.0-beta8.7.2-r17` → `76dbde3`，`v2.0.0-beta8.7.2-r16` → `5a8843d`，`v2.0.0-beta8.7.2-r15` → `edfc7b6`，`v2.0.0-beta8.7.2-r14` → `274c678`，`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -190,7 +192,7 @@ FA2/
 │   │   ├── classes.dex           # 引擎字节码（已打补丁，不重编）
 │   │   ├── classes-original.dex  # 原始引擎备份
 │   │   └── original-app.apk      # 原始模板备份
-│   ├── src/main/                 # CrashLogger / LuaCallbackFallback / HttpGuard / WebMediaPermission* / HiddenApiCompat / DexReadOnlyCompat 等源码 + 资源 / 清单 / lua / so
+│   ├── src/main/                 # CrashLogger / ErrorActivity / RuntimeCrashHandler / CrashReportFiles / LuaCallbackFallback / HttpGuard / WebMediaPermission* / HiddenApiCompat / DexReadOnlyCompat 等源码 + 资源 / 清单 / lua / so
 │   └── stable-ids.txt            # 模板资源 ID 表（3063 项）
 ├── decompiled/java/              # 无法编译的 jadx 参考源码（254 个 .java，不参与编译）
 ├── tools/                        # 逆向、补丁与校验脚本
@@ -396,12 +398,12 @@ android.enableResourceOptimizations=false
 | 根目录 `lua/` | 22 个文件，SHA-256 与原包一致 |
 | 清单组件 | 37 个 application / activity / service / provider / receiver 均能在 dex 中找到 |
 | dex 内部引用（`tools/VerifyLinks.java`） | 10014 个类，仅 4 处指向 API 33+ 已移除的框架方法（原包同样如此） |
-| 模板单 dex | 5,629,744 字节 / 5,199 类 / 44,263 method refs / 36,908 field refs |
+| 模板单 dex | 5,635,936 字节 / 5,204 类 / 44,304 method refs / 36,919 field refs |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
 | 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
-| 发布包 `v2.1.0-r29` | 24,287,469 字节（versionCode 39 / versionName 2.1.0 / targetSdk 34）；内嵌模板与 `template-release-injected.apk` 内容一致（4,943,295 字节，单 `classes.dex` 5,629,744 字节）；含编辑器配色可选“彩色缩进线”（默认灰色，按层级 8 色，浅 / 深独立开关）等 |
-| 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之内容一致（除 `META-INF` 签名时间戳）；`injectEngineDex` 保留 STORED 条目，`resources.arsc` method=0、data offset 1982736（%4=0），`zipalign -c -P 16 4` 通过；模板含 arm64-v8a + armeabi-v7a 各 14 个 .so |
-| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（41 工具 / 鉴权 / 局域网 / 图标 / 代码编辑器 / 教学手册 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复、编辑页深浅色切换不卡死、编辑器配色、DEX仓库、中文文件名打包与 APK V2 签名、调试器 print Toast、中文页面名、独立代码编辑器、LuaToSo 二进制字节码、教学手册重定向与中文函数名、代码编辑器基础库自动加载与导入分析、targetSdk 34（只读 DEX / 隐藏 API）、本地 / 网络图标仓库、Splash 与手势提示线深浅色适配、MCP 新工具与精简均验证通过；另在 Android 17（Xiaomi 2410DPN6CC / SDK 37）验证权限桥接与“所有文件访问权限”修复；Android 15 另验证 Mainfest预设（完整清单 / 格式化 / 符号栏 / 编译打包）、APK优化（媒体 STORED + 4K 对齐）与签名密钥（默认签名 / JKS / 多方案）、源码备份 / 还原、模块 LuaToSO、双 ABI 原生库、LuaToSo 双 ABI loader（含强制 32 位进程运行）、app 配置 ↔ 清单同步、主题切换 FAB、主页列表刷新、代码编辑器自动换行 / Search 主题适配、编辑器恢复（多 tab / 进程重建）、IDE 删除确认、MCP file_delete（41 工具）、FusionActivity 销毁 LuaState 保护、编辑器配色彩色缩进线（opt-in） |
+| 发布包 `v2.1.1-r30` | 24,296,474 字节（versionCode 40 / versionName 2.1.1 / targetSdk 34）；内嵌模板与 `template-release-injected.apk` 内容一致（4,951,812 字节，单 `classes.dex` 5,635,936 字节）；含模板同款 ErrorActivity 崩溃报告页（独立 :crash 进程）、项目编辑器白色 2dp 闪烁光标与自动聚焦等 |
+| 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之内容一致（除 `META-INF` 签名时间戳）；`injectEngineDex` 保留 STORED 条目，`resources.arsc` method=0、data offset 1984732（%4=0），`zipalign -c -P 16 4` 通过；模板含 arm64-v8a + armeabi-v7a 各 14 个 .so、manifest 含 `net.fusionapp.crash.ErrorActivity`（`process=":crash"`） |
+| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（41 工具 / 鉴权 / 局域网 / 图标 / 代码编辑器 / 教学手册 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复、编辑页深浅色切换不卡死、编辑器配色、DEX仓库、中文文件名打包与 APK V2 签名、调试器 print Toast、中文页面名、独立代码编辑器、LuaToSo 二进制字节码、教学手册重定向与中文函数名、代码编辑器基础库自动加载与导入分析、targetSdk 34（只读 DEX / 隐藏 API）、本地 / 网络图标仓库、Splash 与手势提示线深浅色适配、MCP 新工具与精简均验证通过；另在 Android 17（Xiaomi 2410DPN6CC / SDK 37）验证权限桥接与“所有文件访问权限”修复；Android 15 另验证 Mainfest预设（完整清单 / 格式化 / 符号栏 / 编译打包）、APK优化（媒体 STORED + 4K 对齐）与签名密钥（默认签名 / JKS / 多方案）、源码备份 / 还原、模块 LuaToSO、双 ABI 原生库、LuaToSo 双 ABI loader（含强制 32 位进程运行）、app 配置 ↔ 清单同步、主题切换 FAB、主页列表刷新、代码编辑器自动换行 / Search 主题适配、编辑器恢复（多 tab / 进程重建）、IDE 删除确认、MCP file_delete（41 工具）、FusionActivity 销毁 LuaState 保护、编辑器配色彩色缩进线（opt-in）、模板 ErrorActivity 崩溃报告页（独立 :crash 进程）、项目编辑器白色 2dp 闪烁光标与自动聚焦 |
 | 编辑器位置记忆 | 真机验证：退出后重新进入恢复到上次光标与滚动位置（约 173 行）；切换页面 / 文件各自独立记忆 |
 | MCP 服务 | 真机验证：启停 / 前台通知（specialUse）/ 局域网 / 令牌鉴权；41 个工具（项目 / 文件 / 页面 / 菜单 / 标签 / 配置 / 权限 / 编辑器状态 / 运行预览 / 日志 / 图标 / 独立代码编辑器 / Lua 教学手册 / API 浏览器）；`project_run` 默认 3 秒后自动关闭；移除 8 个低价值工具后曾为 40，新增 `file_delete` 后 tools/list 为 41；`code_editor_run` 默认 3 秒后自动关闭预览；`file_write` / `file_patch` / `file_delete` 修改前退出项目编辑页到可操作 IDE 页面并返回 `returnedToHome` |
 | MCP API 浏览器 / 工程列表刷新 | tools/list 为 41 个；`api_class` / `api_lua_source` / `api_theme_schema` 真机验证（框架 / AndroidX / SDK / 项目 libs 来源、R.id、Lua 源码检索、30 个主题字段）；`project_create` / `project_clone` 后主页工程列表立即刷新；`api_framework` 已在 #130 移除 |
@@ -413,6 +415,8 @@ android.enableResourceOptimizations=false
 | 编辑页深浅色 / manifest lint | 真机验证：`EditorActivity` 切换 `uiMode` 不重建，页面配置列表 / 标签保留且可继续交互；相机声明为可选（`required=false`），`appComponentFactory` 标注 `targetApi p`；manifest lint Error 0 条 |
 | 编辑器配色 | 真机验证：浅色 / 深色两套方案独立保存（24 个基础色槽 + 8 个缩进线色槽 110–117）；色槽使用 IDE 自带颜色选择器；修改后返回编辑器立即生效；重置与 JSON 导入 / 导出正常 |
 | 编辑器配色 / 彩色缩进线 | 真机验证：默认各缩进线为原版灰色（浅 0x33000000 / 深 0x55FFFFFF），配色页默认开关关闭且只显示开关；开启后深色出现第1..8条色槽（槽 110–117）、7 层嵌套样例缩进线按层着色，修改第1条为 #CC1BEFCF 立即生效；关闭后恢复灰色且 8 行隐藏；浅 / 深两套独立，prefs 写入 dark_indent_guide_colored / dark_110 |
+| 模板 ErrorActivity 崩溃报告 | 真机打包验证：模板 / 生成 APK 含 `net.fusionapp.crash.ErrorActivity`（exported=false / `process=":crash"` / excludeFromRecents），模板 classes.dex 含 ErrorActivity / RuntimeCrashHandler / CrashReportFiles；触发未捕获异常先存盘 `crash-*.log`（仅 Time/App/Device/Android + 异常栈，无 Thread/PID），独立 `:crash` 进程展示深色报告页（复制日志 / 重启应用）；旧项目清单打包时 `ensureCrashActivity` 自动为编译副本补声明，不改源清单 |
+| 项目编辑器光标 / 自动聚焦 | 真机验证：进入项目→代码页未点击时连续截图可见白色 2dp 光标约 500ms 闪烁（深色纯白 / 浅色深蓝），自动获得 View 焦点但不强制弹输入法；Tools 独立编辑器保持 1.5dp 蓝色闪烁 |
 | DEX仓库 | 真机验证：工具页第三张卡片进入，27 个 DEX 多选添加到工程 `libs`，支持覆盖确认与统计；`dexmod.zip` SHA-256 与源文件一致 |
 | 中文文件名 / APK V2 签名 | 真机打包验证：中文文件与目录名无乱码、ZIP 中央目录完整；`apksigner` 显示 v1 + v2 验证通过（v3 / v4 关闭）；logcat 输出 `APK signed: v1 + v2` |
 | 调试器 print Toast | 真机验证：`print` 同时写入调试控制台 / 运行日志并弹出 Toast；中文内容正常；`error` / `assert` 逻辑不变 |
@@ -549,6 +553,8 @@ android.enableResourceOptimizations=false
 - 工具 → 代码编辑器：选区上下文操作栏最前新增“复制选中代码”，原样复制选区（不扩展整行、不改文本 / 选区、不收起操作栏）；`code_editor_copy_selection` / `code_editor_sel_copy_selection`（#154，原先误做的整行版已更正替换）
 - MCP 服务设置新增“打开软件时自动启动”开关（默认关闭，`mcp_settings` 的 `auto_start`）；新增 `McpAutoStart` 在应用进入前台且服务未运行时自动启动、失败回滚 enabled；`McpPrefs` / `McpSettingsActivity` / `McpActivityTracker` 接入（#155）
 - 编辑器配色支持按缩进层级自定义缩进线颜色（新增 8 个色槽 110–117，浅 / 深默认 8 色，按层级循环；`LuaCodeEditor` / `LuaEditor` / `PermissionEditorActivity` / `EditorColorPreview` 接入）；最终按需求改为可选：每套配色独立“启用彩色缩进线”开关（默认关闭、使用原版灰色；开启才显示并渲染 8 色槽），JSON 导入导出兼容旧数据；versionCode 39 / versionName 2.1.0（#156–#157）
+- 模板新增同款 ErrorActivity 崩溃报告页：未捕获异常先同步存盘 `crash-*.log`（仅手机 / 崩溃信息与异常栈，不含线程 / PID），在独立 `:crash` 进程展示（复制日志 / 重启应用）；`CrashLogger.init` 安装 `RuntimeCrashHandler`；模板清单与 `pm/AndroidManifest.xml` 预设加入该 Activity，`ProjectManifestPackager.ensureCrashActivity` 为旧项目编译副本自动补声明；项目编辑器光标先改亮青 3dp 常显（#158）
+- 按反馈最终调整：项目编辑器光标改 **白色 2dp 500ms 闪烁**（浅色深蓝），`LuaEditorFragmentEditor.onResume` 调用 `requestEditorFocus()` 进入代码页自动聚焦立即显示；Tools 独立编辑器 1.5dp 蓝色闪烁不变；versionCode 40 / versionName 2.1.1（#159）
 - versionCode 38 / versionName 2.0.9；新增 `PatchLuaDestroyGuard` ASM 补丁（累计 34 个）；Java 源码 341
 
 **构建与打包**
@@ -590,7 +596,7 @@ android.enableResourceOptimizations=false
 ## ⚠️ 已知限制
 
 - **双 ABI（arm64-v8a / armeabi-v7a）**：IDE 与模板各含 28 个 .so（每 ABI 14 个，来自新 lib.zip；已移除 libluv / libtcc / libthreads / libyaml）。真机本体为 arm64-v8a；armeabi-v7a 已通过 `adb install --abi armeabi-v7a` 强制 32 位进程实际运行验证（非纯 32 位设备）。
-- **targetSdk 34**：versionCode 39；IDE 与模板均从 targetSdk 28 升级。已适配 Android 14 的只读 DEX（`DexReadOnlyCompat` / `DexMaker.setReadOnly`）、隐藏 API（HiddenApiBypass 6.2）与 FGS 类型；隐藏 API 豁免仅 API 28+ 生效，`luajava.override` 仍只支持继承类（接口请用 `luajava.createProxy`）。
+- **targetSdk 34**：versionCode 40；IDE 与模板均从 targetSdk 28 升级。已适配 Android 14 的只读 DEX（`DexReadOnlyCompat` / `DexMaker.setReadOnly`）、隐藏 API（HiddenApiBypass 6.2）与 FGS 类型；隐藏 API 豁免仅 API 28+ 生效，`luajava.override` 仍只支持继承类（接口请用 `luajava.createProxy`）。
 - **-124 修复未在 Android 16 实机复测**：当前连接设备为 Android 15，旧故障包在该版本不被拦截；已核对最终模板与打包产物满足 targetSdk 30+ 的 `resources.arsc` STORED + 4 字节对齐要求（`zipalign` 通过）。
 - **Android 11+ 存储权限**：应用使用“所有文件访问权限”（`MANAGE_EXTERNAL_STORAGE`），首次会跳转系统授权页，需手动开启后返回；Android 10 及以下仍走旧的 READ / WRITE 运行时权限请求。
 - **DEX 合并失败会回退**：DexMerger 遇重复类或 64K 方法 / 引用上限时不会拆分，而是回退为每个源 dex 独立迁移（`classes2.dex`…）；模板 `classes.dex` 不受影响。
@@ -620,6 +626,7 @@ android.enableResourceOptimizations=false
 - **“复制选中代码”与 MCP 自动启动尚未真机验证**：这两项完成时构建机无 Android 设备（`adb devices` 为空），仅通过编译、资源表与字节码 / 源码检查；需在有设备后补真机验证（选中文本剪贴板、`auto_start` 冷启动与关闭后行为）。
 - **LuaStateGcGuard 的空状态分支未在真机直接复现**：原报告 NPE 为 Xiaomi Android 17 日志；当前在 Android 15 验证了正常销毁路径，空状态由 JVM guard 测试与 javap 确认。
 - **彩色缩进线默认关闭**：保持原版灰色（浅色 0x33000000 / 深色 0x55FFFFFF）；需在“编辑器配色 → 缩进线（由外到内）”主动开启对应主题的“启用彩色缩进线”后才按 8 个色槽逐层递进（第 9 层起循环），关闭时不显示 8 条色槽；旧 JSON 无 `indent_guide_colored` 字段仍可导入并保持原开关。
+- **模板 ErrorActivity 只面向未捕获的 JVM 致命异常**：Lua 层 `error()` / 被 LuaJava 包住的 Java 异常仍按原逻辑写 `lua-*.log`，不弹该页；报告存盘到 `files/crash/crash-*.log`（外部私有目录不可用时退回内部 `files/crash`），不含线程 / PID；`:crash` 为独立进程，自身异常不会递归拉起页面。
 
 ---
 
@@ -658,7 +665,7 @@ android.enableResourceOptimizations=false
 | `fix_res.py` | 修复 apktool 解包产生的非法资源名，使 aapt2 可编译 |
 | `setup_template.py` | 从原始模板 APK 重建 `template/` 模块（资源 / 清单 / lua / so / 引擎 dex / stable-ids） |
 | `patch_template_luaapp.py` | 模板引擎补丁：`LuaApplication` 改用私有目录 |
-| `patch_template_crash.py` | 模板引擎补丁：Lua / 引擎错误写 `CrashLogger`、Toast 抑制、base64 自愈 |
+| `patch_template_crash.py` | 模板引擎补丁：Lua / 引擎错误写 `CrashLogger`、Toast 抑制、base64 自愈；新增 `ErrorActivity` / `RuntimeCrashHandler` / `CrashReportFiles`（未捕获异常先存盘 `crash-*.log`，独立 `:crash` 进程展示报告页） |
 | `patch_template_webview.py` | 模板引擎补丁：WebView 渲染进程被杀后重建页面 |
 | `patch_template_ssl.py` | 模板引擎补丁：SSL 弹窗错误码转字符串 |
 | `patch_template_pager_cast.py` | 模板引擎补丁：`getFragment` 适配器类型 / 越界保护 |
@@ -734,4 +741,4 @@ android.enableResourceOptimizations=false
   - 其余 AndroidX / Material / Firebase 等类来自原始 APK，版权归各自作者所有
 - **许可证**：本仓库未声明开源许可证（没有 `LICENSE` 文件）。
 - **工具**：本项目使用了 apktool、jadx、dex2jar、D8、ASM 等开源工具完成还原与校验，在此致谢。
-- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 157 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
+- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 159 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
