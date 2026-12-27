@@ -90,6 +90,7 @@ final class LuaCompletionEngine {
 
     private static final Map<String, List<BuiltinMember>> MODULES = new LinkedHashMap<>();
     private static final Map<String, BuiltinMember> TOP_LEVEL = new LinkedHashMap<>();
+    private static final Map<String, String> LOADLAYOUT_ATTRS = new LinkedHashMap<>();
 
     private static final Map<String, TypeValue> KNOWN_GLOBALS = new HashMap<>();
 
@@ -109,6 +110,7 @@ final class LuaCompletionEngine {
     static {
         initBuiltins();
         initKnownGlobals();
+        initLoadlayoutAttributes();
     }
 
     void setSourceFile(String path) {
@@ -203,6 +205,14 @@ final class LuaCompletionEngine {
             for (BuiltinMember item : TOP_LEVEL.values()) {
                 if (prefixMatches(item.name, token)) {
                     collector.add(item.name, item.desc, item.kind);
+                }
+            }
+
+            if (isInsideTableConstructor(lines, position.line, position.column)) {
+                for (Map.Entry<String, String> entry : LOADLAYOUT_ATTRS.entrySet()) {
+                    if (prefixMatches(entry.getKey(), token)) {
+                        collector.add(entry.getKey(), entry.getValue(), CompletionItemKind.Field);
+                    }
                 }
             }
 
@@ -2011,6 +2021,151 @@ final class LuaCompletionEngine {
         KNOWN_GLOBALS.put("service", new TypeValue("android.app.Service", false));
         KNOWN_GLOBALS.put("context", new TypeValue("android.content.Context", false));
         KNOWN_GLOBALS.put("application", new TypeValue("android.app.Application", false));
+    }
+
+    private static void putLayoutAttr(String name, String description) {
+        LOADLAYOUT_ATTRS.put(name, "loadlayout · " + description);
+    }
+
+    private static void putLayoutAttrs(String description, String... names) {
+        for (String name : names) {
+            putLayoutAttr(name, description);
+        }
+    }
+
+    /** Attribute keys recognized by the template's loadlayout.lua. */
+    private static void initLoadlayoutAttributes() {
+        putLayoutAttr("layout_width", "布局宽度：fill_parent / wrap_content / 具体尺寸");
+        putLayoutAttr("layout_height", "布局高度：fill_parent / wrap_content / 具体尺寸");
+        putLayoutAttr("layout_margin", "四周边距，例如 8dp");
+        putLayoutAttr("layout_marginLeft", "左边距");
+        putLayoutAttr("layout_marginTop", "上边距");
+        putLayoutAttr("layout_marginRight", "右边距");
+        putLayoutAttr("layout_marginBottom", "下边距");
+        putLayoutAttr("layout_marginStart", "起始侧边距（随布局方向）");
+        putLayoutAttr("layout_marginEnd", "结束侧边距（随布局方向）");
+        putLayoutAttr("layout_gravity", "在父布局中的对齐方式，如 center");
+        putLayoutAttr("layout_weight", "LinearLayout 中分配剩余空间的权重");
+        putLayoutAttr("layout_behavior", "CoordinatorLayout 行为，如 appbar_scrolling_view_behavior");
+        putLayoutAttr("layout_scrollFlags", "AppBarLayout 滚动标志，如 scroll|enterAlways");
+        putLayoutAttr("layout_x", "相对父容器的 x 偏移");
+        putLayoutAttr("layout_y", "相对父容器的 y 偏移");
+
+        putLayoutAttrs("RelativeLayout · 位于指定控件上方", "layout_above");
+        putLayoutAttrs("RelativeLayout · 与指定控件基线对齐", "layout_alignBaseline");
+        putLayoutAttrs("RelativeLayout · 与指定控件底部对齐", "layout_alignBottom");
+        putLayoutAttrs("RelativeLayout · 与指定控件结束侧对齐", "layout_alignEnd");
+        putLayoutAttrs("RelativeLayout · 与指定控件左侧对齐", "layout_alignLeft");
+        putLayoutAttrs("RelativeLayout · 与父布局底部对齐", "layout_alignParentBottom");
+        putLayoutAttrs("RelativeLayout · 与父布局结束侧对齐", "layout_alignParentEnd");
+        putLayoutAttrs("RelativeLayout · 与父布局左侧对齐", "layout_alignParentLeft");
+        putLayoutAttrs("RelativeLayout · 与父布局右侧对齐", "layout_alignParentRight");
+        putLayoutAttrs("RelativeLayout · 与父布局起始侧对齐", "layout_alignParentStart");
+        putLayoutAttrs("RelativeLayout · 与父布局顶部对齐", "layout_alignParentTop");
+        putLayoutAttrs("RelativeLayout · 与指定控件右侧对齐", "layout_alignRight");
+        putLayoutAttrs("RelativeLayout · 与指定控件起始侧对齐", "layout_alignStart");
+        putLayoutAttrs("RelativeLayout · 与指定控件顶部对齐", "layout_alignTop");
+        putLayoutAttrs("RelativeLayout · 缺少对齐目标时仍使用父布局", "layout_alignWithParentIfMissing");
+        putLayoutAttrs("RelativeLayout · 位于指定控件下方", "layout_below");
+        putLayoutAttrs("RelativeLayout · 在父布局中水平居中", "layout_centerHorizontal");
+        putLayoutAttrs("RelativeLayout · 在父布局中居中", "layout_centerInParent");
+        putLayoutAttrs("RelativeLayout · 在父布局中垂直居中", "layout_centerVertical");
+        putLayoutAttrs("RelativeLayout · 放到指定控件右侧", "layout_toRightOf");
+        putLayoutAttrs("RelativeLayout · 放到指定控件左侧", "layout_toLeftOf");
+        putLayoutAttrs("RelativeLayout · 放到指定控件结束侧", "layout_toEndOf");
+        putLayoutAttrs("RelativeLayout · 放到指定控件起始侧", "layout_toStartOf");
+
+        putLayoutAttr("padding", "四边内边距，例如 12dp");
+        putLayoutAttr("paddingLeft", "左内边距");
+        putLayoutAttr("paddingTop", "上内边距");
+        putLayoutAttr("paddingRight", "右内边距");
+        putLayoutAttr("paddingBottom", "下内边距");
+        putLayoutAttr("paddingStart", "起始侧内边距（随布局方向）");
+        putLayoutAttr("paddingEnd", "结束侧内边距（随布局方向）");
+
+        putLayoutAttr("id", "控件变量名：loadlayout 会把它设为可用变量");
+        putLayoutAttr("style", "样式资源名或样式表");
+        putLayoutAttr("background", "背景颜色、图片、资源或 Drawable");
+        putLayoutAttr("visibility", "可见性：visible / invisible / gone");
+        putLayoutAttr("gravity", "内容对齐方式，如 center / center_vertical");
+        putLayoutAttr("orientation", "LinearLayout 方向：vertical / horizontal");
+        putLayoutAttr("weightSum", "LinearLayout 的总权重");
+        putLayoutAttr("enabled", "控件是否启用");
+        putLayoutAttr("clickable", "控件是否可点击");
+        putLayoutAttr("focusable", "控件是否可获得焦点");
+        putLayoutAttr("focusableInTouchMode", "触摸模式下是否可获焦点");
+        putLayoutAttr("selected", "控件是否选中");
+        putLayoutAttr("activated", "控件是否处于激活状态");
+        putLayoutAttr("alpha", "透明度，0.0 到 1.0");
+        putLayoutAttr("contentDescription", "无障碍阅读的内容描述");
+        putLayoutAttr("minWidth", "最小宽度");
+        putLayoutAttr("minHeight", "最小高度");
+        putLayoutAttr("maxWidth", "最大宽度");
+        putLayoutAttr("maxHeight", "最大高度");
+        putLayoutAttr("fitsSystemWindows", "是否为系统窗口留出空间");
+        putLayoutAttr("clipToPadding", "是否把子控件裁剪到 padding 范围");
+        putLayoutAttr("baselineAligned", "LinearLayout 是否按基线对齐子控件");
+        putLayoutAttr("onClick", "点击事件回调：function(view)");
+
+        putLayoutAttr("text", "显示的文字");
+        putLayoutAttr("textColor", "文字颜色，支持 #AARRGGBB / #RRGGBB");
+        putLayoutAttr("textSize", "字号，例如 16sp");
+        putLayoutAttr("textStyle", "字形：normal / bold / italic / bold_italic");
+        putLayoutAttr("textAppearance", "文字外观样式属性名");
+        putLayoutAttr("ellipsize", "省略方式：start / end / middle / marquee");
+        putLayoutAttr("hint", "输入框提示文字");
+        putLayoutAttr("hintTextColor", "提示文字颜色");
+        putLayoutAttr("singleLine", "是否单行显示");
+        putLayoutAttr("maxLines", "最大行数");
+        putLayoutAttr("minLines", "最少行数");
+        putLayoutAttr("lines", "固定行数");
+        putLayoutAttr("textIsSelectable", "文字是否可选择");
+        putLayoutAttr("cursorVisible", "是否显示输入光标");
+        putLayoutAttr("allCaps", "文字是否全部大写");
+        putLayoutAttr("letterSpacing", "字间距，单位 em");
+        putLayoutAttr("lineSpacingExtra", "额外行间距");
+        putLayoutAttr("lineSpacingMultiplier", "行间距倍数");
+        putLayoutAttr("textScaleX", "文字水平缩放倍数");
+        putLayoutAttr("inputType", "输入类型，如 textPassword / numberDecimal");
+        putLayoutAttr("imeOptions", "软键盘动作，如 actionDone / actionNext");
+        putLayoutAttr("password", "写 true 时设为密码输入框");
+
+        putLayoutAttr("src", "图片路径或图片资源");
+        putLayoutAttr("scaleType", "图片缩放：fitXY / centerCrop / centerInside 等");
+        putLayoutAttr("adjustViewBounds", "ImageView 是否按内容调整边界");
+        putLayoutAttr("url", "WebView 要加载的网址");
+        putLayoutAttr("items", "ListView / Spinner 等的数据项表或函数");
+        putLayoutAttr("pages", "ViewPager 的页面表");
+        putLayoutAttr("checked", "是否勾选");
+        putLayoutAttr("progress", "ProgressBar / SeekBar 当前进度");
+        putLayoutAttr("max", "ProgressBar 最大进度值");
+        putLayoutAttr("secondaryProgress", "ProgressBar 第二进度值");
+        putLayoutAttr("textOn", "Switch 开启状态文字");
+        putLayoutAttr("textOff", "Switch 关闭状态文字");
+    }
+
+    /** True while the caret is within a Lua table constructor on this source. */
+    private static boolean isInsideTableConstructor(List<String> lines, int lineIndex, int column) {
+        int depth = 0;
+        for (int i = 0; i <= lineIndex && i < lines.size(); i++) {
+            String raw = lines.get(i);
+            if (raw == null) {
+                continue;
+            }
+            if (i == lineIndex) {
+                raw = raw.substring(0, Math.max(0, Math.min(column, raw.length())));
+            }
+            String code = maskStrings(stripLineComment(raw));
+            for (int c = 0; c < code.length(); c++) {
+                char ch = code.charAt(c);
+                if (ch == '{') {
+                    depth++;
+                } else if (ch == '}' && depth > 0) {
+                    depth--;
+                }
+            }
+        }
+        return depth > 0;
     }
 
     private static BuiltinMember[] concatMembers(BuiltinMember[]... arrays) {

@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>FusionApp IDE 教学手册</title>
+  <script>
+    (function () {
+      var match = /[?&]theme=(dark|light)/.exec(location.search || "");
+      if (match) document.documentElement.setAttribute("data-theme", match[1]);
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f2f5fa;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #172235;
+      --muted: #5d6b7e;
+      --line: #dce4ef;
+      --brand: #315ed8;
+      --brand-2: #087f78;
+      --soft: #eef3ff;
+      --code-bg: #131b2b;
+      --code-ink: #e9eef8;
+      --note-bg: #edf8f5;
+      --note-line: #8ed3c5;
+      --warn-bg: #fff5da;
+      --warn-line: #e0ab3e;
+      --shadow: 0 8px 26px rgba(29, 50, 86, .07);
+      --radius: 18px;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+    html[data-theme="dark"] {
+      --bg: #101620;
+      --surface: #18202d;
+      --surface-2: #1e2837;
+      --ink: #e7edf7;
+      --muted: #9eacc0;
+      --line: #2b394d;
+      --brand: #8aa9ff;
+      --brand-2: #6bd8ca;
+      --soft: #1d2b48;
+      --code-bg: #0b111b;
+      --code-ink: #e7edf7;
+      --note-bg: #142c2a;
+      --note-line: #2e8075;
+      --warn-bg: #332a17;
+      --warn-line: #b58a37;
+      --shadow: 0 8px 26px rgba(0, 0, 0, .22);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
+        "Microsoft YaHei", "PingFang SC", sans-serif;
+      font-size: 16px;
+      line-height: 1.75;
+      -webkit-text-size-adjust: 100%;
+      overflow-wrap: anywhere;
+    }
+    a { color: var(--brand); text-decoration: none; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    code, pre, kbd { font-family: var(--mono); }
+    code {
+      padding: .1em .38em;
+      border-radius: 6px;
+      background: var(--soft);
+      color: var(--brand);
+      font-size: .91em;
+    }
+    pre {
+      margin: 14px 0 0;
+      padding: 16px 17px;
+      overflow-x: auto;
+      border-radius: 13px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font-size: 13.5px;
+      line-height: 1.7;
+      tab-size: 2;
+      -webkit-overflow-scrolling: touch;
+    }
+    pre code { padding: 0; background: transparent; color: inherit; font-size: inherit; }
+    kbd {
+      display: inline-block;
+      padding: 1px 7px;
+      border: 1px solid var(--line);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      font-size: .84em;
+    }
+    h1, h2, h3 { line-height: 1.3; letter-spacing: -.015em; }
+    h1 { margin: 8px 0 12px; font-size: clamp(30px, 7vw, 52px); }
+    h2 { margin: 2px 0 4px; font-size: clamp(23px, 4.5vw, 32px); }
+    h3 { margin: 0 0 8px; font-size: 18px; }
+    p { margin: 8px 0; }
+    ul, ol { margin: 8px 0; padding-left: 1.45em; }
+    li { margin: 5px 0; }
+    strong { color: var(--ink); }
+    [hidden], .hidden { display: none !important; }
+
+    #progress {
+      position: fixed; top: 0; left: 0; width: 0; height: 3px;
+      z-index: 50; background: linear-gradient(90deg, var(--brand), var(--brand-2));
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; gap: 16px;
+      padding: 9px max(18px, calc((100vw - 1000px) / 2));
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    @supports not (background: color-mix(in srgb, red, blue)) {
+      .topbar { background: var(--bg); }
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; }
+    .brand-mark {
+      flex: 0 0 auto; display: grid; place-items: center;
+      width: 38px; height: 38px; border-radius: 11px;
+      color: #fff; font: 800 13px/1 var(--mono);
+      background: linear-gradient(135deg, #315ed8, #4776ee 55%, #08a094);
+      box-shadow: 0 4px 12px rgba(49,94,216,.28);
+    }
+    .brand-text { min-width: 0; }
+    .brand-text strong { display: block; font-size: 15px; line-height: 1.25; white-space: nowrap; }
+    .brand-text small { display: block; color: var(--muted); font-size: 11px; line-height: 1.35; }
+    .search-wrap { position: relative; flex: 0 1 292px; min-width: 0; }
+    .search-icon {
+      position: absolute; left: 11px; top: 50%; width: 16px; height: 16px;
+      margin-top: -8px; opacity: .6; pointer-events: none;
+    }
+    #manual-search {
+      width: 100%; height: 36px; padding: 0 34px 0 34px;
+      color: var(--ink); background: var(--surface);
+      border: 1px solid var(--line); border-radius: 12px;
+      outline: none; font-size: 14px; line-height: 36px;
+      -webkit-appearance: none; appearance: none;
+    }
+    #manual-search:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(71,110,220,.13); }
+    #manual-search::-webkit-search-cancel-button { opacity: .55; }
+    #search-status {
+      position: absolute; right: 8px; top: 36px; padding: 2px 7px;
+      white-space: nowrap; border-radius: 8px;
+      font-size: 11px; color: var(--muted);
+      background: var(--bg); opacity: 0; pointer-events: none;
+    }
+    #search-status.show { opacity: 1; }
+    main { width: min(100%, 1000px); margin: 0 auto; padding: 22px 18px 72px; }
+    .hero {
+      position: relative; isolation: isolate; overflow: hidden;
+      padding: clamp(25px, 5vw, 44px);
+      border-radius: 25px; color: #eff5ff;
+      background:
+        radial-gradient(circle at 88% 8%, rgba(73,229,215,.38), transparent 30%),
+        radial-gradient(circle at 0% 100%, rgba(153,126,255,.42), transparent 35%),
+        linear-gradient(135deg, #152d5c 0%, #2549a1 52%, #146d7e 100%);
+      box-shadow: 0 16px 42px rgba(28, 65, 128, .24);
+    }
+    .hero::after {
+      content: "{ }"; position: absolute; z-index: -1; right: 12px; bottom: -50px;
+      font: 800 156px/1 var(--mono); color: rgba(255,255,255,.055); transform: rotate(-8deg);
+    }
+    .eyebrow {
+      color: #9de7df; text-transform: uppercase; letter-spacing: .15em;
+      font: 700 11px/1.4 var(--mono);
+    }
+    .hero h1 { color: #fff; max-width: 700px; }
+    .hero-lead { max-width: 690px; margin: 0; color: #d8e4ff; font-size: clamp(15px, 2.3vw, 18px); }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+    .badge {
+      padding: 4px 11px; border: 1px solid rgba(255,255,255,.2);
+      border-radius: 999px; color: #e8f0ff; background: rgba(255,255,255,.09);
+      font-size: 12px;
+    }
+    .quick-links { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 22px; }
+    .quick-links a {
+      display: inline-block; padding: 7px 13px; border-radius: 10px;
+      color: #fff; background: rgba(255,255,255,.15); font-weight: 600; font-size: 13px;
+    }
+    .quick-links a:active { background: rgba(255,255,255,.24); }
+
+    .toc {
+      margin: 22px 0 8px; padding: 16px 18px;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .toc-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+    .toc-title strong { font-size: 14px; letter-spacing: .05em; }
+    .toc-title span { color: var(--muted); font-size: 12px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px 14px; }
+    .toc a {
+      display: flex; gap: 8px; align-items: baseline; padding: 5px 2px;
+      color: var(--ink); font-size: 14px; border-radius: 7px;
+    }
+    .toc a b { color: var(--brand); font: 700 11px/1 var(--mono); }
+
+    .chapter { margin-top: 34px; }
+    .chapter-head { display: flex; align-items: center; gap: 13px; margin: 0 3px 13px; }
+    .chapter-no {
+      flex: 0 0 auto; display: grid; place-items: center;
+      width: 45px; height: 45px; border-radius: 14px;
+      color: var(--brand); background: var(--soft);
+      font: 800 14px/1 var(--mono);
+      border: 1px solid var(--line);
+    }
+    .chapter-sub { margin: 1px 0 0; color: var(--muted); font-size: 13px; }
+    .card {
+      padding: 19px 20px; margin-top: 11px;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .card > :first-child { margin-top: 0; }
+    .card > :last-child { margin-bottom: 0; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .lead-grid, .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .mini {
+      padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--surface-2); font-size: 14px;
+    }
+    .mini h3 { font-size: 15px; margin-bottom: 3px; }
+    .mini p { margin: 2px 0; color: var(--muted); font-size: 13px; }
+    .steps { counter-reset: step; list-style: none; padding: 0; margin: 10px 0 0; }
+    .steps > li { position: relative; padding-left: 34px; margin: 11px 0; }
+    .steps > li::before {
+      counter-increment: step; content: counter(step);
+      position: absolute; left: 0; top: 3px; width: 22px; height: 22px;
+      display: grid; place-items: center; border-radius: 50%;
+      color: var(--brand); background: var(--soft);
+      font: 700 11px/1 var(--mono);
+    }
+    .tip, .warn {
+      margin-top: 14px; padding: 11px 14px; border-radius: 11px;
+      border-left: 4px solid var(--note-line); background: var(--note-bg);
+      font-size: 14px;
+    }
+    .warn { border-left-color: var(--warn-line); background: var(--warn-bg); }
+    .tip b, .warn b { display: block; margin-bottom: 1px; }
+    .tag {
+      display: inline-block; padding: 1px 8px; margin-right: 5px;
+      border-radius: 6px; background: var(--soft); color: var(--brand);
+      font-weight: 600; font-size: 12px;
+    }
+    .flow {
+      display: flex; align-items: stretch; gap: 7px; flex-wrap: wrap; margin: 12px 0 2px;
+    }
+    .flow span {
+      display: flex; align-items: center; padding: 6px 11px;
+      border: 1px solid var(--line); border-radius: 10px;
+      background: var(--surface-2); font-size: 13px;
+    }
+    .flow i { display: grid; place-items: center; color: var(--muted); font-style: normal; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-size: 12px; letter-spacing: .02em; }
+    td:first-child { white-space: nowrap; color: var(--brand); font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    details {
+      border: 1px solid var(--line); border-radius: 13px; background: var(--surface);
+      margin-top: 10px; overflow: hidden;
+    }
+    summary {
+      cursor: pointer; list-style: none; position: relative;
+      padding: 13px 38px 13px 16px; font-weight: 650; font-size: 15px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; position: absolute; right: 15px; top: 10px; color: var(--brand); font: 400 22px/1.25 var(--mono); }
+    details[open] summary::after { content: "−"; }
+    details > div { padding: 0 16px 14px; color: var(--muted); font-size: 14px; }
+    .checklist { list-style: none; padding-left: 0; }
+    .checklist li { padding-left: 26px; position: relative; }
+    .checklist li::before {
+      content: "✓"; position: absolute; left: 0; top: 0;
+      color: var(--brand-2); font-weight: 800;
+    }
+    #empty-state {
+      margin-top: 24px; padding: 28px 18px; text-align: center;
+      border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted);
+    }
+    footer { margin-top: 40px; text-align: center; color: var(--muted); font-size: 12px; }
+    #to-top {
+      position: fixed; right: 17px; bottom: 20px; z-index: 35;
+      width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 13px;
+      background: var(--surface); color: var(--brand); box-shadow: var(--shadow);
+      font-size: 19px; line-height: 1; cursor: pointer;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity .18s, transform .18s;
+    }
+    #to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+
+    @media (max-width: 700px) {
+      .toc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topbar { flex-wrap: wrap; gap: 7px 10px; padding-top: 8px; padding-bottom: 8px; }
+      .brand { flex-basis: 100%; }
+      .brand-text { display: flex; align-items: baseline; gap: 8px; }
+      .search-wrap { flex: 1 1 100%; }
+      #search-status { top: 35px; }
+      html { scroll-padding-top: 132px; }
+    }
+    @media (max-width: 520px) {
+      main { padding: 15px 12px 66px; }
+      .hero { border-radius: 21px; }
+      .card { padding: 17px 15px; border-radius: 16px; }
+      .lead-grid, .grid2 { grid-template-columns: 1fr; }
+      .chapter-head { gap: 10px; }
+      .chapter-no { width: 40px; height: 41px; border-radius: 12px; }
+      pre { font-size: 12.5px; padding: 14px; }
+      th, td { padding: 8px 5px; }
+      td:first-child { white-space: normal; }
+      .quick-links a { flex: 1 1 auto; text-align: center; }
+    }
+    @media print {
+      #progress, .topbar, .toc, #to-top, .quick-links { display: none !important; }
+      body { background: #fff; color: #111; }
+      main { max-width: none; padding: 0; }
+      .hero { color: #111; background: #fff; border: 1px solid #bbb; box-shadow: none; }
+      .hero h1, .hero .eyebrow, .hero-lead { color: #111; }
+      .badge { color: #111; border-color: #aaa; }
+      .card { box-shadow: none; break-inside: avoid; }
+      pre { white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">IDE</div>
+      <div class="brand-text">
+        <strong>IDE 教学手册</strong>
+        <small>FusionApp · 离线使用</small>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+      <input id="manual-search" type="search" inputmode="search" autocomplete="off"
+             placeholder="搜索功能、按钮、报错…" aria-label="搜索本手册">
+      <span id="search-status" role="status" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="manual-title">
+      <div class="eyebrow">FusionApp Studio Guide</div>
+      <h1 id="manual-title">FusionApp IDE<br>教学手册</h1>
+      <p class="hero-lead">从第一行 Lua 到能安装的 APK：认识界面、写页面、改清单、打包、备份和接入 AI，一本手机上就能查的离线操作手册。</p>
+      <div class="badges">
+        <span class="badge">适用版本 2.1.3</span>
+        <span class="badge">完全离线</span>
+        <span class="badge">新手指南</span>
+      </div>
+      <div class="quick-links">
+        <a href="#start">先看快速上手 →</a>
+        <a href="#manifest">添加 Activity →</a>
+        <a href="#build">打包 APK →</a>
+        <a href="#faq">遇到问题 →</a>
+      </div>
+    </section>
+
+    <nav class="toc" aria-label="手册目录">
+      <div class="toc-title"><strong>目录</strong><span>点击跳转</span></div>
+      <div class="toc-grid">
+        <a href="#start"><b>01</b>认识界面与快速上手</a>
+        <a href="#pages"><b>02</b>页面、Lua 与事件</a>
+        <a href="#debug"><b>03</b>运行与排查问题</a>
+        <a href="#manifest"><b>04</b>清单预设与 Activity</a>
+        <a href="#theme"><b>05</b>主题和编辑器</a>
+        <a href="#build"><b>06</b>打包与签名</a>
+        <a href="#backup"><b>07</b>备份与还原源码</a>
+        <a href="#tools"><b>08</b>图标、工具和设置</a>
+        <a href="#mcp"><b>09</b>MCP 与 AI 协作</a>
+        <a href="#faq"><b>10</b>常见问题与检查表</a>
+      </div>
+    </nav>
+
+    <section class="chapter" id="start">
+      <div class="chapter-head">
+        <div class="chapter-no">01</div>
+        <div><h2>认识界面与快速上手</h2><p class="chapter-sub">先知道按钮在哪，再完成第一个能运行的项目。</p></div>
+      </div>
+      <div class="card searchable">
+        <h3>底部三个页签</h3>
+        <div class="lead-grid">
+          <div class="mini"><h3>工程</h3><p>查看、创建、导入和管理项目。点加号新建，点项目卡片进入编辑器。</p></div>
+          <div class="mini"><h3>工具</h3><p>代码编辑器、备份源码、项目内替换、项目修复、DEX 仓库等独立工具。</p></div>
+          <div class="mini"><h3>我的</h3><p>图标设计、图标仓库、教学手册、API 阅览器、夜间模式、设置和 MCP 服务。</p></div>
+          <div class="mini"><h3>项目抽屉</h3><p>项目打开后，左上角菜单里有页面、代码、清单、主题、模块、打包入口。</p></div>
+        </div>
+        <div class="tip"><b>第一次使用建议</b>先在“我的 → 设置”里熟悉构建选项；修改代码前先做一份源码备份。本手册随时可从“我的 → 教学手册”打开。</div>
+      </div>
+      <div class="card searchable">
+        <h3>五分钟做出第一个页面</h3>
+        <ol class="steps">
+          <li>打开底部“工程”，点 <strong>＋</strong> 新建项目，填写应用名称、包名等资料并创建。</li>
+          <li>进入项目，在左侧抽屉选择“代码”，打开 <code>pages/main/main.lua</code>。</li>
+          <li>把下面示例粘贴到编辑器中，点顶部“运行”预览。</li>
+          <li>确认显示正常后，从左侧抽屉选“打包”，等“打包成功”提示，再点“安装”或按显示的路径取安装包。</li>
+        </ol>
+        <pre><code>require "import"
+import "android.widget.*"
+import "android.view.*"
+
+local page = {
+  LinearLayout,
+  layout_width = "fill_parent",
+  layout_height = "fill_parent",
+  orientation = "vertical",
+  gravity = "center",
+  background = "#FFF7FAFF",
+  { TextView,
+      text = "Hello, FusionApp!",
+      textSize = "26sp",
+      textColor = "#FF23405C" },
+  { TextView,
+      text = "这是我做的第一个页面",
+      textSize = "15sp",
+      textColor = "#FF66788A",
+      layout_marginTop = "8dp" }
+}
+
+activity.setContentView(loadlayout(page))</code></pre>
+        <div class="tip"><b>这段代码在做什么</b><code>require "import"</code> 载入模板环境；<code>loadlayout</code> 把 Lua 表里有宽高、文字等属性的控件搭出来；<code>activity.setContentView</code> 把页面显示到屏幕。</div>
+      </div>
+    </section>
+
+    <section class="chapter" id="pages">
+      <div class="chapter-head">
+        <div class="chapter-no">02</div>
+        <div><h2>页面、Lua 与事件</h2><p class="chapter-sub">一个页面一个目录，入口脚本固定叫 main.lua。</p></div>
+      </div>
+      <div class="card searchable">
+        <h3>页面放在哪里</h3>
+        <p>例如页面名叫 <code>settings</code>，入口文件就是 <code>pages/settings/main.lua</code>。页面名用于文件目录、Activity 映射和页面跳转，尽量使用简短英文、小写、不用空格和斜线。</p>
+        <pre><code>pages/
+├─ main/
+│  └─ main.lua        ← 默认首页
+├─ settings/
+│  └─ main.lua        ← 设置页
+└─ detail/
+   └─ main.lua        ← 详情页</code></pre>
+        <div class="tip"><b>不要只改文件名</b>创建页面、页面配置和资源最好通过项目侧栏的“页面”入口；只手工改文件容易漏掉该页面的配置。</div>
+      </div>
+      <div class="card searchable">
+        <h3>写一个会响应的按钮</h3>
+        <p>控件属性写在 Lua 表里，事件可以直接给它一个函数。下面在页面里放一个按钮，点击后用 Toast 提示。</p>
+        <pre><code>local button = {
+  Button,
+  text = "点我",
+  layout_width = "wrap_content",
+  layout_height = "wrap_content",
+  onClick = function(view)
+    Toast.makeText(activity, "按钮被点击了", Toast.LENGTH_SHORT).show()
+  end
+}
+
+local page = {
+  LinearLayout,
+  layout_width = "fill_parent",
+  layout_height = "fill_parent",
+  orientation = "vertical",
+  gravity = "center",
+  button
+}
+
+activity.setContentView(loadlayout(page))</code></pre>
+        <p class="muted small">提示：可以直接使用 <code>activity</code>、<code>context</code> 和导入的 Android 类；更多控件、函数的查法见“我的 → API 阅览器”。</p>
+      </div>
+      <div class="card searchable">
+        <h3>属性书写小抄</h3>
+        <table>
+          <thead><tr><th>写法</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td>layout_width</td><td>控件宽度：<code>fill_parent</code>、<code>wrap_content</code> 或具体数值。</td></tr>
+            <tr><td>layout_height</td><td>控件高度，单位可写 <code>dp</code>、<code>sp</code>。</td></tr>
+            <tr><td>padding</td><td>内边距，例如 <code>"12dp"</code>。</td></tr>
+            <tr><td>layout_marginTop</td><td>上外边距，其它方向同理。</td></tr>
+            <tr><td>background</td><td>颜色如 <code>"#FF3F6FDE"</code>，也可引用图片等资源。</td></tr>
+            <tr><td>gravity</td><td>内容对齐方式，如 <code>center</code>、<code>center_vertical</code>。</td></tr>
+            <tr><td>textSize / textColor</td><td>文字大小与颜色。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="chapter" id="debug">
+      <div class="chapter-head">
+        <div class="chapter-no">03</div>
+        <div><h2>运行与排查问题</h2><p class="chapter-sub">改一点、跑一次，比一次写很多更容易定位错误。</p></div>
+      </div>
+      <div class="card searchable">
+        <h3>预览和看日志</h3>
+        <p>项目代码页右上角的三角形按钮用于运行当前页面；更多菜单里可以保存、格式化或找其它编辑操作。<span class="tag">建议</span>每次修改后先保存并运行，再继续下一步。</p>
+        <ul>
+          <li>页面显示空白：先看 Lua 是否执行到 <code>setContentView</code>，再检查是否写错了控件类名、属性名或括号。</li>
+          <li>出现红色崩溃页：页面会给出错误类型、出错文件和调用栈。把关键行截图，通常能直接看到 <code>attempt to index a nil value</code> 这类原因。</li>
+          <li>变量为空：检查控件是否真的加入布局、是否经过 <code>findViewById</code> 赋值、拼写大小写是否一致。</li>
+          <li>文字太长或控件超出：移动端多使用 <code>fill_parent</code> 配合 <code>layout_weight</code>，不要把所有宽度都写死。</li>
+        </ul>
+        <div class="tip"><b>插件和环境问题</b>如果刚开启 Lua 转 SO、DEX 迁移或某个模块后出问题，先关闭最近开启的选项并重新打包，用二分方式判断是代码还是构建选项造成。</div>
+      </div>
+    </section>
+
+    <section class="chapter" id="manifest">
+      <div class="chapter-head">
+        <div class="chapter-no">04</div>
+        <div><h2>清单预设与 Activity</h2><p class="chapter-sub">权限、入口和组件都在项目清单里设置；不写 Java 也能添加页面入口模板。</p></div>
+      </div>
+      <div class="card searchable">
+        <h3>打开 Mainfest预设</h3>
+        <p>进入项目 → 打开左侧抽屉 → 点“清单” → 点“Mainfest预设”（界面上的拼写就是 Mainfest）。这里是完整可编辑的 AndroidManifest.xml，底部状态会显示语法是否正确以及识别到的权限数量。</p>
+        <ul>
+          <li><strong>权限词典</strong>：点右下角按钮打开，点一个权限会插入对应的 <code>&lt;uses-permission&gt;</code>；已经存在不会重复添加。</li>
+          <li><strong>格式化</strong>：顶部菜单在语法正确时整理缩进。</li>
+          <li><strong>保存</strong>：顶部最右侧按钮。返回时如果改过且有未保存内容，会询问是否保存。</li>
+          <li><strong>底部符号栏</strong>：可快速插入 <code>&lt; &gt; / " =</code> 等 XML 符号。</li>
+        </ul>
+      </div>
+      <div class="card searchable">
+        <h3>一键加 Activity：只是插入模板</h3>
+        <p>点清单编辑页左下角“加 Activity”，在弹窗里填写两项，初始都是空白：</p>
+        <div class="grid2">
+          <div class="mini"><h3>Activity 名字</h3><p>例如 <code>SettingsActivity</code>；简单名称会生成 <code>.SettingsActivity</code>，<code>android:label</code> 使用最后一段名字。</p></div>
+          <div class="mini"><h3>要进入的页面</h3><p>例如 <code>settings</code>，必须是 <code>pages</code> 下的单级目录名，对应 <code>pages/settings/main.lua</code>。</p></div>
+        </div>
+        <p>点“添加”后会插入下面这种普通入口模板（以 SettingsActivity / settings 为例）：</p>
+        <pre><code>&lt;activity-alias
+    android:name=".SettingsActivity"
+    android:targetActivity="net.fusionapp.core.PageEntryActivity"
+    android:label="SettingsActivity"&gt;
+    &lt;meta-data
+        android:name="net.fusionapp.page_name"
+        android:value="settings" /&gt;
+&lt;/activity-alias&gt;</code></pre>
+        <div class="warn"><b>它只负责添加模板</b>按钮不会自动补 <code>android:exported</code> 或 <code>intent-filter</code>，也不会创建页面文件。若要让入口出现在桌面或供外部启动，请自行补 <code>android:exported="true"</code> 和 MAIN / LAUNCHER 过滤器，并确保对应页面已经存在。</div>
+        <p class="muted small">校验失败会在对应输入框下提示：名字或页面为空、名字含不支持的字符、页面带空格或斜线、同名入口已存在都不能添加。取消不会改动清单。添加成功后仍需点右上角保存。</p>
+      </div>
+      <div class="card searchable">
+        <h3>权限与包名</h3>
+        <p>常见默认权限有联网、网络状态、Wi‑Fi 状态和请求安装包。删除不用的权限能减少用户困惑；不要为了“看起来能跑”把所有权限都加上。网络类功能至少需要 INTERNET。</p>
+        <p>项目包名、版本号、应用名和清单有关联：在清单首页修改版本或包名时，请留意同步提示；改包名相当于另一个应用，旧应用的数据不会自动迁移。</p>
+      </div>
+    </section>
+
+    <section class="chapter" id="theme">
+      <div class="chapter-head">
+        <div class="chapter-no">05</div>
+        <div><h2>主题和编辑器</h2><p class="chapter-sub">界面好看和看得清同样重要。</p></div>
+      </div>
+      <div class="card searchable">
+        <h3>项目主题</h3>
+        <ul>
+          <li>项目侧栏的“主题”用来选择 Light / Dark 风格与页面配色（如 Default_Light 等）。</li>
+          <li>切换后分别运行浅色和深色页面检查文字、图标和背景的对比度；暗色模式不是简单把背景涂黑。</li>
+          <li>“我的 → 夜间模式”调整的是 IDE 自身界面；项目页面的颜色由项目主题和 Lua 里的样式决定。</li>
+        </ul>
+      </div>
+      <div class="card searchable">
+        <h3>代码编辑器习惯</h3>
+        <ul>
+          <li>代码页支持行号、语法高亮和自动换行；换行设置会保存，下次打开仍生效。</li>
+          <li>长文件可以从编辑器菜单打开搜索/跳转，不必一直滑动。</li>
+          <li>编辑器的配色可在设置中调整；缩进参考线彩色模式是可选功能，默认灰色，开启后按层级显示不同颜色。</li>
+          <li>项目代码页的光标是醒目的加粗 2dp，进入页面会自动聚焦；如果没有闪烁，先点一下编辑区重新获取焦点。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="chapter" id="build">
+      <div class="chapter-head">
+        <div class="chapter-no">06</div>
+        <div><h2>打包与签名</h2><p class="chapter-sub">把手机里写好的项目变成一个可安装的 APK。</p></div>
+      </div>
+      <div class="card searchable">
+        <h3>打包流程</h3>
+        <div class="flow"><span>保存源码</span><i>→</i><span>左侧抽屉</span><i>→</i><span>打包</span><i>→</i><span>等待打包成功</span><i>→</i><span>安装</span></div>
+        <p>成功提示会显示安装包输出路径，并给出“安装”按钮。默认输出在应用外部文件目录的 <code>release</code> 下，文件名包含应用名、版本和 release 字样。打包过程中不要切走或强停 IDE，首次打包会检查模板与资源。</p>
+        <div class="tip"><b>打包前先备份</b>“备份源码”保存的是可还原的工程源码；安装包里的资源不是你的源工程备份。</div>
+      </div>
+      <div class="card searchable">
+        <h3>签名密钥</h3>
+        <p>项目“清单”页的“签名密钥”可以为项目选择默认签名，或导入／生成项目专属密钥，并选择 V1/V2/V3 等签名方案。</p>
+        <ul>
+          <li>只是自己安装测试，用默认签名即可。</li>
+          <li>准备长期发布或升级时，应固定使用你自己的密钥，并把密钥文件和密码妥善备份。</li>
+          <li>同包名的新安装包如果签名不同，系统可能拒绝覆盖安装；备份数据后卸载旧版或使用相同密钥。</li>
+        </ul>
+      </div>
+      <div class="card searchable">
+        <h3>设置 → 构建里的选项</h3>
+        <table>
+          <thead><tr><th>选项</th><th>用途与注意</th></tr></thead>
+          <tbody>
+            <tr><td>加密Lua</td><td>默认开启，打包后的页面 Lua 不直接显示为明文源码；它是提高提取门槛，不等于不可解密。关闭后是明文打包，便于自己检查。</td></tr>
+            <tr><td>页面包名校验</td><td>跟随加密 Lua。开启时页面会检查运行所在应用的包名，防止被简单搬到别的应用壳里运行；排错或需要独立搬移页面时可按需关闭。</td></tr>
+            <tr><td>Lua转SO</td><td>把 Lua 编译后放进原生库，适合对保护有要求的发布包。会绑定支持的 CPU 架构；遇到兼容问题先关闭它再重试。</td></tr>
+            <tr><td>DEX迁移</td><td>打包阶段合并并迁移 DEX，用于处理部分较大项目或模板兼容问题。普通项目无需频繁改动。</td></tr>
+            <tr><td>APK优化</td><td>可选的性能优先打包：图片、音频、视频、字体等资源按不压缩、4K 对齐处理；体积可能变大，以存储空间换读取性能，默认不是必选项。</td></tr>
+          </tbody>
+        </table>
+        <p class="muted small">选项之间可能互相影响。发布前用最终设置完整打包、安装、冷启动一次，别只看预览。</p>
+      </div>
+      <div class="card searchable">
+        <h3>发布前检查表</h3>
+        <ul class="checklist">
+          <li>应用名、包名、版本号正确，图标不是默认占位图。</li>
+          <li>主页、设置页等每个新增入口的页面目录真实存在。</li>
+          <li>清单语法正确，权限和组件没有遗漏也不需要过多。</li>
+          <li>删除测试代码、调试 Toast 和多余日志。</li>
+          <li>用发布设置重新打包，先覆盖安装一次，再卸载后全新安装一次。</li>
+          <li>断网、切后台、旋屏或杀进程重开都不崩溃；准备自己的签名和源码备份。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="chapter" id="backup">
+      <div class="chapter-head">
+        <div class="chapter-no">07</div>
+        <div><h2>备份与还原源码</h2><p class="chapter-sub">这是保护劳动成果最重要的一步。</p></div>
+      </div>
+      <div class="card searchable">
+        <h3>备份源码：.fap + 外层 ZIP</h3>
+        <ol class="steps">
+          <li>底部进入“工具”，打开“备份源码”。</li>
+          <li>勾选要备份的一个或多个项目，也可以全选。</li>
+          <li>确认后会生成备份；每个项目有自己的 <code>.fap</code> 源码包，外层再合成为一个 ZIP。</li>
+          <li>通过系统文件选择器保存到 Download 或云盘目录。记住保存位置。</li>
+        </ol>
+        <div class="tip"><b>.fap 不是 APK</b>源码备份可在 IDE 的“备份源码”页通过“还原已备份源码”选回来；安装包不能代替它。</div>
+      </div>
+      <div class="card searchable">
+        <h3>还原步骤与冲突</h3>
+        <ol class="steps">
+          <li>工具 → 备份源码 → 还原已备份源码，选择之前保存的 ZIP 或对应备份文件。</li>
+          <li>IDE 会先准备并检查备份，列出要还原的工程。</li>
+          <li>如果目标项目已存在，会弹出冲突确认；确认前先备份当前版本，避免覆盖后的源码找不回。</li>
+          <li>还原完成后回“工程”列表打开检查页面、清单和资源是否齐全。</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="chapter" id="tools">
+      <div class="chapter-head">
+        <div class="chapter-no">08</div>
+        <div><h2>图标、工具和设置</h2><p class="chapter-sub">主流程之外的常用入口。</p></div>
+      </div>
+      <div class="card searchable">
+        <h3>图标与仓库</h3>
+        <p>“我的 → 图标设计”可以自己绘制或调整应用图标；“图标仓库”可以浏览内置图标资源。项目清单／页面配置里也可能有图标设置入口，发布前同时检查项目图标和 Manifest 声明的图标是否一致。</p>
+      </div>
+      <div class="card searchable">
+        <h3>工具页常用功能</h3>
+        <ul>
+          <li><strong>代码编辑器</strong>：临时写 Lua 片段、运行测试，不必改动项目文件。</li>
+          <li><strong>项目内替换</strong>：在工程里批量替换文本，做全局改名之前先备份。</li>
+          <li><strong>项目修复</strong>：处理部分生成文件缺失或项目异常时使用。</li>
+          <li><strong>备份源码</strong>：见上一章，发布前必做。</li>
+          <li><strong>DEX 仓库 / JS 调试器</strong>：给进阶调试和依赖管理使用；不熟悉时不要随意删除或替换系统文件。</li>
+        </ul>
+      </div>
+      <div class="card searchable">
+        <h3>“我的”里的其它入口</h3>
+        <p><strong>API 阅览器</strong>查 Android 类和方法的调用方式；<strong>夜间模式</strong>切换 IDE 外观；<strong>设置</strong>里管理编辑器和构建偏好；<strong>MCP 服务</strong>用于让 AI 或外部工具操作 IDE。界面会随版本更新，具体名称以当前显示为准。</p>
+      </div>
+    </section>
+
+    <section class="chapter" id="mcp">
+      <div class="chapter-head">
+        <div class="chapter-no">09</div>
+        <div><h2>MCP 与 AI 协作</h2><p class="chapter-sub">让外部 AI 工具读取工程、写文件和运行预览；能力越大越要留备份。</p></div>
+      </div>
+      <div class="card searchable">
+        <h3>开启服务</h3>
+        <ol class="steps">
+          <li>底部“我的”→ “MCP 服务”→ 打开“启用 MCP 服务”。</li>
+          <li>页面会显示本机 Streamable HTTP 地址，默认端口 <code>8765</code>。默认只监听本机。</li>
+          <li>如果从电脑连接：先在该电脑执行 <code>adb forward tcp:8765 tcp:8765</code>，再把显示的本机地址配置给支持 MCP 的客户端。</li>
+          <li>需要时可开“访问令牌鉴权”；开启局域网访问前一定先设令牌，不要把无鉴权的服务暴露给同网设备。</li>
+        </ol>
+        <pre><code>adb forward tcp:8765 tcp:8765
+# MCP 端点示例：http://127.0.0.1:8765/mcp</code></pre>
+      </div>
+      <div class="card searchable">
+        <h3>能做什么、要注意什么</h3>
+        <ul>
+          <li>MCP 工具可以列出/创建项目、读写出页面文件、在代码编辑器运行草稿、读取运行日志，以及查询离线 Lua 参考（<code>lua_manual_*</code>）。</li>
+          <li>“打开软件时自动启动”默认关闭，需要时再开；不用服务时及时停止。</li>
+          <li>AI 可能一次改多个文件。让它动手前先手动做源码备份，修改后由你亲自检查 diff、预览、打包和安装。</li>
+          <li>访问令牌相当于操作 IDE 的钥匙，不要发到公开群；怀疑泄露就重置。</li>
+        </ul>
+        <div class="warn"><b>不要依赖“还原 APK 源码”</b>打包时的加密和 Lua 转 SO 只能提高提取门槛。即使能解码或反编译 Lua 字节码，也通常拿不到原始注释、格式和全部名字。唯一可靠的源码副本是你主动做的源码备份。</div>
+      </div>
+    </section>
+
+    <section class="chapter" id="faq">
+      <div class="chapter-head">
+        <div class="chapter-no">10</div>
+        <div><h2>常见问题与检查表</h2><p class="chapter-sub">先定位卡在哪一步：代码、清单、构建还是安装。</p></div>
+      </div>
+      <details class="searchable">
+        <summary>点运行没反应、白屏或闪退怎么办？</summary>
+        <div>先看是否弹出错误页并记录第一行错误；再检查 main.lua 是否被保存、入口是否真的调用 setContentView、布局根控件是否有宽高。若是刚改过构建或模板，用最小示例页面测试，确认是项目代码还是环境问题。</div>
+      </details>
+      <details class="searchable">
+        <summary>打包成功，但安装失败怎么办？</summary>
+        <div>常见原因是同包名已有不同签名的应用。先确认签名密钥是否一致；测试阶段可备份数据后卸载旧版再装。也要检查手机是否允许安装未知来源应用、存储空间是否足够，以及 APK 是否来自可信的本次构建。</div>
+      </details>
+      <details class="searchable">
+        <summary>添加了 Activity，桌面没有图标？</summary>
+        <div>“加 Activity”按钮只插入普通 activity-alias 模板，不会自动添加 exported 和 MAIN/LAUNCHER。确认 <code>android:exported="true"</code>、有含 MAIN 和 LAUNCHER 的 intent-filter，并把 <code>meta-data</code> 的 value 改成实际存在的页面目录名，最后保存清单、重新打包安装。</div>
+      </details>
+      <details class="searchable">
+        <summary>改了包名后旧应用的数据和登录状态不见了？</summary>
+        <div>Android 以包名区分应用。改包名会生成新的应用身份，旧应用数据不会自动带过去；测试版本与正式版本也尽量提前确定包名。发布后不要随意再改。</div>
+      </details>
+      <details class="searchable">
+        <summary>清单保存不了，提示 XML 语法错误？</summary>
+        <div>看底部状态的具体行号，检查标签是否闭合、属性值是否少了引号、XML 注释是否含连续两个减号。可以先撤销最近改动，或在语法正确后使用格式化；不要直接把整段带注释的示例当作活动节点复制。</div>
+      </details>
+      <details class="searchable">
+        <summary>源码丢了，能不能从安装包一键还原？</summary>
+        <div>不要把它当作备份方案。默认加密 Lua 后得到的是转换过的 Lua 字节码；开启 Lua 转 SO 后还在原生库里。即使做解码和反编译，也只能争取得到可读的近似逻辑，注释、格式、部分名字无法恢复，Java 和原生代码也不能还原。请定期用“工具 → 备份源码”导出 .fap。</div>
+      </details>
+      <details class="searchable">
+        <summary>MCP 连不上怎么办？</summary>
+        <div>确认“我的 → MCP 服务”显示运行中、电脑已执行 adb forward、客户端连接的是显示的完整端点地址。若启用令牌，请求要带对应的 Authorization。局域网访问和防火墙也会影响连接，排错时先用本机地址。</div>
+      </details>
+      <div class="card searchable">
+        <h3>遇到问题时的排查顺序</h3>
+        <div class="flow"><span>先备份</span><i>→</i><span>看错误原文</span><i>→</i><span>保存并运行最小页面</span><i>→</i><span>检查清单</span><i>→</i><span>恢复默认构建选项</span><i>→</i><span>重新打包安装</span></div>
+        <p class="muted small">一次只改一个变量，知道是哪一步修好的，比同时开很多开关更可靠。</p>
+      </div>
+    </section>
+
+    <div id="empty-state" hidden>
+      <strong>没有找到相关内容</strong><br>换个短关键词，例如“打包”“权限”“备份”或“Activity”。
+    </div>
+    <footer>FusionApp IDE 教学手册 · 适用 2.1.3 · 本页完全离线，不会上传任何内容。</footer>
+  </main>
+
+  <button id="to-top" type="button" aria-label="回到顶部">↑</button>
+  <script>
+    (function () {
+      "use strict";
+      var root = document.documentElement;
+      var progress = document.getElementById("progress");
+      var toTop = document.getElementById("to-top");
+      var search = document.getElementById("manual-search");
+      var status = document.getElementById("search-status");
+      var empty = document.getElementById("empty-state");
+      var cards = Array.prototype.slice.call(document.querySelectorAll(".searchable"));
+      var chapters = Array.prototype.slice.call(document.querySelectorAll(".chapter"));
+
+      Array.prototype.forEach.call(document.querySelectorAll('a[href^="#"]'), function (link) {
+        link.addEventListener("click", function (event) {
+          var hash = link.getAttribute("href");
+          if (!hash || hash.length < 2) return;
+          var target = document.getElementById(hash.slice(1));
+          if (!target) return;
+          event.preventDefault();
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          try { history.replaceState(null, "", hash); } catch (ignore) {}
+        });
+      });
+
+      function onScroll() {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        progress.style.width = (ratio * 100).toFixed(1) + "%";
+        toTop.classList.toggle("show", window.scrollY > 520);
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll);
+      toTop.addEventListener("click", function () {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      function filter() {
+        var query = (search.value || "").trim().toLowerCase();
+        var shown = 0;
+        cards.forEach(function (card) {
+          var match = !query || card.textContent.toLowerCase().indexOf(query) !== -1;
+          card.classList.toggle("hidden", !match);
+          if (match) shown++;
+        });
+        chapters.forEach(function (chapter) {
+          var any = chapter.querySelector(".searchable:not(.hidden)");
+          chapter.classList.toggle("hidden", !!query && !any);
+        });
+        document.querySelector(".toc").classList.toggle("hidden", !!query);
+        empty.hidden = !query || shown !== 0;
+        if (query) {
+          status.textContent = shown ? "找到 " + shown + " 项" : "无结果";
+          status.classList.add("show");
+        } else {
+          status.textContent = "";
+          status.classList.remove("show");
+        }
+      }
+      search.addEventListener("input", filter);
+      search.addEventListener("search", filter);
+      filter();
+      onScroll();
+    })();
+  </script>
+</body>
+</html>
