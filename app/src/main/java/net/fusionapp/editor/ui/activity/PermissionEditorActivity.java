@@ -29,6 +29,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import net.fusionapp.R;
 import net.fusionapp.permission.PermissionDictionary;
@@ -45,6 +46,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.SubscriptionReceipt;
@@ -60,6 +62,8 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
     private static final int COLOR_OK = 0xFF4CAF50;
     private static final int COLOR_ERROR = 0xFFEF5350;
     private static final long VALIDATION_DELAY_MS = 220L;
+    private static final Pattern ACTIVITY_NAME_PATTERN = Pattern.compile(
+            "\\.?[A-Za-z_][A-Za-z0-9_$]*(\\.[A-Za-z_][A-Za-z0-9_$]*)*");
 
     /**
      * One horizontal row containing exactly the symbols in the supplied example:
@@ -145,6 +149,10 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
         setupEditor();
         setupSymbolBar();
         setupDictionary(extraNames);
+        View addActivityButton = findViewById(R.id.permission_add_activity_button);
+        if (addActivityButton != null) {
+            addActivityButton.setOnClickListener(v -> addQuickActivity());
+        }
 
         editor.setText(savedText);
         editor.setSelection(0, 0);
@@ -375,6 +383,98 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
         moveCursorToEnd();
         validateNow();
         Toast.makeText(this, "已添加：" + entry.label, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Opens a dialog and inserts an activity-alias template with the entered values. */
+    private void addQuickActivity() {
+        if (editor == null) {
+            return;
+        }
+        String current = editor.getText().toString();
+        PermissionXml.ValidationResult check = PermissionXml.validate(current);
+        if (!check.valid) {
+            showValidationError(check);
+            Toast.makeText(this, "请先修正 XML 语法错误", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            View form = getLayoutInflater().inflate(R.layout.dialog_add_activity, null, false);
+            final TextInputLayout nameLayout =
+                    form.findViewById(R.id.add_activity_name_layout);
+            final TextInputLayout pageLayout =
+                    form.findViewById(R.id.add_activity_page_layout);
+            final TextInputEditText nameInput =
+                    form.findViewById(R.id.add_activity_name_input);
+            final TextInputEditText pageInput =
+                    form.findViewById(R.id.add_activity_page_input);
+
+            final AlertDialog dialog = new AlertDialog.Builder(this)
+                    .setTitle("添加 Activity")
+                    .setView(form)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton("添加", null)
+                    .create();
+            dialog.setOnShowListener(ignored -> {
+                nameInput.requestFocus();
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                    nameLayout.setError(null);
+                    pageLayout.setError(null);
+                    String rawName = nameInput.getText() == null
+                            ? "" : nameInput.getText().toString().trim();
+                    if (rawName.isEmpty()) {
+                        nameLayout.setError("请输入 Activity 名字");
+                        return;
+                    }
+                    String aliasName = normalizeActivityAliasName(rawName);
+                    if (!ACTIVITY_NAME_PATTERN.matcher(aliasName).matches()) {
+                        nameLayout.setError("名字只能包含字母、数字、下划线和点，例如 SecondActivity");
+                        return;
+                    }
+                    String pageName = pageInput.getText() == null
+                            ? "" : pageInput.getText().toString().trim();
+                    if (pageName.isEmpty()) {
+                        pageLayout.setError("请输入要进入的页面");
+                        return;
+                    }
+                    if (".".equals(pageName) || "..".equals(pageName)
+                            || pageName.indexOf('/') >= 0 || pageName.indexOf('\\') >= 0
+                            || pageName.matches(".*\\s+.*")) {
+                        pageLayout.setError("只填 pages 下的单级目录名，例如 second");
+                        return;
+                    }
+                    String label = aliasName.substring(aliasName.lastIndexOf('.') + 1);
+                    String updated;
+                    try {
+                        updated = PermissionXml.insertActivityAlias(
+                                current, aliasName, pageName, label);
+                    } catch (IllegalArgumentException e) {
+                        pageLayout.setError(e.getMessage());
+                        return;
+                    }
+                    if (updated.equals(current)) {
+                        nameLayout.setError("已存在同名 Activity 入口");
+                        return;
+                    }
+                    editor.setText(updated);
+                    moveCursorToEnd();
+                    validateNow();
+                    dialog.dismiss();
+                    Toast.makeText(this,
+                            "已添加 " + label + "（" + pageName + "），保存后生效",
+                            Toast.LENGTH_LONG).show();
+                });
+            });
+            dialog.show();
+        } catch (IllegalArgumentException e) {
+            Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static String normalizeActivityAliasName(String rawName) {
+        if (rawName.startsWith(".") || rawName.indexOf('.') >= 0) {
+            return rawName;
+        }
+        return "." + rawName;
     }
 
     private void moveCursorToEnd() {

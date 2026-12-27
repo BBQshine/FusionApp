@@ -28,6 +28,7 @@ public final class ProjectManifestPackager {
     private static final String TAG = "FusionBuild";
     private static final int TEMPLATE_FRAMEWORK_VERSION = 35;
     private static final String ERROR_ACTIVITY_NAME = "net.fusionapp.crash.ErrorActivity";
+    private static final String PAGE_ENTRY_ACTIVITY_NAME = "net.fusionapp.core.PageEntryActivity";
     private static final String ERROR_ACTIVITY_DECLARATION =
             "        <activity\n"
             + "            android:name=\"" + ERROR_ACTIVITY_NAME + "\"\n"
@@ -36,6 +37,13 @@ public final class ProjectManifestPackager {
             + "            android:launchMode=\"singleTask\"\n"
             + "            android:process=\":crash\"\n"
             + "            android:theme=\"@style/ErrorTheme\" />\n";
+    private static final String PAGE_ENTRY_ACTIVITY_DECLARATION =
+            "        <activity\n"
+            + "            android:name=\"" + PAGE_ENTRY_ACTIVITY_NAME + "\"\n"
+            + "            android:excludeFromRecents=\"true\"\n"
+            + "            android:exported=\"false\"\n"
+            + "            android:noHistory=\"true\"\n"
+            + "            android:theme=\"@android:style/Theme.Translucent.NoTitleBar\" />\n";
 
     private ProjectManifestPackager() {
     }
@@ -69,6 +77,7 @@ public final class ProjectManifestPackager {
         // template-owned crash activity into the compiled copy so every
         // packaged app can launch ErrorActivity without editing user projects.
         sourceText = ensureCrashActivity(sourceText);
+        sourceText = ensurePageEntryActivity(sourceText);
 
         File resources = new File(targetManifest.getParentFile(), "resources.arsc");
         if (!resources.isFile()) {
@@ -148,6 +157,35 @@ public final class ProjectManifestPackager {
         }
         return manifest.substring(0, close) + ERROR_ACTIVITY_DECLARATION
                 + manifest.substring(close);
+    }
+
+    /**
+     * Adds the template's transparent page-entry trampoline so project
+     * activity-alias declarations can map launcher icons directly to Lua pages.
+     */
+    public static String ensurePageEntryActivity(String manifest) {
+        // Do not mistake an activity-alias targetActivity reference for the
+        // actual <activity android:name="..."> declaration.
+        if (manifest == null
+                || manifest.contains("android:name=\"" + PAGE_ENTRY_ACTIVITY_NAME + "\"")
+                || manifest.contains("android:name='" + PAGE_ENTRY_ACTIVITY_NAME + "'")) {
+            return manifest;
+        }
+        int close = manifest.lastIndexOf("</application>");
+        if (close < 0) {
+            throw new IllegalStateException("AndroidManifest.xml 缺少 application 结束标签");
+        }
+        // PackageManager requires an activity-alias to be declared after its
+        // target activity. Inject at the start of <application> so the target
+        // precedes every user alias (and never matches "<activity-alias" in
+        // a commented-out manifest example).
+        int application = manifest.indexOf("<application");
+        int insert = application < 0 ? -1 : manifest.indexOf('>', application) + 1;
+        if (insert <= 0 || insert > close) {
+            throw new IllegalStateException("AndroidManifest.xml 缺少有效的 application 标签");
+        }
+        return manifest.substring(0, insert) + PAGE_ENTRY_ACTIVITY_DECLARATION
+                + manifest.substring(insert);
     }
 
     private static String messageOf(Throwable error) {

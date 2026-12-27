@@ -45,6 +45,12 @@
             android:launchMode="singleTask"
             android:process=":crash"
             android:theme="@style/ErrorTheme" />
+        <activity
+            android:name="net.fusionapp.core.PageEntryActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <provider
             android:name="net.fusionapp.core.MyFileProvider"
             android:authorities="{{PACKAGE_NAME}}.FileProvider"
@@ -95,5 +101,17 @@
             android:exported="false"
             android:multiprocess="true" />
         <!-- 可在 application 内继续自由添加 activity、service、receiver、provider、meta-data 等组件。 -->
+        <!-- 一键加 Activity：点清单编辑页左下角“加 Activity”，在弹窗中输入 Activity 名字
+             和要进入的页面；下面是一条普通入口模板示例（SecondActivity 进入 pages/second/main.lua）。
+             按需修改 android:name / android:label 和 metadata 的页面目录名。
+        <activity-alias
+            android:name=".SecondActivity"
+            android:targetActivity="net.fusionapp.core.PageEntryActivity"
+            android:label="SecondActivity">
+            <meta-data
+                android:name="net.fusionapp.page_name"
+                android:value="second" />
+        </activity-alias>
+        -->
     </application>
 </manifest>

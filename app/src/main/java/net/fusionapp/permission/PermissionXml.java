@@ -354,6 +354,97 @@ public final class PermissionXml {
         return source.substring(0, insertAt) + addition + source.substring(insertAt);
     }
 
+    /**
+     * Inserts the Activity alias template at the end of the application block,
+     * preserving the rest of the editable manifest text. Only the attributes
+     * supplied by the caller are written.
+     *
+     * @return the updated manifest, or the original text when aliasName already
+     *         exists (so the one-click action is idempotent)
+     */
+    public static String insertActivityAlias(String text, String aliasName,
+                                             String pageName, String label) {
+        ValidationResult check = validate(text);
+        if (!check.valid) {
+            String reason = check.message + (check.line > 0 ? "（第 " + check.line + " 行）" : "");
+            throw new IllegalArgumentException(reason);
+        }
+        String source = text == null ? "" : text;
+        aliasName = aliasName == null ? "" : aliasName.trim();
+        pageName = pageName == null ? "" : pageName.trim();
+        label = label == null ? "" : label.trim();
+        if (aliasName.isEmpty()) {
+            throw new IllegalArgumentException("Activity 入口名称不能为空");
+        }
+        if (pageName.isEmpty() || ".".equals(pageName) || "..".equals(pageName)
+                || pageName.indexOf('/') >= 0 || pageName.indexOf('\\') >= 0) {
+            throw new IllegalArgumentException("页面名必须是 pages 下的单级目录名");
+        }
+        if (label.isEmpty()) {
+            label = aliasName.startsWith(".") ? aliasName.substring(1) : aliasName;
+        }
+        if (hasActivityAlias(source, aliasName)) {
+            return source;
+        }
+
+        int close = source.lastIndexOf("</application>");
+        if (close < 0) {
+            throw new IllegalArgumentException("未找到 </application> 结束标签");
+        }
+        int lineStart = source.lastIndexOf('\n', close - 1) + 1;
+        String beforeClose = source.substring(lineStart, close);
+        String closingIndent = beforeClose;
+        if (closingIndent.endsWith("\r")) {
+            closingIndent = closingIndent.substring(0, closingIndent.length() - 1);
+        }
+        String indent = closingIndent + "    ";
+        int insertAt = lineStart;
+        if (!closingIndent.trim().isEmpty()) {
+            // Compact one-line manifest: insert before </application> with a safe indent.
+            insertAt = close;
+            indent = "        ";
+        }
+        StringBuilder addition = new StringBuilder();
+        if (insertAt == close) {
+            addition.append('\n');
+        }
+        addition.append(indent).append("<activity-alias\n")
+                .append(indent).append("    android:name=\"")
+                .append(escapeAttribute(aliasName)).append("\"\n")
+                .append(indent).append("    android:targetActivity=\"")
+                .append("net.fusionapp.core.PageEntryActivity").append("\"\n")
+                .append(indent).append("    android:label=\"")
+                .append(escapeAttribute(label)).append("\">\n")
+                .append(indent).append("    <meta-data\n")
+                .append(indent).append("        android:name=\"net.fusionapp.page_name\"\n")
+                .append(indent).append("        android:value=\"")
+                .append(escapeAttribute(pageName)).append("\" />\n")
+                .append(indent).append("</activity-alias>\n");
+        return source.substring(0, insertAt) + addition + source.substring(insertAt);
+    }
+
+    private static boolean hasActivityAlias(String source, String aliasName) {
+        try {
+            Document document = parseDocument(source);
+            Element root = document.getDocumentElement();
+            NodeList applications = root.getElementsByTagName("application");
+            for (int a = 0; a < applications.getLength(); a++) {
+                NodeList children = applications.item(a).getChildNodes();
+                for (int i = 0; i < children.getLength(); i++) {
+                    Node node = children.item(i);
+                    if (node.getNodeType() == Node.ELEMENT_NODE
+                            && "activity-alias".equals(node.getNodeName())
+                            && aliasName.equals(((Element) node).getAttribute("android:name"))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        } catch (Throwable ignored) {
+            return source.contains("android:name=\"" + escapeAttribute(aliasName) + "\"");
+        }
+    }
+
     private static String buildProjectManifest(Context context, File projectDir,
                                                List<String> permissionNames) throws Exception {
         String template = defaultContent(context);

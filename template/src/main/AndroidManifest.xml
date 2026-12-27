@@ -54,6 +54,12 @@
             android:launchMode="singleTask"
             android:process=":crash"
             android:theme="@style/ErrorTheme" />
+        <activity
+            android:name="net.fusionapp.core.PageEntryActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <provider
             android:name="net.fusionapp.core.MyFileProvider"
             android:authorities="net.fusionapp.core.FileProvider"
