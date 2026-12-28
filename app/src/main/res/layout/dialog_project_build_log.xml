@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/windowLightBackground"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="40.0dip"
+        android:layout_height="4.0dip"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10.0dip"
+        android:background="@drawable/build_bottom_sheet_handle" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="22.0dip"
+        android:paddingTop="12.0dip"
+        android:paddingEnd="18.0dip"
+        android:paddingBottom="12.0dip">
+
+        <LinearLayout
+            android:layout_width="0.0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.0"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="打包日志"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="24.0sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/build_log_subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4.0dip"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="13.0sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/build_log_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12.0dip"
+            android:paddingStart="14.0dip"
+            android:paddingTop="6.0dip"
+            android:paddingEnd="14.0dip"
+            android:paddingBottom="6.0dip"
+            android:text="打包中…"
+            android:textColor="@color/colorAccent"
+            android:textSize="13.0sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/build_log_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0.0dip"
+        android:layout_marginStart="16.0dip"
+        android:layout_marginEnd="16.0dip"
+        android:layout_weight="1.0"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="vertical">
+
+        <TextView
+            android:id="@+id/build_log_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:lineSpacingExtra="3.0dip"
+            android:paddingStart="14.0dip"
+            android:paddingTop="14.0dip"
+            android:paddingEnd="14.0dip"
+            android:paddingBottom="18.0dip"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textIsSelectable="true"
+            android:textSize="12.5sp" />
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18.0dip"
+        android:paddingTop="12.0dip"
+        android:paddingEnd="18.0dip"
+        android:paddingBottom="16.0dip">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/build_log_secondary"
+            android:layout_width="0.0dip"
+            android:layout_height="56.0dip"
+            android:layout_weight="0.34"
+            android:insetTop="0.0dip"
+            android:insetBottom="0.0dip"
+            android:text="后台运行"
+            android:textSize="16.0sp"
+            app:cornerRadius="16.0dip" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/build_log_primary"
+            android:layout_width="0.0dip"
+            android:layout_height="56.0dip"
+            android:layout_marginStart="12.0dip"
+            android:layout_weight="0.66"
+            android:insetTop="0.0dip"
+            android:insetBottom="0.0dip"
+            android:text="正在打包…"
+            android:textSize="17.0sp"
+            android:textStyle="bold"
+            app:cornerRadius="16.0dip" />
+    </LinearLayout>
+</LinearLayout>

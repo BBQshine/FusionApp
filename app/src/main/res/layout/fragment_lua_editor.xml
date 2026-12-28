@@ -1,21 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/file_tree_drawer"
     android:layout_width="fill_parent"
-    android:layout_height="fill_parent"
-    android:orientation="vertical"
-    app:layout_behavior="@string/appbar_scrolling_view_behavior">
+    android:layout_height="fill_parent">
 
-    <net.fusionapp.ui.view.luaeditor.LuaEditor
-        android:id="@id/editor"
+    <LinearLayout
         android:layout_width="fill_parent"
-        android:layout_height="0.0dip"
-        android:layout_weight="1.0"
-        android:background="@color/windowLightBackground" />
+        android:layout_height="fill_parent"
+        android:orientation="vertical">
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@id/recycler_view"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/windowBackground" />
-</LinearLayout>
+        <net.fusionapp.ui.view.luaeditor.LuaEditor
+            android:id="@id/editor"
+            android:layout_width="fill_parent"
+            android:layout_height="0.0dip"
+            android:layout_weight="1.0"
+            android:background="@color/windowLightBackground" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@id/recycler_view"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/windowBackground" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/left_file_tree_panel"
+        layout="@layout/view_project_file_tree"
+        android:layout_width="304.0dip"
+        android:layout_height="fill_parent"
+        android:layout_gravity="start" />
+
+    <include
+        android:id="@+id/right_file_tree_panel"
+        layout="@layout/view_project_file_tree"
+        android:layout_width="304.0dip"
+        android:layout_height="fill_parent"
+        android:layout_gravity="end" />
+</androidx.drawerlayout.widget.DrawerLayout>

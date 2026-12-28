@@ -367,7 +367,7 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
             case "and": case "break": case "do": case "else": case "elseif":
             case "end": case "false": case "for": case "function": case "goto":
             case "if": case "in": case "local": case "nil": case "not":
-            case "or": case "repeat": case "return": case "then": case "true":
+            case "or": case "repeat": case "return": case "continue": case "then": case "true":
             case "until": case "while": case "self":
                 return true;
             default:

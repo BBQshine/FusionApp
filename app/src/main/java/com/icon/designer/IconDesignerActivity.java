@@ -3,7 +3,6 @@ package com.icon.designer;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -25,11 +24,12 @@ import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+
+import net.fusionapp.ui.view.Material3Switch;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -924,20 +924,23 @@ public class IconDesignerActivity extends AppCompatActivity {
 
     /** 开关设置行：深色模式下显式设置轨道与滑块颜色，保证对比度 */
     private View switchRow(String label, final BoolGetter getter, final BoolCb cb) {
-        final Switch sw = new Switch(this);
-        sw.setText(label);
-        sw.setTextSize(13);
-        sw.setTextColor(textColor);
-        sw.setPadding(0, dp(10), 0, dp(10));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(6), 0, dp(6));
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            int offTrack = theme.night ? 0xFF4A4A4A : 0xFFD8D8D8;
-            sw.setTrackTintList(new ColorStateList(
-                    new int[][]{{android.R.attr.state_checked}, new int[]{}},
-                    new int[]{primary, offTrack}));
-            sw.setThumbTintList(ColorStateList.valueOf(
-                    theme.night ? 0xFFE8E8E8 : 0xFFFFFFFF));
-        }
+        TextView labelView = new TextView(this);
+        labelView.setText(label);
+        labelView.setTextSize(13);
+        labelView.setTextColor(textColor);
+        row.addView(labelView, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        final Material3Switch sw = new Material3Switch(this);
+        sw.setSwitchColors(theme.night ? 0xFF4A4A4A : 0xFFD8D8D8, primary,
+                theme.night ? 0xFFE8E8E8 : 0xFFFFFFFF);
+        sw.setContentDescription(label);
+        row.addView(sw, new LinearLayout.LayoutParams(dp(60), dp(40)));
 
         sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
@@ -956,7 +959,13 @@ public class IconDesignerActivity extends AppCompatActivity {
                 }
             }
         });
-        return sw;
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                sw.toggle();
+            }
+        });
+        return row;
     }
 
     /** 滑块设置行：左侧参数名、右侧当前值，下方为滑动条 */

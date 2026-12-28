@@ -142,6 +142,8 @@
     <string name="editor_edit_menu_item">修改菜单项</string>
     <string name="empty_text">No media yet</string>
     <string name="encryption_lua">加密Lua</string>
+    <string name="title_config_json_base64">配置Base64加密</string>
+    <string name="summary_config_json_base64">开启后打包时把项目内每个 control.json 和 view.json 转为 Base64 写入安装包，模板启动时自动解码；关闭时保持原 JSON。仅编码，不是强加密。</string>
     <string name="page_package_guard">页面安全校验</string>
     <string name="summary_page_package_guard">开启后打包时为页面注入校验；关闭“加密Lua”时不可用</string>
     <string name="title_lua_to_so">Lua转SO</string>
@@ -488,6 +490,7 @@ MD5：%s"</string>
     <string name="tips">提示</string>
     <string name="title">标题</string>
     <string name="title_abbreviation_method">简写get/set/is方法</string>
+    <string name="title_file_tree_mode">文件树显示方式</string>
     <string name="title_about">关于</string>
     <string name="title_action">动作</string>
     <string name="title_activity_editor">工程编辑</string>

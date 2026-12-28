@@ -107,7 +107,7 @@
         <activity-alias
             android:name=".SecondActivity"
             android:targetActivity="net.fusionapp.core.PageEntryActivity"
-            android:label="SecondActivity">
+            android:label="{{APP_NAME}}">
             <meta-data
                 android:name="net.fusionapp.page_name"
                 android:value="second" />

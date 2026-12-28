@@ -111,6 +111,8 @@ public final class ApkAligner {
         if (optimizePerformance) {
             Log.i(TAG, "APK performance optimization: " + optimizedCount
                     + " media entries STORED + 4096-byte aligned, " + optimizedBytes + " bytes");
+            ProjectBuildEvents.log("APK 性能优化：" + optimizedCount
+                    + " 个媒体资源不压缩并 4K 对齐，resources.arsc 4 字节对齐");
         }
     }
 

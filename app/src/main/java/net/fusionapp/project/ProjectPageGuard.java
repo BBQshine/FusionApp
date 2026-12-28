@@ -3,8 +3,6 @@ package net.fusionapp.project;
 import android.content.Context;
 import android.util.Log;
 
-import androidx.preference.PreferenceManager;
-
 import net.fusionapp.core.config.AppConfig;
 
 import java.io.ByteArrayOutputStream;
@@ -33,13 +31,19 @@ public final class ProjectPageGuard {
             Log.w(TAG, "skip package guard: missing context or app config");
             return;
         }
-        boolean encryptionEnabled = PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(PREF_ENCRYPTION_LUA, true);
-        boolean guardEnabled = PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(PREF_PACKAGE_GUARD, true);
+        // .build only contains this IDE's packaging metadata, never app content.
+        ProjectBuildConfig.removeFromPackagedAssets(assetsDir);
+        // Independent build switch: encode copied config JSONs before any Lua
+        // guard/encryption pass. The source project directory is never touched.
+        ConfigJsonBase64.encodeBuildAssets(context, assetsDir);
+        boolean encryptionEnabled = ProjectBuildConfig.isActive(PREF_ENCRYPTION_LUA);
+        boolean guardEnabled = ProjectBuildConfig.isActive(PREF_PACKAGE_GUARD);
         if (!encryptionEnabled || !guardEnabled) {
             Log.i(TAG, "package guard skipped (encryption_lua=" + encryptionEnabled
                     + ", page_package_guard=" + guardEnabled + ")");
+            ProjectBuildEvents.log("页面安全校验：已跳过（加密Lua="
+                    + (encryptionEnabled ? "开启" : "关闭") + "，页面校验="
+                    + (guardEnabled ? "开启" : "关闭") + "）");
             return;
         }
         injectPages(assetsDir, config.getPackageName());
@@ -77,6 +81,7 @@ public final class ProjectPageGuard {
                 }
             }
             Log.i(TAG, "package guard injected into " + count + " Lua file(s)");
+            ProjectBuildEvents.log("页面安全校验：已保护 " + count + " 个页面入口");
         } catch (Throwable error) {
             Log.w(TAG, "package guard injection failed", error);
         }

@@ -28,6 +28,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.view.menu.MenuBuilder;
 import androidx.appcompat.view.menu.MenuPopupHelper;
 import androidx.appcompat.widget.PopupMenu;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
@@ -89,6 +90,10 @@ public class LuaEditorFragmentEditor extends s {
     private FileBean f2438k;
 
     private final android.os.Handler mAutoSaveHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private DrawerLayout mFileTreeDrawer;
+    private ProjectFileTreeController mLeftFileTree;
+    private ProjectFileTreeController mRightFileTree;
+    private ProjectFileTreeDialog mFileTreeDialog;
     private final Runnable mAutoSaveTick = new Runnable() { // from class: net.fusionapp.editor.ui.fragment.LuaEditorFragmentEditor.1
         @Override // java.lang.Runnable
         public void run() {
@@ -96,6 +101,12 @@ public class LuaEditorFragmentEditor extends s {
         }
     };
     private String mLastSavedText;
+    // Leaving the code tab fires onPause/onStop/onDestroy/onDestroyView in a
+    // row. The first call persists text, cursor and local history; doing the
+    // same work three more times only blocks the UI thread.
+    private String mLastPersistedPath;
+    private String mLastPersistedText;
+    private int mLastPersistedCursor = -1;
     // 文件内容通过 LiveData 异步回到编辑器；光标位置必须等 text 真正
     // 设置完成后再恢复，否则会落在旧内容上并被随后的 setText 重置。
     private int mPendingCursor = -1;
@@ -777,6 +788,14 @@ public class LuaEditorFragmentEditor extends s {
         if (this.d != null) {
             text = this.d.getText().toString();
         }
+        String persistedPath = this.f2433f == null ? null : this.f2433f.getAbsolutePath();
+        int cursor = this.d == null ? -1 : this.d.getSelectionStart();
+        if (persistedPath != null && text != null
+                && persistedPath.equals(this.mLastPersistedPath)
+                && cursor == this.mLastPersistedCursor
+                && text.equals(this.mLastPersistedText)) {
+            return;
+        }
         if (this.f2434g && text != null && this.f2433f != null && this.n != null && this.m != null) {
             this.n.a(this.f2433f.getAbsolutePath(), this.d.getSelectionStart());
             this.m.a().setValue(text);
@@ -793,6 +812,9 @@ public class LuaEditorFragmentEditor extends s {
         if (this.f2433f != null && text != null) {
             writeToFile(this.f2433f, text);
             this.mLastSavedText = text;
+            this.mLastPersistedPath = persistedPath;
+            this.mLastPersistedText = text;
+            this.mLastPersistedCursor = cursor;
         }
     }
 
@@ -816,15 +838,241 @@ public class LuaEditorFragmentEditor extends s {
     }
 
     private void s0() {
-        final net.fusionapp.d.b.n G = net.fusionapp.d.b.n.G(Environment.getExternalStorageDirectory().getAbsolutePath(), this.f2433f.getParent());
-        G.show(getParentFragmentManager(), "filelist");
-        G.I(new d(G));
-        requireView().post(new Runnable() { // from class: net.fusionapp.editor.ui.fragment.l
-            @Override // java.lang.Runnable
-            public final void run() {
-                LuaEditorFragmentEditor.this.f0(G);
+        if (this.f2433f == null) {
+            return;
+        }
+        String treeMode = PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .getString("file_tree_mode", "original");
+        if ("left".equals(treeMode)) {
+            openFileTreeDrawer(true);
+            return;
+        }
+        if ("right".equals(treeMode)) {
+            openFileTreeDrawer(false);
+            return;
+        }
+        File root = projectRootFor(this.f2433f);
+        if (root == null) {
+            net.fusionapp.g.p.c(requireContext(), R.string.message_open_failed);
+            return;
+        }
+        this.mFileTreeDialog = ProjectFileTreeDialog.newInstance(root, this.f2433f);
+        this.mFileTreeDialog.setListener(createProjectTreeListener(0, false));
+        this.mFileTreeDialog.show(getParentFragmentManager(), "filelist");
+    }
+
+    private File projectRootFor(File file) {
+        if (file == null) {
+            return null;
+        }
+        File dir = file.isDirectory() ? file : file.getParentFile();
+        File fallback = dir;
+        while (dir != null) {
+            if (new File(dir, "app.json").isFile()) {
+                return dir;
             }
-        });
+            fallback = dir;
+            dir = dir.getParentFile();
+        }
+        return fallback;
+    }
+
+    private void initSideFileTrees(View view) {
+        this.mFileTreeDrawer = (DrawerLayout) view.findViewById(R.id.file_tree_drawer);
+        if (this.mFileTreeDrawer == null || !this.f2434g) {
+            return;
+        }
+        // Hidden drawers are built lazily on first open. Scanning the project
+        // and inflating both tree controllers on every code-tab entry is wasted
+        // main-thread work, especially in the default bottom-sheet mode.
+    }
+
+    private void openFileTreeDrawer(boolean left) {
+        if (this.mFileTreeDrawer == null) {
+            return;
+        }
+        int id = left ? R.id.left_file_tree_panel : R.id.right_file_tree_panel;
+        View drawerView = this.mFileTreeDrawer.findViewById(id);
+        if (drawerView == null) {
+            return;
+        }
+        if (this.mFileTreeDrawer.isDrawerOpen(drawerView)) {
+            this.mFileTreeDrawer.closeDrawer(drawerView);
+            return;
+        }
+        ProjectFileTreeController controller = left ? this.mLeftFileTree : this.mRightFileTree;
+        if (controller == null) {
+            controller = new ProjectFileTreeController(drawerView,
+                    createProjectTreeListener(id, true));
+            if (left) {
+                this.mLeftFileTree = controller;
+            } else {
+                this.mRightFileTree = controller;
+            }
+        }
+        File root = projectRootFor(this.f2433f);
+        if (root != null && !controller.hasProject()) {
+            controller.setProject(root, this.f2433f);
+        } else {
+            controller.setCurrentFile(this.f2433f);
+        }
+        this.mFileTreeDrawer.openDrawer(drawerView);
+    }
+
+    private void closeProjectTreeSurface(int panelId) {
+        if (panelId == 0) {
+            if (this.mFileTreeDialog != null) {
+                this.mFileTreeDialog.dismissAllowingStateLoss();
+                this.mFileTreeDialog = null;
+            }
+        } else if (this.mFileTreeDrawer != null) {
+            View drawerView = this.mFileTreeDrawer.findViewById(panelId);
+            if (drawerView != null) {
+                this.mFileTreeDrawer.closeDrawer(drawerView);
+            }
+        }
+    }
+
+    private void refreshProjectTreeControllers() {
+        if (this.mLeftFileTree != null) {
+            this.mLeftFileTree.setCurrentFile(this.f2433f);
+        }
+        if (this.mRightFileTree != null) {
+            this.mRightFileTree.setCurrentFile(this.f2433f);
+        }
+    }
+
+    private ProjectFileTreeController.Listener createProjectTreeListener(
+            final int panelId, final boolean sideDrawer) {
+        return new ProjectFileTreeController.Listener() {
+            @Override
+            public void onFilePicked(File file) {
+                if (net.fusionapp.permission.PermissionXml.FILE_NAME.equals(file.getName())) {
+                    File manifestRoot = LuaEditorFragmentEditor.this.projectRootFor(file);
+                    if (manifestRoot != null && manifestRoot.equals(file.getParentFile())) {
+                        closeProjectTreeSurface(panelId);
+                        net.fusionapp.editor.ui.activity.PermissionEditorActivity
+                                .open(requireActivity(), manifestRoot);
+                        return;
+                    }
+                }
+                if (file.equals(LuaEditorFragmentEditor.this.f2433f)) {
+                    closeProjectTreeSurface(panelId);
+                    return;
+                }
+                if (file.getName().equals(Loader.VIEW_CONFIG_NAME)
+                        || file.getName().equals(Loader.WEB_CONTROL)) {
+                    net.fusionapp.g.p.g(requireActivity(), R.string.message_file_cannot_be_edited);
+                    return;
+                }
+                if (!I(file)) {
+                    net.fusionapp.g.p.c(requireActivity(), R.string.message_file_type_cannot_be_edited);
+                    return;
+                }
+                LuaEditorFragmentEditor.this.q0(file);
+                net.fusionapp.g.p.d(requireActivity(), requireActivity().getString(
+                        R.string.message_luaeditor_file_switch, new Object[]{file.getName()}));
+                refreshProjectTreeControllers();
+                closeProjectTreeSurface(panelId);
+            }
+
+            @Override
+            public void onFileCreated(File file) {
+                if (!file.isDirectory()) {
+                    LuaEditorFragmentEditor.this.q0(file);
+                    closeProjectTreeSurface(panelId);
+                }
+                refreshProjectTreeControllers();
+            }
+
+            @Override
+            public void onFileRenamed(File oldFile, File newFile) {
+                LuaEditorFragmentEditor.this.onTreeFileRenamed(oldFile, newFile);
+                refreshProjectTreeControllers();
+                if (LuaEditorFragmentEditor.this.mFileTreeDialog != null) {
+                    LuaEditorFragmentEditor.this.mFileTreeDialog
+                            .updateCurrentFile(LuaEditorFragmentEditor.this.f2433f);
+                }
+            }
+
+            @Override
+            public void onFilesDeleted(java.util.List<File> files) {
+                LuaEditorFragmentEditor.this.onTreeFilesDeleted(files);
+                refreshProjectTreeControllers();
+                if (LuaEditorFragmentEditor.this.mFileTreeDialog != null) {
+                    LuaEditorFragmentEditor.this.mFileTreeDialog
+                            .updateCurrentFile(LuaEditorFragmentEditor.this.f2433f);
+                }
+            }
+
+            @Override
+            public void onCloseRequested() {
+                if (sideDrawer) {
+                    closeProjectTreeSurface(panelId);
+                }
+            }
+        };
+    }
+
+    private void onTreeFileRenamed(File oldFile, File newFile) {
+        String oldPath = oldFile.getAbsolutePath();
+        String newPath = newFile.getAbsolutePath();
+        if (this.f2433f != null) {
+            String current = this.f2433f.getAbsolutePath();
+            if (current.equals(oldPath)) {
+                this.f2433f = newFile;
+                if (this.d != null) {
+                    this.d.setFilePath(newPath);
+                }
+            } else if (current.startsWith(oldPath + File.separator)) {
+                this.f2433f = new File(newPath + current.substring(oldPath.length()));
+                if (this.d != null) {
+                    this.d.setFilePath(this.f2433f.getAbsolutePath());
+                }
+            }
+        }
+        for (FileBean bean : this.f2437j) {
+            if (bean == null || bean.file == null) {
+                continue;
+            }
+            String path = bean.file;
+            if (path.equals(oldPath)) {
+                bean.file = newPath;
+                bean.name = E(newFile);
+            } else if (path.startsWith(oldPath + File.separator)) {
+                bean.file = newPath + path.substring(oldPath.length());
+                bean.name = E(new File(bean.file));
+            }
+        }
+        l0();
+    }
+
+    private void onTreeFilesDeleted(java.util.List<File> files) {
+        int oldSize = this.f2437j.size();
+        Iterator<FileBean> iterator = this.f2437j.iterator();
+        while (iterator.hasNext()) {
+            FileBean bean = iterator.next();
+            if (bean == null || bean.file == null || !new File(bean.file).exists()) {
+                iterator.remove();
+            }
+        }
+        boolean currentMissing = this.f2433f != null && !this.f2433f.exists();
+        if (currentMissing) {
+            // Never let the next q0()/auto-save write the deleted current file
+            // back to disk just before switching to another tab.
+            this.f2433f = null;
+            this.f2438k = null;
+            FileBean next = restoreSelectedFileBean();
+            if (next != null && next.file != null) {
+                q0(new File(next.file));
+            } else if (this.d != null) {
+                this.d.setFilePath("");
+                this.d.setText("");
+            }
+        } else if (oldSize != this.f2437j.size()) {
+            o0();
+        }
+        l0();
     }
 
     private void t0() {
@@ -1003,6 +1251,10 @@ public class LuaEditorFragmentEditor extends s {
     public void onDestroyView() {
         this.mAutoSaveHandler.removeCallbacks(this.mAutoSaveTick);
         p0();
+        this.mLeftFileTree = null;
+        this.mRightFileTree = null;
+        this.mFileTreeDrawer = null;
+        this.mFileTreeDialog = null;
         super.onDestroyView();
     }
 
@@ -1240,6 +1492,7 @@ public class LuaEditorFragmentEditor extends s {
         }
         this.d.v(new a());
         this.mLastSavedText = this.d.getText().toString();
+        initSideFileTrees(view);
     }
 
     private void autoSaveTick() {
@@ -1249,6 +1502,9 @@ public class LuaEditorFragmentEditor extends s {
                 if (!cur.equals(this.mLastSavedText)) {
                     writeToFile(this.f2433f, cur);
                     this.mLastSavedText = cur;
+                    // The periodic save persisted newer text without cursor/
+                    // history state; the next lifecycle p0 must still run.
+                    this.mLastPersistedText = null;
                 }
             }
         } catch (Throwable th) {

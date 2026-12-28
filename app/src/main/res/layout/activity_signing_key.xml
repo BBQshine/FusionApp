@@ -16,116 +16,199 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:theme="@style/Toolbar"
-            app:title="签名密钥" />
+            app:title="签名配置" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fillViewport="true">
+        android:layout_height="0.0dip"
+        android:layout_weight="1.0"
+        android:clipToPadding="false"
+        android:fillViewport="false"
+        android:overScrollMode="ifContentScrolls">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingStart="18.0dip"
+            android:paddingTop="16.0dip"
+            android:paddingEnd="18.0dip"
+            android:paddingBottom="20.0dip">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:paddingStart="2.0dip"
                 android:text="签名方式"
-                android:textColor="@color/textColorPrimary"
-                android:textSize="16sp"
+                android:textColor="@color/textColorSecondary"
+                android:textSize="14.0sp"
                 android:textStyle="bold" />
 
-            <RadioGroup
-                android:id="@+id/signing_mode_group"
+            <LinearLayout
+                android:id="@+id/signing_mode_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="vertical">
+                android:layout_marginTop="10.0dip"
+                android:background="@drawable/bg_signing_card"
+                android:orientation="vertical"
+                android:paddingStart="18.0dip"
+                android:paddingTop="18.0dip"
+                android:paddingEnd="18.0dip"
+                android:paddingBottom="18.0dip">
 
-                <RadioButton
-                    android:id="@+id/signing_mode_default"
-                    android:layout_width="wrap_content"
+                <RadioGroup
+                    android:id="@+id/signing_mode_group"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="默认签名"
-                    android:textColor="@color/textColorPrimary"
-                    android:textSize="16sp" />
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/signing_mode_default"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/colorAccent"
+                        android:text="默认签名"
+                        android:textColor="@color/textColorPrimary"
+                        android:textSize="18.0sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/signing_mode_jks"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="26.0dip"
+                        android:buttonTint="@color/colorAccent"
+                        android:text="项目 JKS"
+                        android:textColor="@color/textColorPrimary"
+                        android:textSize="18.0sp"
+                        android:textStyle="bold" />
+                </RadioGroup>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="32dp"
-                    android:layout_marginEnd="8dp"
-                    android:text="沿用当前 IDE 内置签名（V1 + V2）"
+                    android:layout_marginTop="12.0dip"
+                    android:lineSpacingExtra="2.0dip"
+                    android:text="默认签名使用 IDE 内置调试证书；项目 JKS 使用保存在项目 .signing/ 目录里的密钥库。"
                     android:textColor="@color/textColorSecondary"
-                    android:textSize="12sp" />
+                    android:textSize="13.0sp" />
+            </LinearLayout>
 
-                <RadioButton
-                    android:id="@+id/signing_mode_jks"
-                    android:layout_width="wrap_content"
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22.0dip"
+                android:paddingStart="2.0dip"
+                android:text="签名方案"
+                android:textColor="@color/textColorSecondary"
+                android:textSize="14.0sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/signing_scheme_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10.0dip"
+                android:background="@drawable/bg_signing_card_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="28.0dip"
+                android:paddingTop="20.0dip"
+                android:paddingEnd="20.0dip"
+                android:paddingBottom="20.0dip">
+
+                <LinearLayout
+                    android:layout_width="0.0dip"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="JKS 签名"
-                    android:textColor="@color/textColorPrimary"
-                    android:textSize="16sp" />
+                    android:layout_weight="1.0"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/signing_scheme_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="V1 / V2 / V3 签名"
+                        android:textColor="@color/textColorPrimary"
+                        android:textSize="20.0sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/signing_scheme_value"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4.0dip"
+                        android:text="V1 + V2 + V3 ▾"
+                        android:textColor="@color/colorAccent"
+                        android:textSize="15.0sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="32dp"
-                    android:layout_marginEnd="8dp"
-                    android:text="为当前项目使用独立密钥。JKS 文件会复制到项目 .signing 目录；密钥、密码和签名配置只保存在工程内，不写入 app.json，也不会进入打包后的 APK。"
+                    android:layout_marginStart="10.0dip"
+                    android:text="›"
                     android:textColor="@color/textColorSecondary"
-                    android:textSize="12sp" />
-            </RadioGroup>
+                    android:textSize="30.0sp" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/signing_jks_panel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical">
+                android:layout_marginTop="14.0dip"
+                android:background="@drawable/bg_signing_card"
+                android:orientation="vertical"
+                android:paddingStart="18.0dip"
+                android:paddingTop="18.0dip"
+                android:paddingEnd="18.0dip"
+                android:paddingBottom="18.0dip">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="密钥库文件"
-                    android:textColor="@color/textColorPrimary"
-                    android:textSize="14sp" />
+                    android:text="密钥库文件（.jks / .keystore / .p12）"
+                    android:textColor="@color/textColorSecondary"
+                    android:textSize="13.0sp"
+                    android:textStyle="bold" />
 
-                <LinearLayout
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/signing_pick_jks"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/signing_pick_jks"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="选择 JKS 文件"
-                        android:textAllCaps="false" />
-
-                    <TextView
-                        android:id="@+id/signing_jks_file"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="未选择"
-                        android:textColor="@color/textColorSecondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                    android:layout_marginTop="10.0dip"
+                    android:ellipsize="middle"
+                    android:gravity="start|center_vertical"
+                    android:insetTop="0.0dip"
+                    android:insetBottom="0.0dip"
+                    android:minHeight="56.0dip"
+                    android:paddingStart="16.0dip"
+                    android:paddingEnd="16.0dip"
+                    android:singleLine="true"
+                    android:text="尚未选择密钥库文件（点击选择）"
+                    android:textAllCaps="false"
+                    android:textColor="@color/colorAccent"
+                    android:textSize="15.0sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/windowBackground"
+                    app:cornerRadius="12.0dip" />
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="密钥库密码">
+                    android:layout_marginTop="10.0dip"
+                    android:hint="密钥库密码（storePassword）"
+                    app:boxBackgroundColor="@color/windowBackground"
+                    app:boxCornerRadiusBottomEnd="12.0dip"
+                    app:boxCornerRadiusBottomStart="12.0dip"
+                    app:boxCornerRadiusTopEnd="12.0dip"
+                    app:boxCornerRadiusTopStart="12.0dip"
+                    app:boxStrokeWidth="0.0dip"
+                    app:boxStrokeWidthFocused="0.0dip">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/signing_store_password"
@@ -136,11 +219,18 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="别名（alias）">
+                    android:layout_marginTop="10.0dip"
+                    android:hint="密钥别名（alias）"
+                    app:boxBackgroundColor="@color/windowBackground"
+                    app:boxCornerRadiusBottomEnd="12.0dip"
+                    app:boxCornerRadiusBottomStart="12.0dip"
+                    app:boxCornerRadiusTopEnd="12.0dip"
+                    app:boxCornerRadiusTopStart="12.0dip"
+                    app:boxStrokeWidth="0.0dip"
+                    app:boxStrokeWidthFocused="0.0dip">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/signing_alias"
@@ -151,11 +241,18 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="密钥密码">
+                    android:layout_marginTop="10.0dip"
+                    android:hint="密钥密码（keyPassword，可同库密码）"
+                    app:boxBackgroundColor="@color/windowBackground"
+                    app:boxCornerRadiusBottomEnd="12.0dip"
+                    app:boxCornerRadiusBottomStart="12.0dip"
+                    app:boxCornerRadiusTopEnd="12.0dip"
+                    app:boxCornerRadiusTopStart="12.0dip"
+                    app:boxStrokeWidth="0.0dip"
+                    app:boxStrokeWidthFocused="0.0dip">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/signing_key_password"
@@ -164,57 +261,51 @@
                         android:inputType="textPassword"
                         android:singleLine="true" />
                 </com.google.android.material.textfield.TextInputLayout>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="签名方案"
-                    android:textColor="@color/textColorPrimary"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/signing_scheme_value"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:drawableEnd="@android:drawable/arrow_down_float"
-                    android:drawablePadding="8dp"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:minHeight="48dp"
-                    android:paddingLeft="8dp"
-                    android:paddingRight="8dp"
-                    android:text="V1 + V2 + V3"
-                    android:textColor="@color/textColorPrimary"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="V2 / V3 只能被对应 Android 版本及以上识别；V2/V3-only 方案低于其最低系统版本时无法安装。注意：Android 11+ 对 targetSdk≥30 的包要求 V2 或以上，仅选 V1 会无法在这些系统安装。签名方案以后可在本页重新调整。"
-                    android:textColor="@color/textColorSecondary"
-                    android:textSize="12sp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/signing_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="14.0dip"
+                android:lineSpacingExtra="2.0dip"
                 android:textColor="@color/textColorSecondary"
-                android:textSize="13sp" />
+                android:textSize="13.0sp"
+                android:visibility="gone" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/signing_save"
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="保存签名设置"
-                android:textAllCaps="false" />
+                android:layout_marginTop="18.0dip"
+                android:lineSpacingExtra="2.0dip"
+                android:text="密钥库与密码只保存在项目 .signing/ 目录中，不会被复制进打包的 APK。\n签名方案：V1 兼容 Android 6 及以下；V2 / V3 用于 Android 7+ / 9+ 的安装校验。"
+                android:textColor="@color/textColorSecondary"
+                android:textSize="13.0sp" />
         </LinearLayout>
     </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/windowBackground"
+        android:orientation="vertical"
+        android:paddingStart="18.0dip"
+        android:paddingTop="10.0dip"
+        android:paddingEnd="18.0dip"
+        android:paddingBottom="16.0dip">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/signing_save"
+            android:layout_width="match_parent"
+            android:layout_height="56.0dip"
+            android:insetTop="0.0dip"
+            android:insetBottom="0.0dip"
+            android:text="保存并校验签名配置"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white"
+            android:textSize="17.0sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/colorAccent"
+            app:cornerRadius="16.0dip" />
+    </LinearLayout>
 </LinearLayout>

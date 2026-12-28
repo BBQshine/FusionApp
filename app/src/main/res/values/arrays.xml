@@ -252,4 +252,14 @@
         <item>Chrome（PC）</item>
         <item>自定义</item>
     </string-array>
+    <string-array name="file_tree_mode_entries">
+        <item>原版（底部弹窗）</item>
+        <item>左侧侧滑栏</item>
+        <item>右侧侧滑栏</item>
+    </string-array>
+    <string-array name="file_tree_mode_values">
+        <item>original</item>
+        <item>left</item>
+        <item>right</item>
+    </string-array>
 </resources>

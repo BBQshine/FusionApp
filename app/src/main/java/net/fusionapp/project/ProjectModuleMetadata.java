@@ -17,11 +17,12 @@ public final class ProjectModuleMetadata {
     }
 
     public static void removePackagingFiles(File moduleDir) {
-        if (moduleDir == null) {
+        if (moduleDir == null || !ProjectBuildConfig.isActive(ProjectBuildConfig.KEY_RESOURCE_CLEANUP)) {
             return;
         }
         delete(new File(moduleDir, "config.json"));
         delete(new File(moduleDir, "README.md"));
+        ProjectBuildEvents.log("资源清理：已移除模块 " + moduleDir.getName() + " 的配置与说明");
     }
 
     private static void delete(File file) {

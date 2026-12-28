@@ -30,8 +30,9 @@ import java.io.InputStream;
 
 /**
  * Per-project signing key screen opened from the project's 清单 tab.
- * Default uses the existing IDE built-in key; JKS imports a private key into
- * <project>/.signing/ and lets the user choose one of the seven APK signature schemes.
+ * Default uses the existing IDE built-in certificate; JKS imports a private key into
+ * <project>/.signing/. Both modes can choose from the same seven APK signature schemes,
+ * including V1 + V2 + V3 for the built-in certificate.
  */
 public final class SigningKeyActivity extends net.fusionapp.a {
 
@@ -47,6 +48,7 @@ public final class SigningKeyActivity extends net.fusionapp.a {
     private RadioButton modeJks;
     private LinearLayout jksPanel;
     private TextView keyFileView;
+    private TextView schemeTitle;
     private TextView schemeValue;
     private TextView statusView;
     private TextInputEditText storePassword;
@@ -99,7 +101,7 @@ public final class SigningKeyActivity extends net.fusionapp.a {
         ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(true);
-            actionBar.setTitle("签名密钥");
+            actionBar.setTitle("签名配置");
             actionBar.setSubtitle(projectDir.getName());
         }
 
@@ -107,7 +109,8 @@ public final class SigningKeyActivity extends net.fusionapp.a {
         modeDefault = findViewById(R.id.signing_mode_default);
         modeJks = findViewById(R.id.signing_mode_jks);
         jksPanel = findViewById(R.id.signing_jks_panel);
-        keyFileView = findViewById(R.id.signing_jks_file);
+        keyFileView = findViewById(R.id.signing_pick_jks);
+        schemeTitle = findViewById(R.id.signing_scheme_title);
         schemeValue = findViewById(R.id.signing_scheme_value);
         statusView = findViewById(R.id.signing_status);
         storePassword = findViewById(R.id.signing_store_password);
@@ -117,7 +120,7 @@ public final class SigningKeyActivity extends net.fusionapp.a {
         modeGroup.setOnCheckedChangeListener((group, checkedId) -> updateModePanel());
         MaterialButton pick = findViewById(R.id.signing_pick_jks);
         pick.setOnClickListener(v -> pickJksFile());
-        schemeValue.setOnClickListener(v -> showSchemePicker());
+        findViewById(R.id.signing_scheme_card).setOnClickListener(v -> showSchemePicker());
         findViewById(R.id.signing_save).setOnClickListener(v -> saveSettings());
 
         try {
@@ -127,7 +130,7 @@ public final class SigningKeyActivity extends net.fusionapp.a {
             setStatus("读取签名配置失败：" + message(t), true);
         }
         selectedScheme = savedData.schemeEnum();
-        schemeValue.setText(selectedScheme.label);
+        refreshSchemeCard();
         storePassword.setText(savedData.storePassword);
         alias.setText(savedData.keyAlias);
         keyPassword.setText(savedData.keyPassword);
@@ -136,11 +139,6 @@ public final class SigningKeyActivity extends net.fusionapp.a {
         updateModePanel();
         refreshKeyFileLabel();
         loading = false;
-        if (statusView.getText().length() == 0) {
-            setStatus(savedData.isJks()
-                    ? "当前：JKS 签名，签名方案 " + selectedScheme.label
-                    : "当前：默认签名（IDE 内置签名，V1 + V2）", false);
-        }
         // Mask passwords on screen but keep their values available to the signer.
         storePassword.setSelection(storePassword.getText().length());
         keyPassword.setSelection(keyPassword.getText().length());
@@ -156,16 +154,31 @@ public final class SigningKeyActivity extends net.fusionapp.a {
 
     private void refreshKeyFileLabel() {
         if (pendingKeyBytes != null) {
-            keyFileView.setText("待保存：" + pendingKeyName + "（" + pendingKeyBytes.length + " 字节）");
+            keyFileView.setText("待保存：" + pendingKeyName + "（" + pendingKeyBytes.length
+                    + " 字节，点击更换）");
             return;
         }
         File keyFile = ProjectSigningConfig.keyFileFor(projectDir);
         if (keyFile.isFile()) {
             String name = savedData.originalName == null || savedData.originalName.isEmpty()
                     ? ProjectSigningConfig.KEY_FILE : savedData.originalName;
-            keyFileView.setText("已保存：" + name + "（项目 .signing/" + ProjectSigningConfig.KEY_FILE + "）");
+            keyFileView.setText("已保存：" + name + "（点击更换）");
         } else {
-            keyFileView.setText("未选择 JKS 文件");
+            keyFileView.setText("尚未选择密钥库文件（点击选择）");
+        }
+    }
+
+    private void refreshSchemeCard() {
+        if (schemeValue != null) {
+            schemeValue.setText(selectedScheme.label + " ▾");
+        }
+        if (schemeTitle != null) {
+            String base = selectedScheme.label;
+            int suffix = base.indexOf(" (");
+            if (suffix >= 0) {
+                base = base.substring(0, suffix);
+            }
+            schemeTitle.setText(base.replace(" + ", " / ") + " 签名");
         }
     }
 
@@ -186,7 +199,7 @@ public final class SigningKeyActivity extends net.fusionapp.a {
                 .setTitle("签名方案")
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     selectedScheme = schemes[which];
-                    schemeValue.setText(selectedScheme.label);
+                    refreshSchemeCard();
                     dialog.dismiss();
                 })
                 .setNegativeButton("取消", null)
@@ -289,7 +302,7 @@ public final class SigningKeyActivity extends net.fusionapp.a {
         savedData.scheme = selectedScheme.id;
         try {
             ProjectSigningConfig.save(projectDir, savedData);
-            setStatus("已保存：默认签名（沿用 IDE 内置签名）", false);
+            setStatus("已保存：默认签名（IDE 内置证书），签名方案 " + selectedScheme.label, false);
             Toast.makeText(this, "签名设置已保存：默认签名", Toast.LENGTH_SHORT).show();
         } catch (Throwable t) {
             setStatus("保存失败：" + message(t), true);
@@ -359,6 +372,12 @@ public final class SigningKeyActivity extends net.fusionapp.a {
         if (statusView == null) {
             return;
         }
+        if (text == null || text.isEmpty()) {
+            statusView.setText("");
+            statusView.setVisibility(View.GONE);
+            return;
+        }
+        statusView.setVisibility(View.VISIBLE);
         statusView.setText(text);
         statusView.setTextColor(error ? COLOR_ERROR : COLOR_OK);
     }

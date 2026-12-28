@@ -527,14 +527,14 @@ activity.setContentView(loadlayout(page))</code></pre>
         <h3>一键加 Activity：只是插入模板</h3>
         <p>点清单编辑页左下角“加 Activity”，在弹窗里填写两项，初始都是空白：</p>
         <div class="grid2">
-          <div class="mini"><h3>Activity 名字</h3><p>例如 <code>SettingsActivity</code>；简单名称会生成 <code>.SettingsActivity</code>，<code>android:label</code> 使用最后一段名字。</p></div>
+          <div class="mini"><h3>Activity 名字</h3><p>例如 <code>SettingsActivity</code>；简单名称会生成 <code>.SettingsActivity</code>。<code>android:label</code> 自动使用当前工程的软件名称，可在项目列表中看到。</p></div>
           <div class="mini"><h3>要进入的页面</h3><p>例如 <code>settings</code>，必须是 <code>pages</code> 下的单级目录名，对应 <code>pages/settings/main.lua</code>。</p></div>
         </div>
-        <p>点“添加”后会插入下面这种普通入口模板（以 SettingsActivity / settings 为例）：</p>
+        <p>点“添加”后会插入下面这种普通入口模板（以 SettingsActivity / settings 为例；假设当前工程的软件名称是“示例软件”）：</p>
         <pre><code>&lt;activity-alias
     android:name=".SettingsActivity"
     android:targetActivity="net.fusionapp.core.PageEntryActivity"
-    android:label="SettingsActivity"&gt;
+    android:label="示例软件"&gt;
     &lt;meta-data
         android:name="net.fusionapp.page_name"
         android:value="settings" /&gt;
@@ -569,6 +569,7 @@ activity.setContentView(loadlayout(page))</code></pre>
           <li>长文件可以从编辑器菜单打开搜索/跳转，不必一直滑动。</li>
           <li>编辑器的配色可在设置中调整；缩进参考线彩色模式是可选功能，默认灰色，开启后按层级显示不同颜色。</li>
           <li>项目代码页的光标是醒目的加粗 2dp，进入页面会自动聚焦；如果没有闪烁，先点一下编辑区重新获取焦点。</li>
+          <li><strong>文件树</strong>：在“我的 → 设置 → 编辑器 → 文件树显示方式”中选择“原版（底部弹窗）”“左侧侧滑栏”或“右侧侧滑栏”，默认原版。工具栏的文件夹按钮会按该设置打开对应文件树；三处使用同一份项目文件树。点文件夹展开／折叠，点文件打开；点项目根目录的 <code>AndroidManifest.xml</code> 会跳到 Manifest 预设编辑页；行尾的 <b>⋮</b> 可新建文件/文件夹、重命名、复制路径或删除（删除前会确认）。</li>
         </ul>
       </div>
     </section>
@@ -580,8 +581,8 @@ activity.setContentView(loadlayout(page))</code></pre>
       </div>
       <div class="card searchable">
         <h3>打包流程</h3>
-        <div class="flow"><span>保存源码</span><i>→</i><span>左侧抽屉</span><i>→</i><span>打包</span><i>→</i><span>等待打包成功</span><i>→</i><span>安装</span></div>
-        <p>成功提示会显示安装包输出路径，并给出“安装”按钮。默认输出在应用外部文件目录的 <code>release</code> 下，文件名包含应用名、版本和 release 字样。打包过程中不要切走或强停 IDE，首次打包会检查模板与资源。</p>
+        <div class="flow"><span>保存源码</span><i>→</i><span>左侧抽屉</span><i>→</i><span>打包</span><i>→</i><span>项目打包配置</span><i>→</i><span>开始打包</span><i>→</i><span>打包日志与安装</span></div>
+        <p>点项目抽屉里的“打包”先打开当前项目的“打包配置”底部弹窗；确认后点“开始打包”。打包过程和结果在“打包日志”底部弹窗实时显示，成功后可以“安装”，打包中也可以点“后台运行”收起弹窗。默认输出在应用外部文件目录的 <code>release</code> 下，文件名包含应用名、版本和 release 字样。首次打包会检查模板与资源。</p>
         <div class="tip"><b>打包前先备份</b>“备份源码”保存的是可还原的工程源码；安装包里的资源不是你的源工程备份。</div>
       </div>
       <div class="card searchable">
@@ -594,18 +595,22 @@ activity.setContentView(loadlayout(page))</code></pre>
         </ul>
       </div>
       <div class="card searchable">
-        <h3>设置 → 构建里的选项</h3>
+        <h3>每个项目自己的打包配置</h3>
+        <p>打包选项不再放在 IDE 全局的“我的 → 设置”里，而是每个项目单独保存一份，文件在项目根目录的 <code>.build/build_config.json</code>。点“打包”时标题下会显示当前项目的名称、版本和包名；修改任意开关立即保存，只影响当前项目，不会打包进生成的 APK（<code>.build</code> 会自动排除）。旧版全局构建开关只用于第一次打开项目时生成初始配置。</p>
         <table>
           <thead><tr><th>选项</th><th>用途与注意</th></tr></thead>
           <tbody>
-            <tr><td>加密Lua</td><td>默认开启，打包后的页面 Lua 不直接显示为明文源码；它是提高提取门槛，不等于不可解密。关闭后是明文打包，便于自己检查。</td></tr>
-            <tr><td>页面包名校验</td><td>跟随加密 Lua。开启时页面会检查运行所在应用的包名，防止被简单搬到别的应用壳里运行；排错或需要独立搬移页面时可按需关闭。</td></tr>
-            <tr><td>Lua转SO</td><td>把 Lua 编译后放进原生库，适合对保护有要求的发布包。会绑定支持的 CPU 架构；遇到兼容问题先关闭它再重试。</td></tr>
-            <tr><td>DEX迁移</td><td>打包阶段合并并迁移 DEX，用于处理部分较大项目或模板兼容问题。普通项目无需频繁改动。</td></tr>
-            <tr><td>APK优化</td><td>可选的性能优先打包：图片、音频、视频、字体等资源按不压缩、4K 对齐处理；体积可能变大，以存储空间换读取性能，默认不是必选项。</td></tr>
+<tr><td>加密 Lua</td><td>默认开启，打包后的页面 Lua 不直接显示为明文源码；它是提高提取门槛，不等于不可解密。关闭后是明文打包，便于自己检查。</td></tr>
+<tr><td>页面安全校验</td><td>为每个页面注入包名校验，依赖加密 Lua；关闭加密 Lua 时此项不可用。排错或需要独立搬移页面时可按需关闭。</td></tr>
+<tr><td>配置 Base64 加密</td><td>默认关闭。开启后打包时把项目内每个 <code>control.json</code> 和 <code>view.json</code> 的内容以 Base64 写入安装包，模板启动时解码回普通 JSON；关闭时保持原 JSON。Base64 只是编码，不是强加密。</td></tr>
+<tr><td>资源清理优化</td><td>移除已添加模块中未引用的配置与说明文件（<code>config.json</code>、<code>README.md</code>），减小安装包体积。</td></tr>
+<tr><td>APK 性能优化</td><td>可选的性能优先打包：resources.arsc 4 字节对齐；图片、音频、视频、字体等媒体资源不压缩并 4K 对齐。体积可能变大，以存储空间换读取性能。</td></tr>
+<tr><td>DEX 迁移</td><td>将项目 libs 中复制到 <code>assets/libs</code> 的 DEX 合并并迁移到 APK 根目录；普通项目无需频繁改动。</td></tr>
+<tr><td>Lua 转 SO</td><td>把页面与模块 Lua 编译后放进原生库，适合对保护有要求的发布包。会绑定支持的 CPU 架构；遇到兼容问题先关闭它再重试。</td></tr>
+<tr><td>打包后自动安装</td><td>打包成功后自动拉起系统安装器；关闭时在打包日志里手动点“安装”。</td></tr>
           </tbody>
         </table>
-        <p class="muted small">选项之间可能互相影响。发布前用最终设置完整打包、安装、冷启动一次，别只看预览。</p>
+        <p class="muted small">“签名配置”一行进入当前项目的签名密钥页面。选项之间可能互相影响；发布前用最终设置完整打包、安装、冷启动一次，别只看预览。</p>
       </div>
       <div class="card searchable">
         <h3>发布前检查表</h3>

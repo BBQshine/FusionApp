@@ -140,6 +140,8 @@ public final class ProjectManifestPackager {
         }
         Log.i(TAG, "AndroidManifest.xml compiled from project preset, "
                 + binary.length + " bytes");
+        net.fusionapp.project.ProjectBuildEvents.log("AndroidManifest.xml 编译完成："
+                + binary.length + " 字节");
     }
 
     /**

@@ -442,11 +442,15 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
                         pageLayout.setError("只填 pages 下的单级目录名，例如 second");
                         return;
                     }
-                    String label = aliasName.substring(aliasName.lastIndexOf('.') + 1);
+                    String activityName = aliasName.substring(aliasName.lastIndexOf('.') + 1);
+                    String appLabel = PermissionXml.projectAppName(projectDir);
+                    if (appLabel.isEmpty()) {
+                        appLabel = activityName;
+                    }
                     String updated;
                     try {
                         updated = PermissionXml.insertActivityAlias(
-                                current, aliasName, pageName, label);
+                                current, aliasName, pageName, appLabel);
                     } catch (IllegalArgumentException e) {
                         pageLayout.setError(e.getMessage());
                         return;
@@ -460,7 +464,7 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
                     validateNow();
                     dialog.dismiss();
                     Toast.makeText(this,
-                            "已添加 " + label + "（" + pageName + "），保存后生效",
+                            "已添加 " + activityName + "（" + pageName + "），保存后生效",
                             Toast.LENGTH_LONG).show();
                 });
             });

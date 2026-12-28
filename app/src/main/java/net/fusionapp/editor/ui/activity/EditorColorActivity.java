@@ -19,7 +19,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.switchmaterial.SwitchMaterial;
+import net.fusionapp.ui.view.Material3Switch;
 
 import net.fusionapp.R;
 import net.fusionapp.ui.view.luaeditor.EditorColorPreview;
@@ -157,7 +157,7 @@ public final class EditorColorActivity extends AppCompatActivity {
             if (EditorColorStore.INDENT_GUIDE_GROUP_TITLE.equals(group.title)) {
                 View toggleRow = getLayoutInflater().inflate(
                         R.layout.item_editor_color_switch, mSections, false);
-                final SwitchMaterial toggle =
+                final Material3Switch toggle =
                         toggleRow.findViewById(R.id.editor_color_switch);
                 toggle.setChecked(EditorColorStore.isIndentGuideColored(this, mDark));
                 toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {

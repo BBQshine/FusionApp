@@ -11,6 +11,8 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
+import net.fusionapp.core.ConfigJsonBase64;
+
 /**
  * Writes Lua/engine error logs into the app-specific external directory: files/crash/.
  * One file per event, named lua-yyyyMMdd-HHmmss-SSS.log.
@@ -34,6 +36,7 @@ public final class CrashLogger {
         if (context != null) {
             sContext = context.getApplicationContext();
             RuntimeCrashHandler.install(sContext);
+            ConfigJsonBase64.install(sContext);
         }
     }
 

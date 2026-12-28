@@ -3,8 +3,6 @@ package net.fusionapp.project;
 import android.content.Context;
 import android.util.Log;
 
-import androidx.preference.PreferenceManager;
-
 import com.luajava.LuaState;
 import com.luajava.PlainLuaState;
 
@@ -71,13 +69,14 @@ public final class LuaToSo {
             return;
         }
         try {
-            if (!PreferenceManager.getDefaultSharedPreferences(context)
-                    .getBoolean(PREF_LUA_TO_SO, false)) {
+            if (!ProjectBuildConfig.isActive(PREF_LUA_TO_SO)) {
                 return;
             }
+            ProjectBuildEvents.log("Lua 转 SO：正在编译 Lua 并生成原生库…");
             packInternal(context, buildTempDir, config);
         } catch (Throwable error) {
             Log.e(TAG, "lua_to_so failed; original page Lua preserved", error);
+            ProjectBuildEvents.log("Lua 转 SO 失败：" + error.getMessage());
         }
     }
 
@@ -193,6 +192,8 @@ public final class LuaToSo {
             Log.i(TAG, "lua_to_so packed " + plan.size() + " Lua file(s) for "
                     + abis.size() + " ABI(s): " + abiNames(abis));
             Log.i(TAG, "lua_to_so payload: binary Lua bytecode (0x1a)");
+            ProjectBuildEvents.log("Lua 转 SO：已生成 " + createdSo.size()
+                    + " 个原生库（" + abiNames(abis) + "）");
         } catch (Throwable error) {
             for (PackItem item : plan) {
                 try {

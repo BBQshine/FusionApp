@@ -482,6 +482,20 @@ public final class PermissionXml {
         }
     }
 
+    /**
+     * Software name shown for the project in the IDE (app.json "name"). Used as
+     * the launcher label of activity entry templates added from the manifest editor.
+     */
+    public static String projectAppName(File projectDir) {
+        JSONObject json = readAppJson(projectDir);
+        String appName = json == null ? "" : json.optString("name", "");
+        appName = appName == null ? "" : appName.replace('\r', ' ').replace('\n', ' ').trim();
+        if (appName.isEmpty() && projectDir != null) {
+            appName = projectDir.getName();
+        }
+        return appName;
+    }
+
     private static void addLegacyAppPermissions(Context context, File projectDir,
                                                 List<String> names) {
         JSONObject json = readAppJson(projectDir);

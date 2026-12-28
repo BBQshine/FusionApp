@@ -25,7 +25,7 @@ import androidx.core.app.NotificationManagerCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.switchmaterial.SwitchMaterial;
+import net.fusionapp.ui.view.Material3Switch;
 import com.google.android.material.textfield.TextInputEditText;
 
 import net.fusionapp.R;
@@ -37,10 +37,10 @@ public final class McpSettingsActivity extends AppCompatActivity {
 
     private static final int REQUEST_NOTIFICATIONS = 3001;
 
-    private SwitchMaterial mEnable;
-    private SwitchMaterial mAutoStart;
-    private SwitchMaterial mAllowLan;
-    private SwitchMaterial mRequireAuth;
+    private Material3Switch mEnable;
+    private Material3Switch mAutoStart;
+    private Material3Switch mAllowLan;
+    private Material3Switch mRequireAuth;
     private View mStatusDot;
     private TextView mStatus;
     private TextView mStatusHint;

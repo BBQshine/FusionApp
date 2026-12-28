@@ -2,8 +2,6 @@ package net.fusionapp.project;
 
 import android.content.Context;
 
-import androidx.preference.PreferenceManager;
-
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
@@ -38,9 +36,7 @@ public final class ApkPerformanceOptimizer {
     }
 
     public static boolean isEnabled(Context context) {
-        return context != null
-                && PreferenceManager.getDefaultSharedPreferences(context)
-                        .getBoolean(PREF_KEY, false);
+        return context != null && ProjectBuildConfig.isActive(PREF_KEY);
     }
 
     /** True only for entries with one of the media/font extensions above. */

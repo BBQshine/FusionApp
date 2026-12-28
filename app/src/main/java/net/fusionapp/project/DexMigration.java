@@ -3,8 +3,6 @@ package net.fusionapp.project;
 import android.content.Context;
 import android.util.Log;
 
-import androidx.preference.PreferenceManager;
-
 import com.android.dex.Dex;
 import com.android.dx.command.dexer.DxContext;
 import com.android.dx.merge.CollisionPolicy;
@@ -51,12 +49,13 @@ public final class DexMigration {
         if (context == null || assetsDir == null) {
             return;
         }
-        if (!PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_KEY, false)) {
+        if (!ProjectBuildConfig.isActive(PREF_KEY)) {
             return;
         }
         try {
             File libs = new File(assetsDir, "libs");
             if (!libs.isDirectory()) {
+                ProjectBuildEvents.log("DEX 迁移：未发现可迁移的 DEX 文件");
                 return;
             }
             File[] children = libs.listFiles();
@@ -70,6 +69,7 @@ public final class DexMigration {
                 }
             }
             if (dexFiles.isEmpty()) {
+                ProjectBuildEvents.log("DEX 迁移：未发现可迁移的 DEX 文件");
                 return;
             }
             Collections.sort(dexFiles, new Comparator<File>() {
@@ -95,6 +95,8 @@ public final class DexMigration {
             if (merged) {
                 Log.i(TAG, "merged " + dexFiles.size() + " project dex -> classes"
                         + next + ".dex");
+                ProjectBuildEvents.log("DEX 迁移：合并 " + dexFiles.size()
+                        + " 个 DEX → classes" + next + ".dex");
             } else {
                 for (File dex : dexFiles) {
                     File target = new File(root, "classes" + next + ".dex");
@@ -104,6 +106,8 @@ public final class DexMigration {
                         continue;
                     }
                     Log.i(TAG, "migrated " + dex.getName() + " -> " + target.getName());
+                    ProjectBuildEvents.log("DEX 迁移：" + dex.getName() + " → "
+                            + target.getName());
                     next++;
                 }
             }
@@ -114,6 +118,7 @@ public final class DexMigration {
             }
         } catch (Throwable t) {
             Log.w(TAG, "dex migration failed", t);
+            ProjectBuildEvents.log("DEX 迁移失败：" + t.getMessage());
         }
     }
 

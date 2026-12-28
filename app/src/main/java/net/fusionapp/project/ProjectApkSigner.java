@@ -67,10 +67,13 @@ public final class ProjectApkSigner {
             ApkAligner.alignForTarget34(input, alignedInput, optimizePerformance);
             Log.i(TAG, "APK aligned for targetSdk34: resources.arsc STORED + 4-byte aligned; "
                     + "APK performance mode " + (optimizePerformance ? "ON" : "OFF"));
+            ProjectBuildEvents.log("APK 对齐完成：resources.arsc 4 字节对齐；性能优化"
+                    + (optimizePerformance ? "已开启" : "未开启"));
             ProjectSigningConfig.Data signing = ProjectSigningConfig.load(projectDir);
             boolean projectJks = signing.isJks();
-            ProjectSigningConfig.Scheme scheme = projectJks
-                    ? signing.schemeEnum() : ProjectSigningConfig.Scheme.V1_V2;
+            // Both signing modes honor the project's selected scheme. The IDE's
+            // built-in certificate can sign V1, V2 and V3 just like a project JKS.
+            ProjectSigningConfig.Scheme scheme = signing.schemeEnum();
             PrivateKey privateKey;
             List<X509Certificate> certificates;
             if (projectJks) {
@@ -83,11 +86,15 @@ public final class ProjectApkSigner {
                 privateKey = loaded.privateKey;
                 certificates = loaded.certificates;
                 Log.i(TAG, "APK signing key: project JKS, alias=" + signing.keyAlias);
+                ProjectBuildEvents.log("APK 签名：使用项目专属密钥 " + signing.keyAlias
+                        + "（" + signing.schemeEnum().label + "）");
             } else {
                 privateKey = loadPrivateKey();
                 certificates = new ArrayList<>();
                 certificates.add(loadCertificate());
                 Log.i(TAG, "APK signing key: IDE default");
+                ProjectBuildEvents.log("APK 签名：使用 IDE 默认密钥（"
+                        + scheme.label + "）");
             }
 
             ApkSigner.SignerConfig.Builder signerBuilder =
@@ -112,8 +119,10 @@ public final class ProjectApkSigner {
             signer.sign();
             Log.i(TAG, "APK signed: " + schemeText(scheme)
                     + (projectJks ? " (project JKS)" : " (IDE default)"));
+            ProjectBuildEvents.log("APK 签名完成：" + scheme.label);
         } catch (Throwable error) {
             Log.e(TAG, "APK signing failed", error);
+            ProjectBuildEvents.log("APK 签名失败：" + error.getMessage());
             // Do not leave a half-written file where the caller expects the finished APK.
             if (output.exists()) {
                 //noinspection ResultOfMethodCallIgnored
