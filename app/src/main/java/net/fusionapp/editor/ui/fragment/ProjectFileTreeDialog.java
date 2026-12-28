@@ -101,6 +101,13 @@ public class ProjectFileTreeDialog extends BottomSheetDialogFragment {
                     }
 
                     @Override
+                    public void onImportFilesRequested(File directory) {
+                        if (delegate != null) {
+                            delegate.onImportFilesRequested(directory);
+                        }
+                    }
+
+                    @Override
                     public void onCloseRequested() {
                         dismissAllowingStateLoss();
                     }
@@ -133,5 +140,11 @@ public class ProjectFileTreeDialog extends BottomSheetDialogFragment {
     public void onDestroyView() {
         this.controller = null;
         super.onDestroyView();
+    }
+
+    public void onFilesImported(File folder) {
+        if (this.controller != null) {
+            this.controller.onFilesImported(folder);
+        }
     }
 }

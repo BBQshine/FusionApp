@@ -1,8 +1,12 @@
 package net.fusionapp.editor.ui.fragment;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
@@ -21,6 +25,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Toast;
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -45,6 +50,7 @@ import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -59,9 +65,13 @@ import net.fusionapp.devutil.apireader.ClassDetailsActivity;
 import net.fusionapp.editor.bean.FileBean;
 import net.fusionapp.editor.bean.ModuleConfigBean;
 import net.fusionapp.editor.ui.activity.EditorColorActivity;
+import net.fusionapp.editor.ui.activity.EditorTabs;
+import net.fusionapp.editor.ui.activity.QuickFunctionBarStore;
 import net.fusionapp.editor.ui.fragment.LuaEditorFragmentEditor;
 import net.fusionapp.g.v;
 import net.fusionapp.ui.GeneralActivity;
+import net.fusionapp.ui.view.JsonTreeDialog;
+import net.fusionapp.ui.view.luaeditor.CodeFormatter;
 import net.fusionapp.ui.view.luaeditor.LuaEditor;
 
 /* loaded from: classes2.dex */
@@ -94,6 +104,8 @@ public class LuaEditorFragmentEditor extends s {
     private ProjectFileTreeController mLeftFileTree;
     private ProjectFileTreeController mRightFileTree;
     private ProjectFileTreeDialog mFileTreeDialog;
+    private static final int REQUEST_IMPORT_PROJECT_FILES = 0x494D;
+    private File mPendingImportFolder;
     private final Runnable mAutoSaveTick = new Runnable() { // from class: net.fusionapp.editor.ui.fragment.LuaEditorFragmentEditor.1
         @Override // java.lang.Runnable
         public void run() {
@@ -117,6 +129,8 @@ public class LuaEditorFragmentEditor extends s {
     private Map<String, List<String>> importIndex;
     private MenuBuilder p;
     private List<String> q;
+    private List<String> mQuickBarConfigured;
+    private int mQuickBarGeneration = -1;
     private RecyclerView r;
     private net.lucode.hackware.magicindicator.a s;
     private IndicatorController t;
@@ -495,11 +509,13 @@ public class LuaEditorFragmentEditor extends s {
     /* renamed from: K, reason: merged with bridge method [inline-methods] */
     public /* synthetic */ void L(String str, com.chad.library.a.a.b bVar, View view, int i2) {
         String str2 = this.q.get(i2);
-        if (str2.equals(str)) {
+        boolean configuredSymbol = this.mQuickBarConfigured != null
+                && this.mQuickBarConfigured.contains(str2);
+        if (str2.equals(str) && !configuredSymbol) {
             new MenuPopupHelper(requireActivity(), this.p, view).show();
             return;
         }
-        if (!H(str2)) {
+        if (configuredSymbol || !H(str2)) {
             this.d.B0(str2);
             return;
         }
@@ -698,7 +714,9 @@ public class LuaEditorFragmentEditor extends s {
         LinearLayoutManager linearLayoutManager = new LinearLayoutManager(requireActivity());
         linearLayoutManager.setOrientation(0);
         this.r.setLayoutManager(linearLayoutManager);
-        this.q = net.fusionapp.data.a.b(net.fusionapp.e.b.b.d.b());
+        this.mQuickBarConfigured = QuickFunctionBarStore.load(requireContext());
+        this.mQuickBarGeneration = QuickFunctionBarStore.generation();
+        this.q = new ArrayList<>(this.mQuickBarConfigured);
         net.fusionapp.e.b.a.c cVar = new net.fusionapp.e.b.a.c(R.layout.list_item_code_symbol, this.q);
         this.r.setAdapter(cVar);
         cVar.V(new com.chad.library.a.a.f.d() { // from class: net.fusionapp.editor.ui.fragment.n
@@ -784,6 +802,10 @@ public class LuaEditorFragmentEditor extends s {
 
     /* JADX INFO: Access modifiers changed from: private */
     public void p0() {
+        if (this.f2433f != null && Loader.CONFIG_APP.equals(this.f2433f.getName())) {
+            // app.json is protected project metadata; never persist editor changes to it.
+            return;
+        }
         String text = null;
         if (this.d != null) {
             text = this.d.getText().toString();
@@ -961,7 +983,8 @@ public class LuaEditorFragmentEditor extends s {
                     return;
                 }
                 if (file.getName().equals(Loader.VIEW_CONFIG_NAME)
-                        || file.getName().equals(Loader.WEB_CONTROL)) {
+                        || file.getName().equals(Loader.WEB_CONTROL)
+                        || file.getName().equals(Loader.CONFIG_APP)) {
                     net.fusionapp.g.p.g(requireActivity(), R.string.message_file_cannot_be_edited);
                     return;
                 }
@@ -1006,12 +1029,121 @@ public class LuaEditorFragmentEditor extends s {
             }
 
             @Override
+            public void onImportFilesRequested(File directory) {
+                LuaEditorFragmentEditor.this.requestImportProjectFiles(directory);
+            }
+
+            @Override
             public void onCloseRequested() {
                 if (sideDrawer) {
                     closeProjectTreeSurface(panelId);
                 }
             }
         };
+    }
+
+    /**
+     * Folder long press (or ⋮ → 导入文件) opens the system document picker.
+     * EXTRA_ALLOW_MULTIPLE keeps single selection possible while also allowing
+     * several documents to be imported into the same tree folder at once.
+     */
+    private void requestImportProjectFiles(File directory) {
+        if (directory == null || !directory.isDirectory()) {
+            Toast.makeText(requireContext(), "目标文件夹不可用", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("*/*");
+        picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        mPendingImportFolder = directory;
+        try {
+            startActivityForResult(picker, REQUEST_IMPORT_PROJECT_FILES);
+        } catch (Throwable error) {
+            mPendingImportFolder = null;
+            Toast.makeText(requireContext(), "无法打开文件选择器：" + error.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_IMPORT_PROJECT_FILES) {
+            return;
+        }
+        final File folder = mPendingImportFolder;
+        mPendingImportFolder = null;
+        if (resultCode != Activity.RESULT_OK || data == null || folder == null
+                || !folder.isDirectory()) {
+            return;
+        }
+        LinkedHashSet<Uri> unique = new LinkedHashSet<>();
+        ClipData clip = data.getClipData();
+        if (clip != null) {
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri uri = clip.getItemAt(i).getUri();
+                if (uri != null) {
+                    unique.add(uri);
+                }
+            }
+        }
+        Uri single = data.getData();
+        if (single != null) {
+            unique.add(single);
+        }
+        if (unique.isEmpty()) {
+            Toast.makeText(requireContext(), "未选择文件", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final ArrayList<Uri> uris = new ArrayList<>(unique);
+        final Context appContext = requireContext().getApplicationContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final ProjectFileImporter.Result result =
+                        ProjectFileImporter.importUris(appContext, folder, uris);
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (getContext() == null) {
+                            return;
+                        }
+                        if (!result.imported.isEmpty()) {
+                            if (mLeftFileTree != null) {
+                                mLeftFileTree.onFilesImported(folder);
+                            }
+                            if (mRightFileTree != null) {
+                                mRightFileTree.onFilesImported(folder);
+                            }
+                            if (mFileTreeDialog != null) {
+                                mFileTreeDialog.onFilesImported(folder);
+                            }
+                        }
+                        String message;
+                        if (result.imported.isEmpty()) {
+                            message = "导入失败";
+                            if (!result.failed.isEmpty()) {
+                                message += "：" + TextUtils.join("、", result.failed);
+                            }
+                        } else {
+                            message = "已导入 " + result.imported.size() + " 个文件到 "
+                                    + folder.getName();
+                            if (result.renamed > 0) {
+                                message += "（" + result.renamed + " 个同名文件已自动改名）";
+                            }
+                            if (!result.failed.isEmpty()) {
+                                message += "；" + result.failed.size() + " 个文件导入失败";
+                            }
+                        }
+                        Toast.makeText(getContext(), message,
+                                result.failed.isEmpty() ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG)
+                                .show();
+                    }
+                });
+            }
+        }, "fa-import-files").start();
     }
 
     private void onTreeFileRenamed(File oldFile, File newFile) {
@@ -1233,6 +1365,40 @@ public class LuaEditorFragmentEditor extends s {
         if (wordWrapItem != null) {
             wordWrapItem.setChecked(LuaEditor.isWordWrapEnabled(requireContext()));
         }
+        MenuItem jsonItem = menu.findItem(R.id.action_json_visualize);
+        if (jsonItem != null) {
+            jsonItem.setVisible(this.f2434g && !this.f2435h && isJsonEditorFile());
+        }
+    }
+
+    @Override
+    public void onPrepareOptionsMenu(@NonNull Menu menu) {
+        super.onPrepareOptionsMenu(menu);
+        MenuItem jsonItem = menu.findItem(R.id.action_json_visualize);
+        if (jsonItem != null) {
+            jsonItem.setVisible(this.f2434g && !this.f2435h && isJsonEditorFile());
+        }
+    }
+
+    private boolean isJsonEditorFile() {
+        return this.f2433f != null
+                && CodeFormatter.isJsonFile(this.f2433f.getAbsolutePath());
+    }
+
+    private void showJsonVisualizer() {
+        if (!isJsonEditorFile()) {
+            Toast.makeText(requireContext(), "当前文件不是 JSON 文件", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String text = this.d == null ? "" : this.d.getText().toString();
+        try {
+            new JsonTreeDialog(requireActivity(), this.f2433f.getName(), text).show();
+        } catch (Throwable error) {
+            String message = error.getMessage();
+            Toast.makeText(requireContext(), "JSON 解析失败"
+                    + (message == null || message.isEmpty() ? "" : "：" + message),
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override // androidx.fragment.app.Fragment
@@ -1287,6 +1453,8 @@ public class LuaEditorFragmentEditor extends s {
             F().b1();
         } else if (itemId == R.id.edit_format) {
             F().P();
+        } else if (itemId == R.id.action_json_visualize) {
+            showJsonVisualizer();
         } else if (itemId == R.id.edit_grammar_check) {
             String error;
             try {
@@ -1384,6 +1552,12 @@ public class LuaEditorFragmentEditor extends s {
     @Override // androidx.fragment.app.Fragment, net.fusionapp.core.ui.fragment.IFusionPage
     public void onResume() {
         super.onResume();
+        if (this.r != null
+                && this.mQuickBarGeneration != QuickFunctionBarStore.generation()) {
+            // Returning from "编辑快捷功能栏": rebuild the strip from the saved
+            // content/order while leaving the open editor document untouched.
+            k0();
+        }
         LuaEditor editor = this.d;
         if (editor != null) {
             editor.refreshColorScheme();
@@ -1497,7 +1671,8 @@ public class LuaEditorFragmentEditor extends s {
 
     private void autoSaveTick() {
         try {
-            if (isAdded() && this.d != null && this.f2433f != null) {
+            if (isAdded() && this.d != null && this.f2433f != null
+                    && !Loader.CONFIG_APP.equals(this.f2433f.getName())) {
                 String cur = this.d.getText().toString();
                 if (!cur.equals(this.mLastSavedText)) {
                     writeToFile(this.f2433f, cur);
@@ -1523,6 +1698,21 @@ public class LuaEditorFragmentEditor extends s {
     }
 
     public void q0(File file) {
+        LuaEditorFragmentEditor live = EditorTabs.resolveCodeTarget(this);
+        if (live != null && live != this) {
+            // Cached tabs: EditorActivity's nav_code branch still posts q0 on
+            // the freshly allocated candidate it passed to u(). show() kept
+            // the existing instance alive, so forward the file switch there.
+            live.q0(file);
+            return;
+        }
+        if (file != null && Loader.CONFIG_APP.equals(file.getName())) {
+            if (getContext() != null) {
+                Toast.makeText(requireContext(), R.string.message_file_cannot_be_edited,
+                        Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
         File file2 = this.f2433f;
         if (file2 != null && !file.equals(file2)) {
             p0();
@@ -1530,6 +1720,9 @@ public class LuaEditorFragmentEditor extends s {
         this.f2433f = file;
         if (this.d != null) {
             this.d.setFilePath(file.getAbsolutePath());
+        }
+        if (getActivity() != null) {
+            getActivity().invalidateOptionsMenu();
         }
         try {
             String q = org.apache.commons.io.b.q(file, Charset.defaultCharset());

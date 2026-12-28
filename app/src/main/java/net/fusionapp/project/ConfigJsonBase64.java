@@ -12,15 +12,18 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Optional packaging transform for page config files. Works only on the copied
- * build_temp assets, never on the user's project directory.
+ * Optional packaging transforms for page, application and theme JSON files.
+ * Works only on the copied build_temp assets, never on the user's project directory.
  */
 public final class ConfigJsonBase64 {
 
     public static final String PREF_KEY = "config_json_base64";
+    public static final String PREF_KEY_PROJECT = ProjectBuildConfig.KEY_PROJECT_BASE64;
     private static final String TAG = "FusionBuild";
     private static final String CONTROL_JSON = "control.json";
     private static final String VIEW_JSON = "view.json";
+    private static final String APP_JSON = "app.json";
+    private static final String THEME_DIR = "theme";
 
     private ConfigJsonBase64() {
     }
@@ -46,6 +49,56 @@ public final class ConfigJsonBase64 {
             Log.e(TAG, "config_json_base64: packaging encode failed", error);
             return 0;
         }
+    }
+
+    /**
+     * Independent switch for project-level JSON: only the root app.json and
+     * JSON files below the theme directory. Theme files are Base64-encoded as
+     * raw bytes so decoding restores the original text exactly.
+     */
+    public static int encodeProjectBuildAssets(Context context, File assetsDir) {
+        if (context == null || assetsDir == null) {
+            return 0;
+        }
+        if (!ProjectBuildConfig.isActive(PREF_KEY_PROJECT)) {
+            return 0;
+        }
+        try {
+            File root = assetsDir.getCanonicalFile();
+            int count = 0;
+            File appConfig = new File(root, APP_JSON);
+            if (appConfig.isFile()) {
+                count += encodeFile(appConfig);
+            }
+            count += encodeThemeJson(new File(root, THEME_DIR));
+            Log.i(TAG, "app_theme_json_base64: encoded " + count
+                    + " project config file(s) for packaging");
+            ProjectBuildEvents.log("应用与主题 Base64 编码：已处理 " + count
+                    + " 个 JSON 文件（app.json、theme）");
+            return count;
+        } catch (Throwable error) {
+            Log.e(TAG, "app_theme_json_base64: packaging encode failed", error);
+            return 0;
+        }
+    }
+
+    private static int encodeThemeJson(File dir) throws IOException {
+        if (!dir.isDirectory()) {
+            return 0;
+        }
+        int count = 0;
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return 0;
+        }
+        for (File child : children) {
+            if (child.isDirectory()) {
+                count += encodeThemeJson(child);
+            } else if (child.getName().endsWith(".json")) {
+                count += encodeFile(child);
+            }
+        }
+        return count;
     }
 
     private static int encodeTree(File dir) throws IOException {

@@ -36,6 +36,8 @@ public final class ProjectPageGuard {
         // Independent build switch: encode copied config JSONs before any Lua
         // guard/encryption pass. The source project directory is never touched.
         ConfigJsonBase64.encodeBuildAssets(context, assetsDir);
+        // Independent project-level switch: app.json + theme/*.json.
+        ConfigJsonBase64.encodeProjectBuildAssets(context, assetsDir);
         boolean encryptionEnabled = ProjectBuildConfig.isActive(PREF_ENCRYPTION_LUA);
         boolean guardEnabled = ProjectBuildConfig.isActive(PREF_PACKAGE_GUARD);
         if (!encryptionEnabled || !guardEnabled) {

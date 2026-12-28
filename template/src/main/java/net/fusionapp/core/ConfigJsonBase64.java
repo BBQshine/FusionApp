@@ -13,12 +13,15 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 /**
- * Template-side decoder for packages built with the IDE's "配置Base64加密"
- * switch. The IDE may Base64-encode each page's control.json and view.json.
- * FusionActivity's normal readers still expect plain JSON, so the runtime
- * decodes those files back in place just before FusionActivity.onCreate.
+ * Template-side decoder for packages built with either of the IDE's Base64
+ * switches. Page control.json/view.json, the project app.json and theme/*.json
+ * may be Base64-encoded. FusionActivity's normal readers still expect plain
+ * JSON, so the runtime decodes those files back in place just before its
+ * onCreate begins.
  */
 public final class ConfigJsonBase64 {
 
@@ -47,6 +50,39 @@ public final class ConfigJsonBase64 {
     }
 
     /**
+     * Transparent text reader for the engine's package-asset utility.
+     * FusionApplication reads app.json and its selected theme straight from
+     * the APK before any Activity exists. Those two kinds of asset may be
+     * Base64 in the package, so decode them in memory; all other text assets
+     * keep the engine's original UTF-8 behavior.
+     */
+    public static String readAssetText(Context context, String name) {
+        if (context == null || name == null) {
+            return null;
+        }
+        try (InputStream in = context.getAssets().open(name)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                out.write(buffer, 0, read);
+            }
+            byte[] raw = out.toByteArray();
+            if ("app.json".equals(name)
+                    || name.startsWith("theme/") && name.endsWith(".json")) {
+                byte[] decoded = decodeJsonBytes(raw);
+                if (decoded != null) {
+                    raw = decoded;
+                }
+            }
+            return new String(raw, StandardCharsets.UTF_8);
+        } catch (IOException error) {
+            error.printStackTrace();
+            return null;
+        }
+    }
+
+    /**
      * Decode only Base64 files whose decoded bytes look like JSON. Plain JSON
      * (packages built with the switch off) is left untouched, making this safe
      * to call repeatedly across activity launches/process restarts.
@@ -58,7 +94,15 @@ public final class ConfigJsonBase64 {
         synchronized (LOCK) {
             try {
                 File root = context.getDir("fusion", Context.MODE_PRIVATE);
-                int count = decodeTree(root);
+                int count = 0;
+                // Project-level app.json and theme files are read even earlier
+                // than page configs, so restore them in the same pre-create pass.
+                File appConfig = new File(root, "app.json");
+                if (appConfig.isFile()) {
+                    count += decodeFile(appConfig);
+                }
+                count += decodeThemeTree(new File(root, "theme"));
+                count += decodeTree(root);
                 if (count > 0) {
                     Log.i(TAG, "config_json_base64: decoded " + count
                             + " runtime config file(s)");
@@ -91,24 +135,51 @@ public final class ConfigJsonBase64 {
         return count;
     }
 
+    private static int decodeThemeTree(File dir) throws IOException {
+        if (dir == null || !dir.isDirectory()) {
+            return 0;
+        }
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return 0;
+        }
+        int count = 0;
+        for (File child : children) {
+            if (child.isDirectory()) {
+                count += decodeThemeTree(child);
+            } else if (child.getName().endsWith(".json")) {
+                count += decodeFile(child);
+            }
+        }
+        return count;
+    }
+
     private static int decodeFile(File file) throws IOException {
         byte[] raw = readAll(file);
-        if (looksLikeJson(raw)) {
-            return 0;
-        }
-        byte[] decoded;
-        try {
-            decoded = Base64.decode(raw, Base64.DEFAULT);
-        } catch (IllegalArgumentException ignored) {
-            return 0;
-        }
-        if (!looksLikeJson(decoded)) {
+        byte[] decoded = decodeJsonBytes(raw);
+        if (decoded == null) {
             return 0;
         }
         try (FileOutputStream out = new FileOutputStream(file, false)) {
             out.write(decoded);
         }
         return 1;
+    }
+
+    private static byte[] decodeJsonBytes(byte[] raw) {
+        if (looksLikeJson(raw)) {
+            return null;
+        }
+        byte[] decoded;
+        try {
+            decoded = Base64.decode(raw, Base64.DEFAULT);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+        if (!looksLikeJson(decoded)) {
+            return null;
+        }
+        return decoded;
     }
 
     private static boolean looksLikeJson(byte[] data) {

@@ -28,6 +28,7 @@ public final class ProjectBuildConfig {
     public static final String KEY_ENCRYPT_LUA = "encryption_lua";
     public static final String KEY_PAGE_GUARD = "page_package_guard";
     public static final String KEY_CONFIG_BASE64 = "config_json_base64";
+    public static final String KEY_PROJECT_BASE64 = "app_theme_json_base64";
     public static final String KEY_RESOURCE_CLEANUP = "resource_cleanup";
     public static final String KEY_APK_PERFORMANCE = "apk_performance_optimize";
     public static final String KEY_DEX_MIGRATION = "dex_migration";
@@ -41,6 +42,7 @@ public final class ProjectBuildConfig {
     public boolean encryptionLua = true;
     public boolean pagePackageGuard = true;
     public boolean configJsonBase64 = false;
+    public boolean appThemeJsonBase64 = false;
     public boolean resourceCleanup = true;
     public boolean apkPerformanceOptimize = false;
     public boolean dexMigration = false;
@@ -52,6 +54,7 @@ public final class ProjectBuildConfig {
         out.encryptionLua = encryptionLua;
         out.pagePackageGuard = pagePackageGuard;
         out.configJsonBase64 = configJsonBase64;
+        out.appThemeJsonBase64 = appThemeJsonBase64;
         out.resourceCleanup = resourceCleanup;
         out.apkPerformanceOptimize = apkPerformanceOptimize;
         out.dexMigration = dexMigration;
@@ -69,6 +72,9 @@ public final class ProjectBuildConfig {
         }
         if (KEY_CONFIG_BASE64.equals(key)) {
             return configJsonBase64;
+        }
+        if (KEY_PROJECT_BASE64.equals(key)) {
+            return appThemeJsonBase64;
         }
         if (KEY_RESOURCE_CLEANUP.equals(key)) {
             return resourceCleanup;
@@ -95,6 +101,8 @@ public final class ProjectBuildConfig {
             pagePackageGuard = value;
         } else if (KEY_CONFIG_BASE64.equals(key)) {
             configJsonBase64 = value;
+        } else if (KEY_PROJECT_BASE64.equals(key)) {
+            appThemeJsonBase64 = value;
         } else if (KEY_RESOURCE_CLEANUP.equals(key)) {
             resourceCleanup = value;
         } else if (KEY_APK_PERFORMANCE.equals(key)) {
@@ -142,6 +150,7 @@ public final class ProjectBuildConfig {
             config.encryptionLua = prefs.getBoolean(KEY_ENCRYPT_LUA, true);
             config.pagePackageGuard = prefs.getBoolean(KEY_PAGE_GUARD, true);
             config.configJsonBase64 = prefs.getBoolean(KEY_CONFIG_BASE64, false);
+            config.appThemeJsonBase64 = prefs.getBoolean(KEY_PROJECT_BASE64, false);
             config.resourceCleanup = prefs.getBoolean(KEY_RESOURCE_CLEANUP, true);
             config.apkPerformanceOptimize = prefs.getBoolean(KEY_APK_PERFORMANCE, false);
             config.dexMigration = prefs.getBoolean(KEY_DEX_MIGRATION, false);
@@ -158,6 +167,8 @@ public final class ProjectBuildConfig {
         config.encryptionLua = json.optBoolean(KEY_ENCRYPT_LUA, config.encryptionLua);
         config.pagePackageGuard = json.optBoolean(KEY_PAGE_GUARD, config.pagePackageGuard);
         config.configJsonBase64 = json.optBoolean(KEY_CONFIG_BASE64, config.configJsonBase64);
+        config.appThemeJsonBase64 = json.optBoolean(KEY_PROJECT_BASE64,
+                config.appThemeJsonBase64);
         config.resourceCleanup = json.optBoolean(KEY_RESOURCE_CLEANUP, config.resourceCleanup);
         config.apkPerformanceOptimize = json.optBoolean(KEY_APK_PERFORMANCE,
                 config.apkPerformanceOptimize);
@@ -184,6 +195,7 @@ public final class ProjectBuildConfig {
             json.put(KEY_ENCRYPT_LUA, encryptionLua);
             json.put(KEY_PAGE_GUARD, pagePackageGuard);
             json.put(KEY_CONFIG_BASE64, configJsonBase64);
+            json.put(KEY_PROJECT_BASE64, appThemeJsonBase64);
             json.put(KEY_RESOURCE_CLEANUP, resourceCleanup);
             json.put(KEY_APK_PERFORMANCE, apkPerformanceOptimize);
             json.put(KEY_DEX_MIGRATION, dexMigration);

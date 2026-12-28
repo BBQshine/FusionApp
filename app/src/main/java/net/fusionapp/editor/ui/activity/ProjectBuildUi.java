@@ -59,6 +59,8 @@ public final class ProjectBuildUi {
                     "为每个页面注入包名校验（需开启加密 Lua）"},
             {ProjectBuildConfig.KEY_CONFIG_BASE64, "配置 Base64 加密",
                     "将每个 control.json 与 view.json 转为 Base64，模板启动时自动解码"},
+            {ProjectBuildConfig.KEY_PROJECT_BASE64, "应用与主题 Base64 加密",
+                    "将项目 app.json 与 theme 主题文件转为 Base64，模板启动时自动解码"},
             {ProjectBuildConfig.KEY_RESOURCE_CLEANUP, "资源清理优化",
                     "移除未引用的模块资源与说明，减小安装包体积"},
             {ProjectBuildConfig.KEY_APK_PERFORMANCE, "APK 性能优化",

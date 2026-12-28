@@ -7,6 +7,7 @@
     <item android:id="@id/edit_code" android:visible="true" android:title="@string/code" app:showAsAction="never">
         <menu android:id="@id/edit_code_items">
             <item android:id="@id/edit_format" android:title="@string/edit_format" app:showAsAction="never" />
+            <item android:id="@+id/action_json_visualize" android:title="@string/action_json_visualize" app:showAsAction="never" />
             <item android:id="@id/edit_import_analysis" android:title="@string/edit_analysis" app:showAsAction="never" />
             <item android:id="@id/edit_grammar_check" android:title="@string/edit_grammar_check" app:showAsAction="never" />
             <item android:id="@id/action_code_cache" android:title="@string/code_retrospective" app:showAsAction="never" />

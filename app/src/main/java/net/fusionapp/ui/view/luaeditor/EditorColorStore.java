@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Stores the user-editable Lua editor palette, separately for light and dark mode.
@@ -29,6 +30,9 @@ public final class EditorColorStore {
 
     private static final String PREFS = "editor_color_schemes";
     private static final String KEY_INDENT_GUIDE_COLORED = "indent_guide_colored";
+    // Lets a long-lived editor skip rebuilding its syntax scheme on every tab
+    // resume unless the user actually changed a palette color or night mode.
+    private static final AtomicInteger REVISION = new AtomicInteger();
 
     public static final class Item {
         public final int slot;
@@ -150,6 +154,7 @@ public final class EditorColorStore {
 
     public static void setColor(Context context, boolean dark, int slot, int color) {
         prefs(context).edit().putInt(key(dark, slot), color).apply();
+        REVISION.incrementAndGet();
     }
 
     /**
@@ -164,6 +169,7 @@ public final class EditorColorStore {
     public static void setIndentGuideColored(Context context, boolean dark, boolean colored) {
         prefs(context).edit().putBoolean(
                 key(dark, KEY_INDENT_GUIDE_COLORED), colored).apply();
+        REVISION.incrementAndGet();
     }
 
     /** The original low-key gray guide used while colored indent guides are off. */
@@ -180,6 +186,11 @@ public final class EditorColorStore {
         }
         editor.remove(key(dark, KEY_INDENT_GUIDE_COLORED));
         editor.apply();
+        REVISION.incrementAndGet();
+    }
+
+    public static int revision() {
+        return REVISION.get();
     }
 
     private static SharedPreferences prefs(Context context) {

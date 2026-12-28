@@ -61,6 +61,8 @@ public final class ProjectFileTreeController {
 
         void onFilesDeleted(List<File> files);
 
+        void onImportFilesRequested(File directory);
+
         void onCloseRequested();
     }
 
@@ -117,6 +119,24 @@ public final class ProjectFileTreeController {
                 }
             }
         });
+        // The project root is represented by the header rather than a row:
+        // give it the same long-press import entry as every visible folder.
+        View.OnLongClickListener importToRoot = new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                if (projectDir != null) {
+                    listener.onImportFilesRequested(projectDir);
+                    return true;
+                }
+                return false;
+            }
+        };
+        if (titleView != null) {
+            titleView.setOnLongClickListener(importToRoot);
+        }
+        if (pathView != null) {
+            pathView.setOnLongClickListener(importToRoot);
+        }
         root.findViewById(R.id.project_file_tree_close).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -172,7 +192,8 @@ public final class ProjectFileTreeController {
     private void appendChildren(File[] children, int depth, List<Node> out) {
         List<File> sorted = new ArrayList<>();
         for (File child : children) {
-            if (child != null && child.exists()) {
+            // .build is IDE-owned packaging metadata, not project content.
+            if (child != null && child.exists() && !".build".equals(child.getName())) {
                 sorted.add(child);
             }
         }
@@ -344,7 +365,13 @@ public final class ProjectFileTreeController {
             holder.row.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override
                 public boolean onLongClick(View v) {
-                    showActions(file, directory);
+                    if (directory) {
+                        // Folder rows: long press directly imports documents into
+                        // this folder. The ⋮ menu still exposes every action.
+                        listener.onImportFilesRequested(file);
+                    } else {
+                        showActions(file, false);
+                    }
                     return true;
                 }
             });
@@ -410,6 +437,13 @@ public final class ProjectFileTreeController {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         if (directory) {
+            addAction(box, dialog, "导入文件", R.drawable.ic_library_add_35, false,
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            listener.onImportFilesRequested(file);
+                        }
+                    });
             addAction(box, dialog, "新建文件", R.drawable.ic_add_24dp, false,
                     new Runnable() {
                         @Override
@@ -448,6 +482,14 @@ public final class ProjectFileTreeController {
                 });
         dialog.setContentView(box);
         dialog.show();
+    }
+
+    /** Expand a folder that received imported files and refresh this tree. */
+    public void onFilesImported(File folder) {
+        if (folder != null) {
+            expanded.add(folder.getAbsolutePath());
+        }
+        refresh();
     }
 
     private int fileIcon(String name) {

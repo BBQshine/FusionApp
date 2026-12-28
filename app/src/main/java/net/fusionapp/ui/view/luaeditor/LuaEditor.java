@@ -17,6 +17,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
+import android.widget.Toast;
 
 import androidx.preference.PreferenceManager;
 
@@ -55,6 +56,7 @@ public class LuaEditor extends FrameLayout {
     private final LuaLanguage language = new LuaLanguage();
     private String filePath;
     private boolean dark = true;
+    private int appliedColorRevision = -1;
     private boolean wordWrap;
     private ProgressBar loadingBar;
     private g selectionListener;
@@ -156,11 +158,16 @@ public class LuaEditor extends FrameLayout {
         } else {
             editor.setIndentGuideColor(EditorColorStore.originalIndentGuideColor(dark));
         }
+        appliedColorRevision = EditorColorStore.revision();
     }
 
     /** Called when returning from the palette activity, or after a theme change. */
     public void refreshColorScheme() {
-        dark = detectDarkMode();
+        boolean nowDark = detectDarkMode();
+        if (nowDark == dark && appliedColorRevision == EditorColorStore.revision()) {
+            return;
+        }
+        dark = nowDark;
         applyScheme();
     }
 
@@ -389,18 +396,34 @@ public class LuaEditor extends FrameLayout {
     public void f1() {
     }
 
-    /** 旧菜单“格式化”：用原工程的 Lua 格式化器整理当前文本。 */
+    /**
+     * 旧菜单“格式化”：根据当前文件类型整理文本。
+     * Lua 仍用原格式化器；JSON 用保序的两空格 JSON 格式；HTML 整理块级缩进。
+     */
     public void P() {
         J0(false);
         try {
             String src = editor.getText().toString();
-            // 2 空格缩进；该格式化器对 else/elseif/case/default 使用半档缩进（width/2 = 1 格）
-            CharSequence formatted = net.fusionapp.ui.view.luaeditor.myopicmobile.textwarrior.common.a
-                    .c(src, 2);
-            if (formatted == null) {
-                return;
+            String out;
+            if (CodeFormatter.isJsonFile(filePath)) {
+                try {
+                    out = CodeFormatter.formatJson(src);
+                } catch (org.json.JSONException error) {
+                    Toast.makeText(getContext(), "JSON 格式化失败：" + error.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+            } else if (CodeFormatter.isHtmlFile(filePath)) {
+                out = CodeFormatter.formatHtml(src);
+            } else {
+                // 2 空格缩进；该格式化器对 else/elseif/case/default 使用半档缩进（width/2 = 1 格）
+                CharSequence formatted = net.fusionapp.ui.view.luaeditor.myopicmobile.textwarrior.common.a
+                        .c(src, 2);
+                if (formatted == null) {
+                    return;
+                }
+                out = formatted.toString();
             }
-            String out = formatted.toString();
             if (out.equals(src)) {
                 return;
             }
@@ -691,6 +714,10 @@ public class LuaEditor extends FrameLayout {
             return true;
         }
         File file = new File(path);
+        if ("app.json".equals(file.getName())) {
+            // Project application metadata is read-only in the IDE editor.
+            return false;
+        }
         File parent = file.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
             return false;

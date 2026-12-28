@@ -133,7 +133,8 @@
     <string name="edit">编辑</string>
     <string name="edit_analysis">导入分析</string>
     <string name="edit_assist">辅助</string>
-    <string name="edit_format">格式化</string>
+<string name="edit_format">格式化</string>
+<string name="action_json_visualize">JSON 可视化</string>
     <string name="edit_function">函数</string>
     <string name="edit_grammar_check">语法查错</string>
     <string name="edit_official_manual">Lua官方手册</string>

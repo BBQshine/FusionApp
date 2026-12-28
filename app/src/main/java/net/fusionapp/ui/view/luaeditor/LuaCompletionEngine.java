@@ -15,11 +15,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -28,12 +30,15 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.rosemoe.sora.lang.completion.CompletionItem;
 import io.github.rosemoe.sora.lang.completion.CompletionItemKind;
 import io.github.rosemoe.sora.lang.completion.CompletionPublisher;
 import io.github.rosemoe.sora.lang.completion.CompletionCancelledException;
 import io.github.rosemoe.sora.lang.completion.SimpleCompletionItem;
 import io.github.rosemoe.sora.text.CharPosition;
+import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.ContentReference;
+import io.github.rosemoe.sora.widget.CodeEditor;
 
 /**
  * Lua 代码补全：关键字、标准库、FusionApp/AndroLua 内置库、Android/Java
@@ -49,6 +54,14 @@ final class LuaCompletionEngine {
     private static final int MAX_CLASS_ITEMS = 110;
     private static final int MAX_MEMBER_ITEMS = 220;
     private static final int MAX_IMPORTED_FILES = 24;
+    // Lower weight sorts first. Other categories keep their old relative order.
+    private static final int WEIGHT_LUA_BUILTIN = 0;
+    private static final int WEIGHT_LUA_STDLIB_VALUE = 20;
+    private static final int WEIGHT_USER_CURRENT = 100;
+    private static final int WEIGHT_USER_IMPORTED = 200;
+    private static final int WEIGHT_OTHER_MODULE = 100;
+    private static final int WEIGHT_USER_TABLE_MEMBER = 200;
+    private static final int WEIGHT_DEFAULT = 300;
 
     private static final String IDENT =
             "[\\p{L}_][\\p{L}\\p{N}_]*";
@@ -91,6 +104,9 @@ final class LuaCompletionEngine {
     private static final Map<String, List<BuiltinMember>> MODULES = new LinkedHashMap<>();
     private static final Map<String, BuiltinMember> TOP_LEVEL = new LinkedHashMap<>();
     private static final Map<String, String> LOADLAYOUT_ATTRS = new LinkedHashMap<>();
+    private static final Set<String> LUA_GLOBAL_BUILTINS = new HashSet<>();
+    private static final Set<String> LUA_STDLIB_MODULES = new HashSet<>(Arrays.asList(
+            "string", "table", "math", "os", "io", "coroutine", "debug", "package", "utf8"));
 
     private static final Map<String, TypeValue> KNOWN_GLOBALS = new HashMap<>();
 
@@ -158,11 +174,12 @@ final class LuaCompletionEngine {
                     return;
                 }
                 ItemCollector collector = new ItemCollector(publisher, token.length());
+                publisher.setComparator(WEIGHTED_ORDER);
 
                 // 内置模块（http / cjson / string / ...）
                 List<BuiltinMember> module = MODULES.get(receiver);
                 if (module != null) {
-                    addModuleMembers(module, token, collector);
+                    addModuleMembers(module, token, collector, receiver);
                 }
 
                 // 用户在当前文件里定义的表方法
@@ -171,7 +188,8 @@ final class LuaCompletionEngine {
                 if (tableMembers != null) {
                     for (String member : tableMembers) {
                         if (prefixMatches(member, token)) {
-                            collector.add(member, "表成员", CompletionItemKind.Function);
+                            collector.add(member, "表成员", CompletionItemKind.Function,
+                                    WEIGHT_USER_TABLE_MEMBER, member);
                         }
                     }
                 }
@@ -194,16 +212,25 @@ final class LuaCompletionEngine {
             }
 
             ItemCollector collector = new ItemCollector(publisher, token.length());
+            publisher.setComparator(WEIGHTED_ORDER);
             UserSymbols current = parseUserSymbols(lines, false, null);
 
-            // 用户函数优先，便于在同名时压过内置项
-            addUserSymbols(current, token, collector);
+            // Lua standard functions get the highest completion weight. They
+            // are inserted first too so a same-name user entry cannot hide them.
+            for (BuiltinMember item : TOP_LEVEL.values()) {
+                if (LUA_GLOBAL_BUILTINS.contains(item.name)
+                        && prefixMatches(item.name, token)) {
+                    collector.addLuaBuiltin(item.name, item.desc, item.kind);
+                }
+            }
+            addUserSymbols(current, token, collector, WEIGHT_USER_CURRENT);
             UserSymbols imported = new UserSymbols();
             collectImportedFunctions(imports, imported);
-            addUserSymbols(imported, token, collector);
+            addUserSymbols(imported, token, collector, WEIGHT_USER_IMPORTED);
 
             for (BuiltinMember item : TOP_LEVEL.values()) {
-                if (prefixMatches(item.name, token)) {
+                if (!LUA_GLOBAL_BUILTINS.contains(item.name)
+                        && prefixMatches(item.name, token)) {
                     collector.add(item.name, item.desc, item.kind);
                 }
             }
@@ -235,10 +262,19 @@ final class LuaCompletionEngine {
     }
 
     private void addModuleMembers(List<BuiltinMember> members, String prefix,
-                                  ItemCollector collector) {
+                                  ItemCollector collector, String receiver) {
+        boolean luaStdlib = LUA_STDLIB_MODULES.contains(receiver);
         for (BuiltinMember member : members) {
             if (prefixMatches(member.name, prefix)) {
-                collector.add(member.name, member.desc, member.kind);
+                if (luaStdlib && member.kind == CompletionItemKind.Function) {
+                    collector.addLuaBuiltin(member.name, member.desc, member.kind);
+                } else if (luaStdlib) {
+                    collector.add(member.name, member.desc, member.kind,
+                            WEIGHT_LUA_STDLIB_VALUE, member.name);
+                } else {
+                    collector.add(member.name, member.desc, member.kind,
+                            WEIGHT_OTHER_MODULE, member.name);
+                }
                 if (collector.total >= MAX_MEMBER_ITEMS) {
                     return;
                 }
@@ -246,15 +282,18 @@ final class LuaCompletionEngine {
         }
     }
 
-    private void addUserSymbols(UserSymbols symbols, String prefix, ItemCollector collector) {
+    private void addUserSymbols(UserSymbols symbols, String prefix, ItemCollector collector,
+                                int weight) {
         for (Map.Entry<String, String> entry : symbols.functions.entrySet()) {
             if (prefixMatches(entry.getKey(), prefix)) {
-                collector.add(entry.getKey(), entry.getValue(), CompletionItemKind.Function);
+                collector.add(entry.getKey(), entry.getValue(), CompletionItemKind.Function,
+                        weight, entry.getKey());
             }
         }
         for (Map.Entry<String, String> entry : symbols.variables.entrySet()) {
             if (prefixMatches(entry.getKey(), prefix)) {
-                collector.add(entry.getKey(), entry.getValue(), CompletionItemKind.Variable);
+                collector.add(entry.getKey(), entry.getValue(), CompletionItemKind.Variable,
+                        weight, entry.getKey());
             }
         }
     }
@@ -268,6 +307,7 @@ final class LuaCompletionEngine {
         final int prefixLength;
         final Set<String> labels = new HashSet<>();
         int total;
+        int nextOrder;
 
         ItemCollector(CompletionPublisher publisher, int prefixLength) {
             this.publisher = publisher;
@@ -275,14 +315,70 @@ final class LuaCompletionEngine {
         }
 
         void add(String label, String desc, CompletionItemKind kind) {
+            add(label, desc, kind, WEIGHT_DEFAULT, label);
+        }
+
+        void add(String label, String desc, CompletionItemKind kind, int weight,
+                 String commitText) {
             if (total >= MAX_TOTAL_ITEMS || !labels.add(label)) {
                 return;
             }
+            WeightedCompletionItem item = new WeightedCompletionItem(label, desc,
+                    prefixLength, commitText, weight, nextOrder++);
+            item.sortText = String.format(Locale.ROOT, "%04d-%05d", weight, item.order);
+            publisher.addItem(item.kind(kind));
             total++;
-            publisher.addItem(new SimpleCompletionItem(label, desc, prefixLength, label)
-                    .kind(kind));
+        }
+
+        void addLuaBuiltin(String label, String desc, CompletionItemKind kind) {
+            add(label, desc, kind, WEIGHT_LUA_BUILTIN, label + "()");
         }
     }
+
+    /** Weight first, then insertion order, so unrelated categories keep their old order. */
+    private static final class WeightedCompletionItem extends SimpleCompletionItem {
+        final int weight;
+        final int order;
+
+        WeightedCompletionItem(String label, String desc, int prefixLength,
+                               String commitText, int weight, int order) {
+            super(label, desc, prefixLength, commitText);
+            this.weight = weight;
+            this.order = order;
+        }
+
+        @Override
+        public void performCompletion(CodeEditor editor, Content content, int line,
+                                      int column) {
+            String inserted = commitText;
+            super.performCompletion(editor, content, line, column);
+            if (inserted != null && inserted.endsWith("()")) {
+                // The popup commits "name()" but the user normally wants to
+                // type arguments next. Leave the caret between the brackets.
+                int caretColumn = column - prefixLength + inserted.length() - 1;
+                editor.setSelection(line, Math.max(0, caretColumn));
+            }
+        }
+    }
+
+    private static final Comparator<CompletionItem> WEIGHTED_ORDER =
+            new Comparator<CompletionItem>() {
+                @Override
+                public int compare(CompletionItem a, CompletionItem b) {
+                    int aw = a instanceof WeightedCompletionItem
+                            ? ((WeightedCompletionItem) a).weight : Integer.MAX_VALUE;
+                    int bw = b instanceof WeightedCompletionItem
+                            ? ((WeightedCompletionItem) b).weight : Integer.MAX_VALUE;
+                    if (aw != bw) {
+                        return aw < bw ? -1 : 1;
+                    }
+                    int ao = a instanceof WeightedCompletionItem
+                            ? ((WeightedCompletionItem) a).order : Integer.MAX_VALUE;
+                    int bo = b instanceof WeightedCompletionItem
+                            ? ((WeightedCompletionItem) b).order : Integer.MAX_VALUE;
+                    return ao < bo ? -1 : (ao == bo ? 0 : 1);
+                }
+            };
 
     // ---------------------------------------------------------------------
     // 用户函数、变量和表成员
@@ -2005,6 +2101,7 @@ final class LuaCompletionEngine {
                 "type", "unpack", "xpcall"
         };
         for (String name : luaFunctions) {
+            LUA_GLOBAL_BUILTINS.add(name);
             addTop(name, CompletionItemKind.Function, "Lua 内置函数");
         }
 
