@@ -18,6 +18,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.BaseExpandableListAdapter;
 import android.widget.EditText;
 import android.widget.ExpandableListView;
@@ -164,6 +165,7 @@ public class CodeEditorActivity extends net.fusionapp.a {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_code_editor);
+        installSymbolBarGestureInset();
 
         toolbar = findViewById(R.id.code_editor_toolbar);
         toolbar.setTitle(R.string.code_editor_title);
@@ -198,6 +200,44 @@ public class CodeEditorActivity extends net.fusionapp.a {
         bindSelectionActionViews();
         bindKeyViews();
         bindSelectionMode();
+    }
+
+    /**
+     * Keep the standalone editor's bottom symbol row above the gesture handle.
+     * The bar has a fixed height, so grow it by the inset and put that inset in
+     * its bottom padding. Its own background fills to the screen edge while
+     * its keys keep their original height and move upward.
+     */
+    private void installSymbolBarGestureInset() {
+        final LinearLayout bar = findViewById(R.id.code_editor_symbol_bar);
+        if (bar == null) {
+            return;
+        }
+        final ViewGroup.LayoutParams layoutParams = bar.getLayoutParams();
+        final int baseHeight = layoutParams.height;
+        final int basePaddingBottom = bar.getPaddingBottom();
+        if (baseHeight <= 0) {
+            return;
+        }
+        bar.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
+                int bottom = insets.getSystemWindowInsetBottom();
+                ViewGroup.LayoutParams params = view.getLayoutParams();
+                int targetHeight = baseHeight + bottom;
+                if (params.height != targetHeight) {
+                    params.height = targetHeight;
+                    view.setLayoutParams(params);
+                }
+                int targetPaddingBottom = basePaddingBottom + bottom;
+                if (view.getPaddingBottom() != targetPaddingBottom) {
+                    view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
+                            view.getPaddingRight(), targetPaddingBottom);
+                }
+                return insets;
+            }
+        });
+        bar.requestApplyInsets();
     }
 
     @Override

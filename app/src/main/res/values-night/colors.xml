@@ -26,4 +26,5 @@
     <color name="syntax_string">#ff7fd7ff</color>
     <color name="syntax_comment">#ff8fa39a</color>
     <color name="syntax_number">#ffffd180</color>
+    <color name="projectCardRippleColor">#24ffffff</color>
 </resources>

@@ -191,21 +191,39 @@ public class LuaCodeEditor extends CodeEditor {
         }
         for (int rowIndex = firstRow; rowIndex <= lastRow; rowIndex++) {
             Row row = layout.getRowAt(rowIndex);
-            if (row.startColumn != 0) {
-                continue;
-            }
             int line = row.lineIndex;
             if (line < 0 || line >= getLineCount()) {
                 continue;
             }
             ContentLine lineText = content.getLine(line);
             int length = lineText.length();
-            if (length == 0) {
-                continue;
-            }
             float top = getRowTop(rowIndex) - offsetY;
             float bottom = getRowBottom(rowIndex) - offsetY;
             if (bottom < 0f || top > getHeight()) {
+                continue;
+            }
+            if (isBlankLine(lineText)) {
+                // Bridge blank lines inside an indented block. Use the shallower
+                // of the nearest non-blank lines above and below so a guide
+                // stops at a real dedent instead of stopping at every empty line.
+                int before = previousNonBlankLine(content, line);
+                int after = nextNonBlankLine(content, line);
+                int beforeLevels = before >= 0
+                        ? leadingGuideCount(content.getLine(before)) : Integer.MAX_VALUE;
+                int afterLevels = after >= 0
+                        ? leadingGuideCount(content.getLine(after)) : Integer.MAX_VALUE;
+                int levels = Math.min(beforeLevels, afterLevels);
+                if (levels == Integer.MAX_VALUE) {
+                    levels = 0;
+                }
+                float indentUnit = spaceWidth * INDENT_UNIT;
+                for (int level = 0; level < levels; level++) {
+                    float x = textStartX + indentUnit * (level + 1);
+                    if (x >= 0f && x <= getWidth()) {
+                        guidePaint.setColor(guideColorForLevel(level));
+                        canvas.drawLine(x, top, x, bottom, guidePaint);
+                    }
+                }
                 continue;
             }
             float indentWidth = 0f;
@@ -239,5 +257,55 @@ public class LuaCodeEditor extends CodeEditor {
             }
         }
         canvas.restoreToCount(saveCount);
+    }
+
+    private static boolean isBlankLine(ContentLine line) {
+        for (int i = 0; i < line.length(); i++) {
+            char ch = line.charAt(i);
+            if (ch != ' ' && ch != '\t') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int leadingGuideCount(ContentLine line) {
+        int count = 0;
+        int spaceRun = 0;
+        for (int i = 0; i < line.length(); i++) {
+            char ch = line.charAt(i);
+            if (ch == ' ') {
+                spaceRun++;
+                if (spaceRun >= INDENT_UNIT) {
+                    spaceRun = 0;
+                    count++;
+                }
+            } else if (ch == '\t') {
+                spaceRun = 0;
+                count++;
+            } else {
+                break;
+            }
+        }
+        return count;
+    }
+
+    private static int previousNonBlankLine(Content content, int line) {
+        for (int i = line - 1; i >= 0; i--) {
+            if (!isBlankLine(content.getLine(i))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static int nextNonBlankLine(Content content, int line) {
+        int lineCount = content.getLineCount();
+        for (int i = line + 1; i < lineCount; i++) {
+            if (!isBlankLine(content.getLine(i))) {
+                return i;
+            }
+        }
+        return -1;
     }
 }

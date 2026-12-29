@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import net.fusionapp.R;
+import net.fusionapp.mcp.McpEntry;
 import net.fusionapp.ui.fragment.manual.CodeManualActivity;
 import net.fusionapp.ui.fragment.tools.CodeEditorActivity;
 import net.fusionapp.ui.fragment.tools.DexRepositoryActivity;
@@ -65,6 +66,15 @@ public class a extends net.fusionapp.ui.f.a {
                 @Override
                 public void onClick(View v) {
                     startActivity(new Intent(requireContext(), SourceBackupActivity.class));
+                }
+            });
+        }
+        View mcpCard = view.findViewById(R.id.tool_mcp_card);
+        if (mcpCard != null) {
+            mcpCard.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    McpEntry.openFromMine(v);
                 }
             });
         }

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -12,6 +13,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Build;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
 import android.text.TextPaint;
@@ -19,8 +21,13 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -208,6 +215,98 @@ public final class ProjectBuildUi {
         }
     }
 
+    /**
+     * BottomSheetDialog is a separate window, so the Activity system-bar
+     * helper does not reach it. Match its navigation-bar color to the sheet
+     * background and use the same gesture-line light/dark appearance as the
+     * surrounding IDE pages.
+     */
+    private void applyBottomSheetNavigationBar(final BottomSheetDialog dialog,
+                                               final View root) {
+        if (dialog == null || root == null) {
+            return;
+        }
+        Window window = dialog.getWindow();
+        if (window == null) {
+            return;
+        }
+        int navigationBarColor = ContextCompat.getColor(activity, R.color.windowLightBackground);
+        android.graphics.drawable.Drawable background = root.getBackground();
+        if (background instanceof ColorDrawable) {
+            navigationBarColor = ((ColorDrawable) background).getColor();
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                | WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR
+                | WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowManager.LayoutParams windowParams = window.getAttributes();
+            windowParams.setFitInsetsTypes(0);
+            windowParams.setFitInsetsSides(0);
+            window.setAttributes(windowParams);
+        }
+        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+        window.setNavigationBarColor(navigationBarColor);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setNavigationBarContrastEnforced(false);
+        }
+        View decor = window.getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        flags &= ~View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+        flags |= View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        boolean night = (activity.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (night) {
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            } else {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+        }
+        decor.setSystemUiVisibility(flags);
+        installBottomGestureBackdrop(decor, navigationBarColor);
+    }
+
+    /**
+     * Material keeps the sheet content above the navigation bar even when its
+     * dialog window covers the full display. Paint only the physical gesture
+     * strip so the transparent navigation area does not reveal the dimmed page
+     * underneath. The sheet buttons already end above this strip.
+     */
+    private void installBottomGestureBackdrop(final View decor, final int color) {
+        final String tag = "fa_bottom_gesture_backdrop";
+        if (decor.findViewWithTag(tag) != null) {
+            return;
+        }
+        decor.post(new Runnable() {
+            @Override
+            public void run() {
+                if (decor.findViewWithTag(tag) != null) {
+                    return;
+                }
+                WindowInsets insets = decor.getRootWindowInsets();
+                int height;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    height = insets == null ? 0 : insets.getInsetsIgnoringVisibility(
+                            WindowInsets.Type.navigationBars()).bottom;
+                } else {
+                    height = insets == null ? 0 : insets.getStableInsetBottom();
+                }
+                if (height <= 0) {
+                    return;
+                }
+                View backdrop = new View(decor.getContext());
+                backdrop.setTag(tag);
+                backdrop.setBackgroundColor(color);
+                backdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                if (decor instanceof ViewGroup) {
+                    ((ViewGroup) decor).addView(backdrop, new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, height, Gravity.BOTTOM));
+                }
+            }
+        });
+    }
+
     private void showConfigDialog() {
         if (activity.isFinishing()) {
             return;
@@ -249,6 +348,7 @@ public final class ProjectBuildUi {
         configDialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
             @Override
             public void onShow(android.content.DialogInterface dialog) {
+                applyBottomSheetNavigationBar(configDialog, root);
                 expandSheet(configDialog);
             }
         });
@@ -640,6 +740,7 @@ public final class ProjectBuildUi {
         logDialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
             @Override
             public void onShow(android.content.DialogInterface dialog) {
+                applyBottomSheetNavigationBar(logDialog, root);
                 expandSheet(logDialog);
                 renderLog(true);
             }

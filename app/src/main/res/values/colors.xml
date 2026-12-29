@@ -231,4 +231,5 @@
     <color name="syntax_string">#ff0b7285</color>
     <color name="syntax_comment">#ff6b7c73</color>
     <color name="syntax_number">#ffa15c00</color>
+    <color name="projectCardRippleColor">#1a000000</color>
 </resources>

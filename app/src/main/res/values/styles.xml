@@ -3600,4 +3600,20 @@
         <item name="android:textColor">@color/textColorSecondary</item>
         <item name="android:textSize">20sp</item>
     </style>
+    <style name="ManifestPresetTheme" parent="@style/AppTheme">
+        <item name="actionOverflowMenuStyle">@style/Widget.ManifestPreset.PopupMenu.Overflow</item>
+    </style>
+    <!-- The overflow menu is created from the toolbar's own themed context. Apply the
+         popup animation there as well so only the Manifest editor's overflow menu animates. -->
+    <style name="Toolbar.ManifestPreset" parent="@style/Toolbar">
+        <item name="actionOverflowMenuStyle">@style/Widget.ManifestPreset.PopupMenu.Overflow</item>
+        <item name="android:popupAnimationStyle">@style/Animation.ManifestPreset.PopupMenu</item>
+    </style>
+    <style name="Widget.ManifestPreset.PopupMenu.Overflow" parent="@style/Widget.MaterialComponents.PopupMenu.Overflow">
+        <item name="android:popupAnimationStyle">@style/Animation.ManifestPreset.PopupMenu</item>
+    </style>
+    <style name="Animation.ManifestPreset.PopupMenu" parent="@android:style/Animation">
+        <item name="android:windowEnterAnimation">@anim/manifest_preset_menu_enter</item>
+        <item name="android:windowExitAnimation">@anim/manifest_preset_menu_exit</item>
+    </style>
 </resources>

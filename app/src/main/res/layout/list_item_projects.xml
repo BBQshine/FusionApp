@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<net.fusionapp.ui.view.FastLongPressProjectCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="fill_parent"
     android:layout_height="wrap_content"
     android:layout_margin="@dimen/dp_4"
+    android:stateListAnimator="@animator/project_card_press"
     app:cardCornerRadius="16dp"
-    app:cardElevation="0.0dip">
+    app:cardElevation="0.0dip"
+    app:rippleColor="@android:color/transparent">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:background="@color/windowBackground"
-        android:foreground="?selectableItemBackground"
+        android:foreground="@drawable/project_card_ripple"
         android:padding="@dimen/item_padding">
 
         <com.google.android.material.imageview.ShapeableImageView
@@ -45,4 +47,4 @@
             app:layout_constraintLeft_toLeftOf="@id/name"
             app:layout_constraintTop_toBottomOf="@id/name" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-</com.google.android.material.card.MaterialCardView>
+</net.fusionapp.ui.view.FastLongPressProjectCardView>

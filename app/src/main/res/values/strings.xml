@@ -448,7 +448,7 @@ MD5：%s"</string>
     <string name="summary_add_group">https://github.com/BBQshine/FusionApp/</string>
     <string name="summary_code_auto_cache">智能的缓存代码，开启后，在编辑器菜单栏点击\"回溯\"可查看历史代码。</string>
     <string name="summary_collapsed_preference_list">%1$s, %2$s</string>
-    <string name="summary_dex_migration">开启后打包时用 DEX 合并工具将 libs 中的 dex 合并为 classes2.dex（模板 classes.dex 不变）；合并失败时退回逐个迁移；关闭后 libs 按原样打包</string>
+    <string name="summary_dex_migration">开启后打包时用 DEX 合并工具将 libs 中的 dex 合并为 classes2.dex（模板 classes.dex 不变）；合并失败时跳过无法合并的 DEX，其余继续合并，跳过的 DEX 仍逐个迁移；关闭后 libs 按原样打包</string>
     <string name="summary_field_value_input">键入基本类型的静态字段时直接使用对应值。</string>
     <string name="summary_interface" formatted="false">%d个方法，%d个字段</string>
     <string name="summary_strong_cleanup">代码文件删除后，一并删除相关缓存</string>
@@ -822,4 +822,14 @@ MD5：%s"</string>
     <string name="source_restore_invalid_archive">备份中没有可还原的 .fap 工程</string>
     <string name="storage_all_files_permission_hint">请开启“所有文件访问权限”，允许后返回即可正常保存和读取文件。</string>
     <string name="storage_all_files_permission_unavailable">无法打开“所有文件访问权限”设置，请在系统设置中手动为本应用开启。</string>
+    <string name="xml_editor_search_replace">搜索 / 替换</string>
+    <string name="xml_editor_validate_manifest">校验清单</string>
+    <string name="xml_editor_show_symbol_bar">展开符号栏</string>
+    <string name="xml_editor_hide_symbol_bar">收起符号栏</string>
+    <string name="xml_editor_reset_template">重置为默认模板</string>
+    <string name="xml_editor_reset_template_message">当前编辑内容将恢复为项目的默认 AndroidManifest 模板；在点击保存前不会覆盖原文件。</string>
+    <string name="xml_editor_reset_action">重置</string>
+    <string name="permission_tab_all">全部权限</string>
+    <string name="permission_tab_added">已添加</string>
+    <string name="permission_search_hint">搜索权限：名称 / 权限 / 说明</string>
 </resources>

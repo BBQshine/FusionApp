@@ -130,6 +130,7 @@
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:exported="false"
             android:label="Mainfest预设"
+            android:theme="@style/ManifestPresetTheme"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity
             android:name="net.fusionapp.project.SigningKeyActivity"

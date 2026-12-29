@@ -130,6 +130,8 @@ public class LuaEditorFragmentEditor extends s {
     private MenuBuilder p;
     private List<String> q;
     private Map<String, QuickFunctionBarStore.Item> mQuickBarConfigured;
+    private final java.util.WeakHashMap<RecyclerView, Integer> mQuickBarBasePadding =
+            new java.util.WeakHashMap<>();
     private int mQuickBarGeneration = -1;
     private RecyclerView r;
     private net.lucode.hackware.magicindicator.a s;
@@ -734,6 +736,7 @@ public class LuaEditorFragmentEditor extends s {
         LinearLayoutManager linearLayoutManager = new LinearLayoutManager(requireActivity());
         linearLayoutManager.setOrientation(0);
         this.r.setLayoutManager(linearLayoutManager);
+        installQuickBarGestureInset(this.r);
         QuickFunctionBarStore.Config quickConfig =
                 QuickFunctionBarStore.loadConfig(requireContext());
         QuickFunctionBarStore.Group activeGroup =
@@ -785,6 +788,31 @@ public class LuaEditorFragmentEditor extends s {
             }
             cVar.e(0, string);
         }
+    }
+
+    /**
+     * The code page's bottom background now reaches the physical screen edge.
+     * Keep its icons above the gesture handle by giving only this horizontal
+     * quick-function strip the bottom navigation inset; its own background
+     * still fills the extra padding area below the icons.
+     */
+    private void installQuickBarGestureInset(final RecyclerView strip) {
+        if (strip == null || mQuickBarBasePadding.containsKey(strip)) {
+            return;
+        }
+        final int basePaddingBottom = strip.getPaddingBottom();
+        mQuickBarBasePadding.put(strip, basePaddingBottom);
+        strip.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public android.view.WindowInsets onApplyWindowInsets(
+                    View view, android.view.WindowInsets insets) {
+                int bottom = insets.getSystemWindowInsetBottom();
+                view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
+                        view.getPaddingRight(), basePaddingBottom + bottom);
+                return insets;
+            }
+        });
+        strip.requestApplyInsets();
     }
 
     /* JADX INFO: Access modifiers changed from: private */

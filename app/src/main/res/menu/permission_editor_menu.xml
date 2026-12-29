@@ -3,4 +3,11 @@
   xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <item android:id="@id/edit_format" android:title="@string/edit_format" app:showAsAction="ifRoom" />
     <item android:icon="@drawable/ic_save_white_24" android:id="@id/save" android:title="@string/save" app:showAsAction="always" />
+    <item android:id="@id/edit_undo" android:title="@string/code_editor_undo" app:showAsAction="never" />
+    <item android:id="@id/edit_redo" android:title="@string/code_editor_redo" app:showAsAction="never" />
+    <item android:id="@id/edit_search" android:title="@string/xml_editor_search_replace" app:showAsAction="never" />
+    <item android:id="@id/edit_grammar_check" android:title="@string/xml_editor_validate_manifest" app:showAsAction="never" />
+    <item android:id="@+id/action_editor_word_wrap" android:title="@string/editor_word_wrap" android:checkable="true" app:showAsAction="never" />
+    <item android:id="@+id/xml_editor_toggle_symbols" android:title="@string/xml_editor_hide_symbol_bar" android:checkable="true" app:showAsAction="never" />
+    <item android:id="@+id/xml_editor_reset_template" android:title="@string/xml_editor_reset_template" app:showAsAction="never" />
 </menu>

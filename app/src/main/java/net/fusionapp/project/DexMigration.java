@@ -13,6 +13,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -27,9 +28,11 @@ import java.util.regex.Pattern;
  * (copied into the packaged APK's {@code assets/libs}) are merged with AOSP dx's
  * {@link DexMerger} and written as {@code classes2.dex} (or the next free index after
  * existing root dex files). The template's own {@code classes.dex} is never read or
- * modified. If merging fails (for example duplicate classes or a 64K DEX limit),
- * the previous behaviour is kept as a fallback: each lib DEX is moved separately
- * to its own {@code classesN.dex}. The {@code libs} directory is removed only when
+ * modified. If merging all at once fails (for example duplicate classes or a 64K
+ * DEX limit), the project DEX files are folded one by one into the merge result:
+ * a DEX that cannot be added is skipped, the remaining compatible DEX files are
+ * still merged into one class file, and every skipped DEX is moved separately to
+ * its own {@code classesN.dex}. The {@code libs} directory is removed only when
  * it becomes empty; otherwise the remaining (non-dex) files stay there untouched.</p>
  */
 public final class DexMigration {
@@ -88,28 +91,108 @@ public final class DexMigration {
                 return;
             }
             int next = nextDexIndex(root);
-            boolean merged = false;
-            if (dexFiles.size() > 1) {
-                merged = tryMergeDexFiles(root, dexFiles, next);
-            }
-            if (merged) {
-                Log.i(TAG, "merged " + dexFiles.size() + " project dex -> classes"
-                        + next + ".dex");
-                ProjectBuildEvents.log("DEX 迁移：合并 " + dexFiles.size()
-                        + " 个 DEX → classes" + next + ".dex");
-            } else {
-                for (File dex : dexFiles) {
-                    File target = new File(root, "classes" + next + ".dex");
-                    if (!moveFile(dex, target)) {
-                        Log.w(TAG, "unable to move " + dex.getAbsolutePath()
-                                + " to " + target.getAbsolutePath());
-                        continue;
-                    }
-                    Log.i(TAG, "migrated " + dex.getName() + " -> " + target.getName());
-                    ProjectBuildEvents.log("DEX 迁移：" + dex.getName() + " → "
-                            + target.getName());
-                    next++;
+            List<Dex> validDexes = new ArrayList<>();
+            List<File> validFiles = new ArrayList<>();
+            for (File file : dexFiles) {
+                try {
+                    validDexes.add(new Dex(file));
+                    validFiles.add(file);
+                } catch (Throwable error) {
+                    Log.w(TAG, "unable to read dex, migrating separately: "
+                            + file.getAbsolutePath(), error);
+                    ProjectBuildEvents.log("DEX 迁移：跳过无法读取的 DEX "
+                            + file.getName() + "（" + describeError(error)
+                            + "），将单独迁移");
                 }
+            }
+            Dex mergedDex = null;
+            List<File> mergedSources = new ArrayList<>();
+            if (validDexes.size() > 1) {
+                try {
+                    mergedDex = mergeDexes(validDexes);
+                    if (mergedDex == null) {
+                        throw new IOException("DexMerger returned null");
+                    }
+                    mergedSources.addAll(validFiles);
+                } catch (Throwable error) {
+                    Log.w(TAG, "full dex merge failed, trying a compatible subset: " + error,
+                            error);
+                    ProjectBuildEvents.log("DEX 迁移：整体合并失败，尝试跳过不兼容 DEX 后继续合并");
+                    Dex accumulator = validDexes.get(0);
+                    List<File> accumulatorSources = new ArrayList<>();
+                    accumulatorSources.add(validFiles.get(0));
+                    List<Dex> selectedDexes = new ArrayList<>();
+                    selectedDexes.add(validDexes.get(0));
+                    for (int i = 1; i < validDexes.size(); i++) {
+                        File candidate = validFiles.get(i);
+                        try {
+                            Dex nextMerged = mergeDexes(
+                                    Arrays.asList(accumulator, validDexes.get(i)));
+                            if (nextMerged == null) {
+                                throw new IOException("DexMerger returned null");
+                            }
+                            accumulator = nextMerged;
+                            accumulatorSources.add(candidate);
+                            selectedDexes.add(validDexes.get(i));
+                        } catch (Throwable mergeError) {
+                            Log.w(TAG, "skip dex from merge: " + candidate.getAbsolutePath(),
+                                    mergeError);
+                            ProjectBuildEvents.log("DEX 迁移：跳过合并 " + candidate.getName()
+                                    + "（" + describeError(mergeError) + "），将单独迁移");
+                        }
+                    }
+                    if (accumulatorSources.size() > 1) {
+                        // The incremental result proves the selected subset is compatible.
+                        // Merge the original inputs once so the final artifact is identical
+                        // to a normal one-shot merge of that same subset (and no larger).
+                        try {
+                            Dex canonical = mergeDexes(selectedDexes);
+                            mergedDex = canonical != null ? canonical : accumulator;
+                        } catch (Throwable finalError) {
+                            Log.w(TAG, "unable to re-merge selected dex; using incremental result",
+                                    finalError);
+                            mergedDex = accumulator;
+                        }
+                        mergedSources.addAll(accumulatorSources);
+                    }
+                }
+            }
+
+            int index = next;
+            boolean mergedWritten = false;
+            if (mergedDex != null) {
+                if (writeMergedDex(root, index, mergedDex)) {
+                    mergedWritten = true;
+                    Log.i(TAG, "merged " + mergedSources.size()
+                            + " project dex -> classes" + index + ".dex");
+                    ProjectBuildEvents.log("DEX 迁移：合并 " + mergedSources.size()
+                            + " 个 DEX → classes" + index + ".dex");
+                    for (File source : mergedSources) {
+                        if (!source.delete() && source.exists()) {
+                            Log.w(TAG, "merged dex could not remove source: "
+                                    + source.getAbsolutePath());
+                        }
+                    }
+                    index++;
+                } else {
+                    Log.w(TAG, "unable to write merged dex; migrating each dex separately");
+                    ProjectBuildEvents.log("DEX 迁移：写入合并结果失败，改回逐个迁移");
+                }
+            }
+            for (File dex : dexFiles) {
+                if (mergedWritten && mergedSources.contains(dex)) {
+                    continue;
+                }
+                File target = new File(root, "classes" + index + ".dex");
+                if (!moveFile(dex, target)) {
+                    Log.w(TAG, "unable to move " + dex.getAbsolutePath()
+                            + " to " + target.getAbsolutePath());
+                    continue;
+                }
+                Log.i(TAG, "migrated " + dex.getName() + " -> " + target.getName());
+                ProjectBuildEvents.log("DEX 迁移：" + dex.getName() + " → "
+                        + target.getName());
+                index++;
             }
             File[] remaining = libs.listFiles();
             if (remaining != null && remaining.length == 0) {
@@ -139,24 +222,23 @@ public final class DexMigration {
     }
 
     /**
-     * Merge all project lib DEX files into one classesN.dex using AOSP dx's
-     * DexMerger. The template's classes.dex is deliberately NOT an input and
-     * is not touched. Duplicate classes use CollisionPolicy.FAIL so a
-     * problematic project falls back to the old separate-migration behaviour
-     * instead of silently dropping a class. A DEX limit overflow also throws
-     * here and takes the same fallback.
+     * Merge the supplied already-validated DEX files using AOSP dx's DexMerger.
+     * The template's classes.dex is deliberately NOT an input and is not touched.
+     * CollisionPolicy.FAIL ensures that conflicting classes are never dropped;
+     * callers handle such failures by skipping the DEX that could not be added.
      */
-    private static boolean tryMergeDexFiles(File root, List<File> dexFiles, int next) {
+    private static Dex mergeDexes(List<Dex> inputs) throws IOException {
+        if (inputs.size() == 1) {
+            return inputs.get(0);
+        }
+        return new DexMerger(inputs.toArray(new Dex[0]), CollisionPolicy.FAIL, new DxContext())
+                .merge();
+    }
+
+    private static boolean writeMergedDex(File root, int next, Dex merged) {
         File target = new File(root, "classes" + next + ".dex");
         File temp = new File(root, "classes" + next + ".dex.merge-tmp");
-        boolean wroteTarget = false;
         try {
-            Dex[] inputs = new Dex[dexFiles.size()];
-            for (int i = 0; i < dexFiles.size(); i++) {
-                inputs[i] = new Dex(dexFiles.get(i));
-            }
-            DexMerger merger = new DexMerger(inputs, CollisionPolicy.FAIL, new DxContext());
-            Dex merged = merger.merge();
             if (merged == null) {
                 throw new IOException("DexMerger returned null");
             }
@@ -173,23 +255,32 @@ public final class DexMigration {
                 copyFile(temp, target);
                 temp.delete();
             }
-            wroteTarget = true;
-            for (File dex : dexFiles) {
-                if (!dex.delete() && dex.exists()) {
-                    Log.w(TAG, "merged dex could not remove source: " + dex.getAbsolutePath());
-                }
-            }
             return true;
         } catch (Throwable error) {
-            Log.w(TAG, "dex merge failed, falling back to separate migration: " + error, error);
+            Log.w(TAG, "unable to write merged dex: " + error, error);
             if (temp.exists()) {
                 temp.delete();
             }
-            if (wroteTarget && target.exists()) {
+            if (target.exists()) {
                 target.delete();
             }
             return false;
         }
+    }
+
+    private static String describeError(Throwable error) {
+        if (error == null) {
+            return "未知错误";
+        }
+        String message = error.getMessage();
+        if (message == null || message.trim().isEmpty()) {
+            message = error.getClass().getSimpleName();
+        }
+        message = message.replace('\n', ' ').replace('\r', ' ').trim();
+        if (message.length() > 160) {
+            message = message.substring(0, 157) + "...";
+        }
+        return message;
     }
 
     private static int nextDexIndex(File root) {

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout android:background="@color/windowBackground" android:layout_width="fill_parent" android:layout_height="fill_parent"
   xmlns:android="http://schemas.android.com/apk/res/android">
-    <androidx.viewpager.widget.ViewPager android:id="@id/view_pager" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <ProgressBar android:id="@+id/editor_startup_loading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:indeterminate="true" android:indeterminateTint="?colorAccent" />
+    <net.fusionapp.ui.view.DeferredLoadViewPager android:id="@id/view_pager" android:layout_width="fill_parent" android:layout_height="fill_parent" />
 </FrameLayout>

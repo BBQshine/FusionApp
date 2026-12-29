@@ -15,6 +15,7 @@ public final class FusionAppApplication extends LuaApplication {
         // luajava.bindClass/new/override access to non-SDK framework members.
         net.fusionapp.core.HiddenApiCompat.install();
         super.onCreate();
+        net.fusionapp.ui.IdeEdgeToEdge.install(this);
         McpActivityTracker.install(this);
         net.fusionapp.update.AppUpdateCenter.install(this);
         CrashHandler.install(this);

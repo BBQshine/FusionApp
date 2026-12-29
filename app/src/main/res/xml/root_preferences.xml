@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
     <PreferenceCategory app:title="@string/title_editor">
-        <ListPreference app:defaultValue="original" app:entries="@array/file_tree_mode_entries" app:entryValues="@array/file_tree_mode_values" app:key="file_tree_mode" app:summary="%s" app:title="@string/title_file_tree_mode" />
-        <net.fusionapp.editor.ui.activity.EditQuickFunctionBarPreference app:key="edit_quick_function_bar" app:summary="自定义代码编辑器底部快捷符号的内容和顺序" app:title="编辑快捷功能栏" />
-        <SwitchPreferenceCompat app:defaultValue="true" app:key="print_toast" app:summary="预览运行时 Lua print 在弹出短提示的同时写入调试控制台；关闭后只写入控制台" app:title="print 弹出 Toast" />
-        <net.fusionapp.editor.ui.activity.EditorTypographyPreference app:key="editor_font_size" app:title="字体大小" />
-        <net.fusionapp.editor.ui.activity.EditorTypographyPreference app:key="editor_line_spacing" app:title="自定义行距" />
-        <SwitchPreferenceCompat app:defaultValue="true" app:key="editor_anti_word_break" app:summary="开启后，自动换行时可保持单词完整，防止被切断到下一行" app:title="自动换行不断词" />
-        <SwitchPreferenceCompat app:defaultValue="false" app:key="abbreviation_method" app:summary="@string/summary_abbreviation_method" app:title="@string/title_abbreviation_method" />
-        <SwitchPreferenceCompat app:defaultValue="false" app:key="field_value_input" app:summary="@string/summary_field_value_input" app:title="@string/title_field_input" />
+        <ListPreference app:defaultValue="original" app:entries="@array/file_tree_mode_entries" app:entryValues="@array/file_tree_mode_values" app:icon="@drawable/ic_baseline_view_compact_24" app:key="file_tree_mode" app:summary="%s" app:title="@string/title_file_tree_mode" />
+        <net.fusionapp.editor.ui.activity.EditQuickFunctionBarPreference app:icon="@drawable/ic_code_24dp" app:key="edit_quick_function_bar" app:summary="自定义代码编辑器底部快捷符号的内容和顺序" app:title="编辑快捷功能栏" />
+        <SwitchPreferenceCompat app:defaultValue="true" app:icon="@drawable/ic_setting_print" app:key="print_toast" app:summary="预览运行时 Lua print 在弹出短提示的同时写入调试控制台；关闭后只写入控制台" app:title="print 弹出 Toast" />
+        <net.fusionapp.editor.ui.activity.EditorTypographyPreference app:icon="@drawable/ic_text_fields_24" app:key="editor_font_size" app:title="字体大小" />
+        <net.fusionapp.editor.ui.activity.EditorTypographyPreference app:icon="@drawable/ic_setting_line_spacing" app:key="editor_line_spacing" app:title="自定义行距" />
+        <SwitchPreferenceCompat app:defaultValue="true" app:icon="@drawable/ic_setting_wrap_text" app:key="editor_anti_word_break" app:summary="开启后，自动换行时可保持单词完整，防止被切断到下一行" app:title="自动换行不断词" />
+        <SwitchPreferenceCompat app:defaultValue="false" app:icon="@drawable/ic_baseline_filter_list_24" app:key="abbreviation_method" app:summary="@string/summary_abbreviation_method" app:title="@string/title_abbreviation_method" />
+        <SwitchPreferenceCompat app:defaultValue="false" app:icon="@drawable/ic_tune_24" app:key="field_value_input" app:summary="@string/summary_field_value_input" app:title="@string/title_field_input" />
     </PreferenceCategory>
     <PreferenceCategory app:title="@string/code_retrospective">
-        <SwitchPreferenceCompat app:defaultValue="true" app:key="code_auto_cache" app:summary="@string/summary_code_auto_cache" />
-        <ListPreference app:defaultValue="604800000" app:dependency="code_auto_cache" app:entries="@array/cache_entries" app:entryValues="@array/cache_values" app:key="code_cache_time" app:title="@string/cache_timing" />
-        <SwitchPreferenceCompat app:defaultValue="false" app:dependency="code_auto_cache" app:key="strong_cleanup" app:summary="@string/summary_strong_cleanup" app:title="@string/title_strong_cleanup" />
+        <SwitchPreferenceCompat app:defaultValue="true" app:icon="@drawable/ic_restore_page_24" app:key="code_auto_cache" app:summary="@string/summary_code_auto_cache" />
+        <net.fusionapp.editor.ui.activity.CacheTimePreference app:defaultValue="604800000" app:dependency="code_auto_cache" app:entries="@array/cache_entries" app:entryValues="@array/cache_values" app:icon="@drawable/ic_setting_schedule" app:key="code_cache_time" app:title="@string/cache_timing" app:widgetLayout="@layout/preference_cache_value" />
+        <SwitchPreferenceCompat app:defaultValue="false" app:dependency="code_auto_cache" app:icon="@drawable/ic_baseline_delete_sweep_24" app:key="strong_cleanup" app:summary="@string/summary_strong_cleanup" app:title="@string/title_strong_cleanup" />
     </PreferenceCategory>
     <PreferenceCategory app:title="更新">
-        <SwitchPreferenceCompat app:defaultValue="true" app:key="check_updates" app:summary="打开 IDE 主页时通过 GitHub 检查最新版本并提示更新；关闭后不再自动检查" app:title="检查更新" />
+        <SwitchPreferenceCompat app:defaultValue="true" app:icon="@drawable/ic_setting_system_update" app:key="check_updates" app:summary="打开 IDE 主页时通过 GitHub 检查最新版本并提示更新；关闭后不再自动检查" app:title="检查更新" />
     </PreferenceCategory>
     <PreferenceCategory app:title="@string/other_header">
-        <Preference app:key="about" app:title="@string/title_about" />
+        <Preference app:icon="@drawable/ic_setting_info" app:key="about" app:title="@string/title_about" />
     </PreferenceCategory>
 </PreferenceScreen>

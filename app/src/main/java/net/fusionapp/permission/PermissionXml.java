@@ -169,6 +169,25 @@ public final class PermissionXml {
         ensureDefault(LuaApplication.getInstance(), projectDir);
     }
 
+    /**
+     * Returns a fresh default manifest for the project without writing it.
+     * The reset action in the editor uses this so the user can still cancel
+     * or leave the page without changing AndroidManifest.xml on disk.
+     */
+    public static String defaultProjectManifest(Context context, File projectDir) {
+        if (context == null || projectDir == null) {
+            return "";
+        }
+        try {
+            List<String> names = new ArrayList<>();
+            Collections.addAll(names, DEFAULT_PERMISSIONS);
+            return buildProjectManifest(context, projectDir, names);
+        } catch (Throwable t) {
+            Log.d(TAG, "build default AndroidManifest.xml failed: " + t);
+            return "";
+        }
+    }
+
     public static String read(File file) {
         if (file == null) {
             return "";

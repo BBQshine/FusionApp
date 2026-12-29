@@ -641,13 +641,9 @@ public class LuaEditor extends FrameLayout {
         this.wordWrap = wrap;
         if (getContext() != null) {
             antiWordBreaking = EditorTypographyStore.isAntiWordBreakingEnabled(getContext());
+            setWordWrapEnabled(getContext(), wrap);
         }
         editor.setWordwrap(wrap, antiWordBreaking);
-        try {
-            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                    .putBoolean(PREF_WORD_WRAP, wrap).apply();
-        } catch (Throwable ignored) {
-        }
     }
 
     public boolean isWordWrap() {
@@ -661,6 +657,18 @@ public class LuaEditor extends FrameLayout {
                     .getBoolean(PREF_WORD_WRAP, false);
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    /** Shared wrap preference used by the project and XML editors. */
+    public static void setWordWrapEnabled(Context context, boolean wrap) {
+        if (context == null) {
+            return;
+        }
+        try {
+            PreferenceManager.getDefaultSharedPreferences(context).edit()
+                    .putBoolean(PREF_WORD_WRAP, wrap).apply();
+        } catch (Throwable ignored) {
         }
     }
 
