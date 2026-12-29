@@ -1350,6 +1350,23 @@ public class LuaEditorFragmentEditor extends s {
         indicatorController.w().onPageSelected(this.f2437j.indexOf(this.f2438k));
     }
 
+    /**
+     * File labels currently shown by the top MagicIndicator for the code editor.
+     * Used when a cached code tab is shown again: its view is not recreated, so
+     * the activity-scoped indicator has to be rebuilt from the live tab list.
+     */
+    public String[] indicatorTabs() {
+        List<FileBean> files = this.f2437j;
+        if (files == null || files.isEmpty()) {
+            return new String[0];
+        }
+        String[] titles = new String[files.size()];
+        for (int i = 0; i < files.size(); i++) {
+            titles[i] = files.get(i).name;
+        }
+        return titles;
+    }
+
     @Keep
     public LuaDexLoader getLuaDexLoader() {
         return this.f2432e.getLuaDexLoader();

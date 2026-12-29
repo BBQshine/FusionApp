@@ -78,6 +78,8 @@ public final class ProjectBuildUi {
                     "resources.arsc 4 字节对齐；媒体资源不压缩且 4K 对齐"},
             {ProjectBuildConfig.KEY_DEX_MIGRATION, "DEX 迁移",
                     "将 assets/libs 下的 DEX 合并到 APK 根目录"},
+            {ProjectBuildConfig.KEY_DEX_REPARTITION, "DEX 重新划分",
+                    "需先开启 DEX 迁移；把多个 DEX（含模板 classes.dex）重新分配，每个最多 65536 个方法；仅一个 classes.dex 时不执行"},
             {ProjectBuildConfig.KEY_LUA_TO_SO, "Lua 转 SO",
                     "把 Lua 编译进 native 库（实验性功能）"},
             {ProjectBuildConfig.KEY_AUTO_INSTALL, "打包后自动安装",
@@ -97,6 +99,7 @@ public final class ProjectBuildUi {
     private BottomSheetDialog configDialog;
     private BottomSheetDialog logDialog;
     private OptionRow guardRow;
+    private OptionRow repartitionRow;
     private File outputApkFile;
     private ProjectBuildConfig buildSnapshot;
     private boolean building;
@@ -398,6 +401,8 @@ public final class ProjectBuildUi {
             row.toggle.setChecked(config.get(key));
             if (ProjectBuildConfig.KEY_PAGE_GUARD.equals(key)) {
                 guardRow = row;
+            } else if (ProjectBuildConfig.KEY_DEX_REPARTITION.equals(key)) {
+                repartitionRow = row;
             }
             rowView.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -410,7 +415,9 @@ public final class ProjectBuildUi {
                     if (!config.save(projectDir)) {
                         Toast.makeText(activity, "保存当前项目的打包配置失败", Toast.LENGTH_SHORT).show();
                     }
-                    if (ProjectBuildConfig.KEY_ENCRYPT_LUA.equals(key)) {
+                    if (ProjectBuildConfig.KEY_ENCRYPT_LUA.equals(key)
+                            || ProjectBuildConfig.KEY_DEX_MIGRATION.equals(key)
+                            || ProjectBuildConfig.KEY_DEX_REPARTITION.equals(key)) {
                         refreshDependency();
                     }
                 }
@@ -421,15 +428,26 @@ public final class ProjectBuildUi {
     }
 
     private void refreshDependency() {
-        if (guardRow == null) {
-            return;
+        if (guardRow != null) {
+            setOptionEnabled(guardRow, config.encryptionLua);
         }
-        boolean enabled = config.encryptionLua;
-        guardRow.row.setEnabled(enabled);
-        guardRow.title.setEnabled(enabled);
-        guardRow.summary.setEnabled(enabled);
-        guardRow.toggle.setEnabled(enabled);
-        guardRow.row.setAlpha(enabled ? 1.0f : 0.45f);
+        if (repartitionRow != null) {
+            // DEX 重新划分 is only available when DEX 迁移 is enabled.
+            boolean enabled = config.dexMigration;
+            setOptionEnabled(repartitionRow, enabled);
+            repartitionRow.toggle.setChecked(config.dexRepartition);
+            repartitionRow.summary.setText(enabled
+                    ? "把多个 DEX（含模板 classes.dex）重新分配，每个最多 65536 个方法；仅一个 classes.dex 时不执行"
+                    : "需先开启「DEX 迁移」");
+        }
+    }
+
+    private static void setOptionEnabled(OptionRow row, boolean enabled) {
+        row.row.setEnabled(enabled);
+        row.title.setEnabled(enabled);
+        row.summary.setEnabled(enabled);
+        row.toggle.setEnabled(enabled);
+        row.row.setAlpha(enabled ? 1.0f : 0.45f);
     }
 
     private void bindSigningRow(View root) {
@@ -486,6 +504,9 @@ public final class ProjectBuildUi {
         }
         if (snapshot.dexMigration) {
             enabled.add("DEX迁移");
+        }
+        if (snapshot.dexMigration && snapshot.dexRepartition) {
+            enabled.add("DEX重新划分");
         }
         if (snapshot.luaToSo) {
             enabled.add("Lua转SO");

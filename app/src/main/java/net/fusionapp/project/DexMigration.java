@@ -52,9 +52,16 @@ public final class DexMigration {
         if (context == null || assetsDir == null) {
             return;
         }
-        if (!ProjectBuildConfig.isActive(PREF_KEY)) {
-            return;
+        if (ProjectBuildConfig.isActive(PREF_KEY)) {
+            migrateProjectDex(assetsDir);
         }
+        // "DEX 重新划分" is only allowed when DEX migration is enabled, and always
+        // runs after the migration pass has moved/merged assets/libs DEX into the
+        // APK root.
+        DexRepartition.runIfEnabled(assetsDir.getParentFile());
+    }
+
+    private static void migrateProjectDex(File assetsDir) {
         try {
             File libs = new File(assetsDir, "libs");
             if (!libs.isDirectory()) {

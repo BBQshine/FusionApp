@@ -25,12 +25,21 @@ import java.util.zip.ZipOutputStream;
  * and toggles hide/show + max lifecycle. x() returns the tracked current tab
  * because several cached fragments share the same container id. onDestroy
  * clears the activity-scoped cache map.</p>
+ *
+ * <p>w(String[]) used to find the fragment whose tab strip it was configuring with
+ * {@code getSupportFragmentManager().findFragmentById(fragment_container_view)}.
+ * Once several cached fragments are added to the same container that lookup can
+ * return a hidden fragment, and hidden cached tabs still observe the shared editor
+ * model. w is now routed to EditorTabIndicator.onTabs(), which only applies an
+ * emission that matches the actually visible tab; EditorTabs.show() calls
+ * EditorTabIndicator.sync() for cached tabs that no longer emit on their own.</p>
  */
 public final class PatchEditorTabs {
 
     private static final String EDITOR = "net/fusionapp/editor/ui/activity/EditorActivity.class";
     private static final String EDITOR_OWNER = "net/fusionapp/editor/ui/activity/EditorActivity";
     private static final String TABS = "net/fusionapp/editor/ui/activity/EditorTabs";
+    private static final String INDICATOR = "net/fusionapp/editor/ui/activity/EditorTabIndicator";
 
     public static void main(String[] args) throws Exception {
         if (args.length != 2) {
@@ -68,6 +77,7 @@ public final class PatchEditorTabs {
         new ClassReader(original).accept(node, 0);
         boolean u = false;
         boolean x = false;
+        boolean w = false;
         boolean destroy = false;
         for (MethodNode method : node.methods) {
             if ("u".equals(method.name) && "(Landroidx/fragment/app/Fragment;)V".equals(method.desc)) {
@@ -94,6 +104,19 @@ public final class PatchEditorTabs {
                 method.maxStack = Math.max(method.maxStack, 1);
                 method.maxLocals = Math.max(method.maxLocals, 1);
                 x = true;
+            } else if ("w".equals(method.name)
+                    && "([Ljava/lang/String;)V".equals(method.desc)) {
+                clear(method);
+                InsnList code = new InsnList();
+                code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                code.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, INDICATOR, "onTabs",
+                        "(L" + EDITOR_OWNER + ";[Ljava/lang/String;)V", false));
+                code.add(new InsnNode(Opcodes.RETURN));
+                method.instructions.add(code);
+                method.maxStack = Math.max(method.maxStack, 2);
+                method.maxLocals = Math.max(method.maxLocals, 2);
+                w = true;
             } else if ("onDestroy".equals(method.name) && "()V".equals(method.desc)) {
                 AbstractInsnNode lastReturn = null;
                 for (AbstractInsnNode insn : method.instructions) {
@@ -112,9 +135,9 @@ public final class PatchEditorTabs {
                 destroy = true;
             }
         }
-        if (!u || !x || !destroy) {
+        if (!u || !x || !w || !destroy) {
             throw new IllegalStateException("EditorActivity patch points missing: u=" + u
-                    + ", x=" + x + ", onDestroy=" + destroy);
+                    + ", x=" + x + ", w=" + w + ", onDestroy=" + destroy);
         }
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         node.accept(writer);

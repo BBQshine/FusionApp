@@ -13,8 +13,8 @@ android {
         applicationId = "net.fusionapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 47
-        versionName = "2.1.8"
+        versionCode = 48
+        versionName = "2.1.9"
         multiDexEnabled = true
         ndk {
             abiFilters += "arm64-v8a"
@@ -96,10 +96,23 @@ dependencies {
     // On-device DEX merge for packaging (DEX migration setting). Standalone
     // repackaging of AOSP dx's DexMerger (Apache-2.0), runs in the IDE app.
     implementation(files("libs/dalvik-dx-16.0.1.jar"))
+    // On-device DEX redistribution ("DEX 重新划分"): smali-dexlib2 (BSD-3-Clause)
+    // pools every class of the root classes*.dex and rewrites them into the minimum
+    // number of DEX files (max 65536 entries per 16-bit index pool). Guava
+    // (Apache-2.0) is its only runtime dependency.
+    implementation(files("libs/smali-dexlib2-3.0.9.jar"))
+    implementation(files("libs/guava-31.1-android.jar"))
     // Compiles a project's editable AndroidManifest.xml text into binary AXML for packaging.
     // ARSCLib uses the template APK's own resources.arsc and its bundled Android framework
     // tables to resolve android:* attributes and @drawable/@style/@xml references on-device.
     implementation(files("libs/ARSCLib-1.4.0.jar"))
+}
+
+// guava-31.1-android already contains com.google.common.util.concurrent.ListenableFuture.
+// A transitive androidx dependency still pulls the old standalone listenablefuture-1.0,
+// which would make checkDebugDuplicateClasses fail on that same class.
+configurations.configureEach {
+    exclude(group = "com.google.guava", module = "listenablefuture")
 }
 
 // ---------------------------------------------------------------------------

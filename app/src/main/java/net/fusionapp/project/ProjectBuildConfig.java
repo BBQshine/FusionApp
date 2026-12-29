@@ -32,6 +32,7 @@ public final class ProjectBuildConfig {
     public static final String KEY_RESOURCE_CLEANUP = "resource_cleanup";
     public static final String KEY_APK_PERFORMANCE = "apk_performance_optimize";
     public static final String KEY_DEX_MIGRATION = "dex_migration";
+    public static final String KEY_DEX_REPARTITION = "dex_repartition";
     public static final String KEY_LUA_TO_SO = "lua_to_so";
     public static final String KEY_AUTO_INSTALL = "auto_install";
 
@@ -46,6 +47,7 @@ public final class ProjectBuildConfig {
     public boolean resourceCleanup = true;
     public boolean apkPerformanceOptimize = false;
     public boolean dexMigration = false;
+    public boolean dexRepartition = false;
     public boolean luaToSo = false;
     public boolean autoInstall = false;
 
@@ -58,6 +60,7 @@ public final class ProjectBuildConfig {
         out.resourceCleanup = resourceCleanup;
         out.apkPerformanceOptimize = apkPerformanceOptimize;
         out.dexMigration = dexMigration;
+        out.dexRepartition = dexRepartition;
         out.luaToSo = luaToSo;
         out.autoInstall = autoInstall;
         return out;
@@ -85,6 +88,9 @@ public final class ProjectBuildConfig {
         if (KEY_DEX_MIGRATION.equals(key)) {
             return dexMigration;
         }
+        if (KEY_DEX_REPARTITION.equals(key)) {
+            return dexRepartition;
+        }
         if (KEY_LUA_TO_SO.equals(key)) {
             return luaToSo;
         }
@@ -109,6 +115,12 @@ public final class ProjectBuildConfig {
             apkPerformanceOptimize = value;
         } else if (KEY_DEX_MIGRATION.equals(key)) {
             dexMigration = value;
+            if (!value) {
+                // DEX 重新划分 requires DEX 迁移.
+                dexRepartition = false;
+            }
+        } else if (KEY_DEX_REPARTITION.equals(key)) {
+            dexRepartition = value && dexMigration;
         } else if (KEY_LUA_TO_SO.equals(key)) {
             luaToSo = value;
         } else if (KEY_AUTO_INSTALL.equals(key)) {
@@ -154,6 +166,10 @@ public final class ProjectBuildConfig {
             config.resourceCleanup = prefs.getBoolean(KEY_RESOURCE_CLEANUP, true);
             config.apkPerformanceOptimize = prefs.getBoolean(KEY_APK_PERFORMANCE, false);
             config.dexMigration = prefs.getBoolean(KEY_DEX_MIGRATION, false);
+            config.dexRepartition = prefs.getBoolean(KEY_DEX_REPARTITION, false);
+            if (!config.dexMigration) {
+                config.dexRepartition = false;
+            }
             config.luaToSo = prefs.getBoolean(KEY_LUA_TO_SO, false);
             config.autoInstall = prefs.getBoolean(KEY_AUTO_INSTALL, false);
         } catch (Throwable error) {
@@ -173,6 +189,10 @@ public final class ProjectBuildConfig {
         config.apkPerformanceOptimize = json.optBoolean(KEY_APK_PERFORMANCE,
                 config.apkPerformanceOptimize);
         config.dexMigration = json.optBoolean(KEY_DEX_MIGRATION, config.dexMigration);
+        config.dexRepartition = json.optBoolean(KEY_DEX_REPARTITION, config.dexRepartition);
+        if (!config.dexMigration) {
+            config.dexRepartition = false;
+        }
         config.luaToSo = json.optBoolean(KEY_LUA_TO_SO, config.luaToSo);
         config.autoInstall = json.optBoolean(KEY_AUTO_INSTALL, config.autoInstall);
         return config;
@@ -199,6 +219,7 @@ public final class ProjectBuildConfig {
             json.put(KEY_RESOURCE_CLEANUP, resourceCleanup);
             json.put(KEY_APK_PERFORMANCE, apkPerformanceOptimize);
             json.put(KEY_DEX_MIGRATION, dexMigration);
+            json.put(KEY_DEX_REPARTITION, dexRepartition);
             json.put(KEY_LUA_TO_SO, luaToSo);
             json.put(KEY_AUTO_INSTALL, autoInstall);
             byte[] data = (json.toString(2) + "\n").getBytes(StandardCharsets.UTF_8);

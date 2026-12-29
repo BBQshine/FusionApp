@@ -154,13 +154,24 @@ public final class EditorTabs {
             transaction.add(R.id.fragment_container_view, target, TAG_PREFIX + key);
         }
         transaction.setMaxLifecycle(target, Lifecycle.State.RESUMED);
-        transaction.commitNowAllowingStateLoss();
+        state.current = target;
+        try {
+            transaction.commitNowAllowingStateLoss();
+        } catch (Throwable error) {
+            state.current = old;
+            throw error;
+        }
         state.current = target;
         Header header = state.headers.get(target);
         if (header != null && actionBar != null) {
             actionBar.setTitle(header.title);
             actionBar.setSubtitle(header.subtitle);
         }
+        // Cached fragments do not run their creation code again, so the tab strip
+        // they set up the first time is usually still showing the previous tab's
+        // labels (project page -> code -> project page left "main.lua" selected
+        // while the project page was visible). Rebuild it for the visible tab.
+        EditorTabIndicator.sync(activity, target);
     }
 
     /**
