@@ -30,3 +30,8 @@ __pycache__/
 Thumbs.db
 .DS_Store
 desktop.ini
+
+# Baseline Profile generator build outputs
+/baselineprofile/build/
+/templatebaselineprofile/build/
+

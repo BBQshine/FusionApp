@@ -5,6 +5,7 @@ import java.util.zip.ZipOutputStream
 
 plugins {
     id("com.android.application")
+    id("androidx.baselineprofile")
 }
 
 android {
@@ -70,6 +71,13 @@ dependencies {
 // 实测 WindowInsetsCompat$BuilderImpl29 在 Android 15 上 VerifyError）。
 // 所以 java 源码集为空，构建完资源后把 engine/classes.dex 直接塞回 APK 并重新签名。
 val engineDex = layout.projectDirectory.file("engine/classes.dex")
+// The template's real startup code lives in this prebuilt engine DEX, not in
+// AGP's module DEX. ArtProfile compilation needs it as a rule-resolution input;
+// otherwise every fusion engine class in the generated profile is dropped.
+tasks.withType(com.android.build.gradle.internal.tasks.CompileArtProfileTask::class.java)
+    .configureEach {
+        dexFolders.from(engineDex)
+    }
 val buildTools = File(android.sdkDirectory, "build-tools/35.0.0")
 val zipalign = File(buildTools, "zipalign.exe")
 val apksigner = File(buildTools, "apksigner.bat")
@@ -141,10 +149,66 @@ val injectEngineDex = tasks.register("injectEngineDex") {
         val dexOut = mergedDexDir.get().asFile
         dexOut.deleteRecursively()
         dexOut.mkdirs()
+        // The engine DEX is a prebuilt legacy artifact, so AGP's dependency DEX files
+        // are otherwise discarded when classes.dex is replaced. Carry over the small
+        // profileinstaller runtime (receiver/installer + startup/tracing helpers) so
+        // the embedded Baseline Profile can still be installed on Android < 12 and
+        // can be flushed during profile generation.
+        val profileRuntimeJars = File(mergedDexDir.get().asFile.parentFile, "profileRuntimeJars")
+        profileRuntimeJars.deleteRecursively()
+        profileRuntimeJars.mkdirs()
+        val profileRuntimeNames = setOf(
+            "profileinstaller", "startup-runtime", "concurrent-futures",
+            "tracing", "listenablefuture"
+        )
+        val embeddedProfileJars = mutableListOf<File>()
+        configurations.getByName("releaseRuntimeClasspath").files.forEach { artifact ->
+            if (artifact.isFile && profileRuntimeNames.any { artifact.name.startsWith("$it-") }) {
+                if (artifact.extension == "aar") {
+                    val extracted = File(profileRuntimeJars, artifact.nameWithoutExtension + ".jar")
+                    ZipFile(artifact).use { aar ->
+                        val entry = aar.getEntry("classes.jar")
+                            ?: throw GradleException("classes.jar missing in ${artifact.name}")
+                        aar.getInputStream(entry).use { input ->
+                            extracted.outputStream().buffered().use { output -> input.copyTo(output) }
+                        }
+                    }
+                    embeddedProfileJars.add(extracted)
+                } else {
+                    embeddedProfileJars.add(artifact)
+                }
+            }
+        }
+        // Non-transitive R classes for profileinstaller/startup/tracing are generated
+        // by AGP into R.jar. Copy only androidx/** (not net.fusionapp.core.R*, which
+        // already exists in the prebuilt engine DEX) into a tiny jar for D8.
+        val generatedRJar = layout.buildDirectory.file(
+            "intermediates/compile_and_runtime_not_namespaced_r_class_jar/release/" +
+                "processReleaseResources/R.jar"
+        ).get().asFile
+        if (!generatedRJar.isFile) {
+            throw GradleException("generated R.jar not found: ${generatedRJar.absolutePath}")
+        }
+        val runtimeRJar = File(profileRuntimeJars, "profile-runtime-r-classes.jar")
+        ZipFile(generatedRJar).use { source ->
+            ZipOutputStream(runtimeRJar.outputStream().buffered()).use { output ->
+                val rEntries = source.entries()
+                while (rEntries.hasMoreElements()) {
+                    val rEntry = rEntries.nextElement()
+                    if (rEntry.isDirectory || !rEntry.name.startsWith("androidx/")) continue
+                    output.putNextEntry(ZipEntry(rEntry.name))
+                    source.getInputStream(rEntry).use { it.copyTo(output) }
+                    output.closeEntry()
+                }
+            }
+        }
+        embeddedProfileJars.add(runtimeRJar)
+        if (embeddedProfileJars.isEmpty()) {
+            throw GradleException("profileinstaller runtime jars were not resolved")
+        }
         val d8Cmd = mutableListOf(
             File(buildTools, "d8.bat").absolutePath,
             "--min-api", "23",
-            "--no-desugaring",
             "--output", dexOut.absolutePath,
             engine.absolutePath
         )
@@ -154,6 +218,8 @@ val injectEngineDex = tasks.register("injectEngineDex") {
         }
         classFiles.forEach { d8Cmd.add(it.absolutePath) }
         d8Cmd.add(hiddenApiJar.absolutePath)
+        embeddedProfileJars.forEach { d8Cmd.add(it.absolutePath) }
+        logger.lifecycle("embedded profile runtime jars: " + embeddedProfileJars.joinToString { it.name })
         val d8Proc = ProcessBuilder(d8Cmd).redirectErrorStream(true).start()
         val d8Log = d8Proc.inputStream.bufferedReader().readText()
         if (d8Proc.waitFor() != 0) {
@@ -246,3 +312,112 @@ val injectEngineDex = tasks.register("injectEngineDex") {
 tasks.matching { it.name == "packageRelease" }.configureEach {
     finalizedBy(injectEngineDex)
 }
+
+// The Baseline Profile producer builds the synthetic `nonMinifiedRelease` variant.
+// Like release, its raw AGP APK only has the small crash module DEX. Put the merged
+// engine + profileinstaller DEX back in-place (keeping the plugin-added profileable
+// manifest flag) so Macrobenchmark can actually launch and capture the template.
+val injectEngineDexNonMinifiedRelease = tasks.register("injectEngineDexNonMinifiedRelease") {
+    group = "build"
+    description = "Replace nonMinifiedRelease DEX with the engine + profileinstaller DEX for profile capture"
+    // Must run after the raw synthetic APK is packaged and BEFORE the connected
+    // instrumentation task installs it. A finalizedBy would run too late here.
+    // mergedDex is produced by injectEngineDex (which itself is finalized by
+    // packageRelease while the baseline-profile graph runs).
+    dependsOn("packageNonMinifiedRelease")
+    val rawApk = layout.buildDirectory.file(
+        "outputs/apk/nonMinifiedRelease/template-nonMinifiedRelease.apk"
+    ).get().asFile
+    val workDir = layout.buildDirectory.dir(
+        "intermediates/templateNonMinifiedInjected"
+    ).get().asFile
+    outputs.upToDateWhen { false }
+
+    doLast {
+        if (!rawApk.exists()) return@doLast
+        val mergedDex = layout.buildDirectory.file(
+            "intermediates/templateMergedDex/classes.dex"
+        ).get().asFile
+        if (!mergedDex.exists()) {
+            throw GradleException("merged template DEX missing: ${mergedDex.absolutePath}")
+        }
+        workDir.deleteRecursively()
+        workDir.mkdirs()
+        val unsigned = File(workDir, "template-nonMinifiedRelease.unsigned.apk")
+        ZipFile(rawApk).use { src ->
+            ZipOutputStream(unsigned.outputStream().buffered()).use { out ->
+                val entries = src.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    val name = entry.name
+                    if (name.matches(Regex("classes\\d*\\.dex"))) continue
+                    if (name.startsWith("META-INF/") &&
+                        (name.endsWith(".SF") || name.endsWith(".RSA") ||
+                            name.endsWith(".DSA") || name.endsWith(".EC") ||
+                            name == "META-INF/MANIFEST.MF")
+                    ) continue
+                    val copy = ZipEntry(name)
+                    copy.time = entry.time
+                    if (entry.method == ZipEntry.STORED) {
+                        copy.method = ZipEntry.STORED
+                        copy.size = entry.size
+                        copy.compressedSize = entry.compressedSize
+                        copy.crc = entry.crc
+                    }
+                    out.putNextEntry(copy)
+                    src.getInputStream(entry).use { it.copyTo(out) }
+                    out.closeEntry()
+                }
+                out.putNextEntry(ZipEntry("classes.dex"))
+                mergedDex.inputStream().use { it.copyTo(out) }
+                out.closeEntry()
+            }
+        }
+        val aligned = File(workDir, "template-nonMinifiedRelease.aligned.apk")
+        val alignProc = ProcessBuilder(
+            zipalign.absolutePath, "-f", "4", unsigned.absolutePath, aligned.absolutePath
+        ).redirectErrorStream(true).start()
+        val alignOut = alignProc.inputStream.bufferedReader().readText()
+        if (alignProc.waitFor() != 0) throw GradleException("zipalign failed: $alignOut")
+        val signProc = ProcessBuilder(
+            apksigner.absolutePath, "sign",
+            "--ks", debugKeystore.absolutePath,
+            "--ks-pass", "pass:android",
+            "--key-pass", "pass:android",
+            "--v1-signing-enabled", "true",
+            "--v2-signing-enabled", "true",
+            "--v3-signing-enabled", "false",
+            "--out", rawApk.absolutePath, aligned.absolutePath
+        ).redirectErrorStream(true).start()
+        val signOut = signProc.inputStream.bufferedReader().readText()
+        if (signProc.waitFor() != 0) throw GradleException("apksigner failed: $signOut")
+        logger.lifecycle("injected engine DEX into ${rawApk.name} for Baseline Profile capture")
+    }
+}
+
+tasks.matching { it.name == "connectedNonMinifiedReleaseAndroidTest" }.configureEach {
+    dependsOn(injectEngineDexNonMinifiedRelease)
+}
+
+// Startup Baseline Profile produced by :templatebaselineprofile.
+dependencies {
+    baselineProfile(project(":templatebaselineprofile"))
+    // Installer support for the template's embedded Baseline Profile.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1") {
+        // The embedded engine already contains androidx.annotation; its Kotlin
+        // transitive metadata would bloat the single-DEX template and is not used
+        // by profileinstaller's Java runtime classes.
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
+        exclude(group = "androidx.annotation")
+    }
+}
+
+// Share the embedded engine startup profile across all template build variants.
+baselineProfile {
+    mergeIntoMain = true
+}
+
+// Make the shared generated profile visible to every template variant as well.
+android.sourceSets.getByName("main").baselineProfiles
+    .srcDir("src/main/generated/baselineProfiles")

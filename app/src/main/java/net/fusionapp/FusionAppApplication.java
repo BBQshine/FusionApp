@@ -16,6 +16,7 @@ public final class FusionAppApplication extends LuaApplication {
         net.fusionapp.core.HiddenApiCompat.install();
         super.onCreate();
         McpActivityTracker.install(this);
+        net.fusionapp.update.AppUpdateCenter.install(this);
         CrashHandler.install(this);
         if (j.a.c(this)) {
             AppCompatDelegate.setDefaultNightMode(2);

@@ -537,7 +537,7 @@ MD5：%s"</string>
     <string name="title_local_history">本地历史</string>
     <string name="title_manual">手册</string>
     <string name="title_market">工具</string>
-    <string name="tool_manual">手册</string>
+    <string name="tool_manual">代码手册</string>
     <string name="tool_js_debugger">JS调试器</string>
     <string name="tool_project_replace">项目内替换</string>
     <string name="project_replace_warning">警告：一键替换会直接覆盖目标文件原有代码，操作不可自动回滚，请提前备份文件，确认替换规则无误后再执行！</string>

@@ -2,6 +2,7 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
+    id("androidx.baselineprofile")
 }
 
 android {
@@ -12,8 +13,8 @@ android {
         applicationId = "net.fusionapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 45
-        versionName = "2.1.6"
+        versionCode = 46
+        versionName = "2.1.7"
         multiDexEnabled = true
         ndk {
             abiFilters += "arm64-v8a"
@@ -162,3 +163,28 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
 // APK 已经打包完，再删除生成的临时模板 app.apk。
 tasks.matching { it.name == "assembleDebug" || it.name == "assembleRelease" }
     .configureEach { finalizedBy(cleanupCoreTemplate) }
+
+// Baseline Profile produced by :baselineprofile (run :app:generateReleaseBaselineProfile).
+dependencies {
+    baselineProfile(project(":baselineprofile"))
+    // Receives the ART profile broadcast used during generation and lets the
+    // packaged Baseline Profile be installed on Android versions before API 31.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1") {
+        // This project vendors a newer Kotlin stdlib and its own androidx.annotation
+        // classes in fusionapp-libs.jar. Only the Java profileinstaller classes are new.
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
+        exclude(group = "androidx.annotation")
+        exclude(group = "androidx.concurrent", module = "concurrent-futures")
+    }
+}
+
+// One startup profile is shared by debug and release builds.
+baselineProfile {
+    mergeIntoMain = true
+}
+
+// AGP discovers src/main/baselineProfiles by default; also register the plugin's
+// merged output directory so debug builds share the same generated startup profile.
+android.sourceSets.getByName("main").baselineProfiles
+    .srcDir("src/main/generated/baselineProfiles")

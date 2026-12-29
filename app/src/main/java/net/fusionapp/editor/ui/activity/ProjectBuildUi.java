@@ -1,12 +1,15 @@
 package net.fusionapp.editor.ui.activity;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Spannable;
@@ -18,11 +21,12 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+import androidx.core.widget.NestedScrollView;
 import androidx.core.graphics.ColorUtils;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -554,6 +558,29 @@ public final class ProjectBuildUi {
         }
     }
 
+    /** Shares the finished APK as a readable content URI through the system chooser. */
+    private void shareApk(File apk) {
+        if (apk == null || !apk.isFile()) {
+            Toast.makeText(activity, "安装包不存在，无法分享", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Uri uri = FileProvider.getUriForFile(activity,
+                    "net.fusionapp.FileProvider", apk);
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType("application/vnd.android.package-archive");
+            share.putExtra(Intent.EXTRA_STREAM, uri);
+            share.putExtra(Intent.EXTRA_SUBJECT, apk.getName());
+            share.setClipData(ClipData.newUri(activity.getContentResolver(),
+                    apk.getName(), uri));
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(Intent.createChooser(share, "分享 APK"));
+        } catch (Throwable error) {
+            Toast.makeText(activity, "无法分享安装包：" + error.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
     private boolean isLogShowing() {
         return logDialog != null && logDialog.isShowing();
     }
@@ -568,6 +595,8 @@ public final class ProjectBuildUi {
         sizeSheet(root, 0.79f);
         ((TextView) root.findViewById(R.id.build_log_subtitle)).setText(subtitle());
         styleButton((MaterialButton) root.findViewById(R.id.build_log_secondary),
+                colorCard, colorTextPrimary);
+        styleButton((MaterialButton) root.findViewById(R.id.build_log_share),
                 colorCard, colorTextPrimary);
         styleButton((MaterialButton) root.findViewById(R.id.build_log_primary),
                 colorAccent, onAccentColor());
@@ -599,6 +628,14 @@ public final class ProjectBuildUi {
                 }
             }
         });
+        root.findViewById(R.id.build_log_share).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (finished && success) {
+                    shareApk(outputApkFile);
+                }
+            }
+        });
         logDialog.setContentView(root);
         logDialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
             @Override
@@ -624,8 +661,9 @@ public final class ProjectBuildUi {
         }
         TextView status = (TextView) logDialog.findViewById(R.id.build_log_status);
         MaterialButton secondary = (MaterialButton) logDialog.findViewById(R.id.build_log_secondary);
+        MaterialButton share = (MaterialButton) logDialog.findViewById(R.id.build_log_share);
         MaterialButton primary = (MaterialButton) logDialog.findViewById(R.id.build_log_primary);
-        if (status == null || secondary == null || primary == null) {
+        if (status == null || secondary == null || share == null || primary == null) {
             return;
         }
         int statusColor;
@@ -635,6 +673,7 @@ public final class ProjectBuildUi {
             statusColor = colorAccent;
             secondary.setText("后台运行");
             secondary.setEnabled(true);
+            share.setVisibility(View.GONE);
             primary.setText("正在打包…");
             primary.setEnabled(false);
             primary.setAlpha(0.55f);
@@ -643,6 +682,9 @@ public final class ProjectBuildUi {
             statusColor = Color.rgb(67, 160, 71);
             secondary.setText("关闭");
             secondary.setEnabled(true);
+            share.setVisibility(View.VISIBLE);
+            share.setEnabled(true);
+            share.setAlpha(1f);
             primary.setText("安装");
             primary.setEnabled(true);
             primary.setAlpha(1f);
@@ -651,6 +693,7 @@ public final class ProjectBuildUi {
             statusColor = Color.rgb(229, 57, 53);
             secondary.setText("重新打包");
             secondary.setEnabled(true);
+            share.setVisibility(View.GONE);
             primary.setText("关闭");
             primary.setEnabled(true);
             primary.setAlpha(1f);
@@ -661,6 +704,7 @@ public final class ProjectBuildUi {
         status.setTextColor(statusColor);
         status.setBackground(rounded(ColorUtils.setAlphaComponent(statusColor, 38), 20));
         styleButton(secondary, colorCard, colorTextPrimary);
+        styleButton(share, colorCard, colorTextPrimary);
         styleButton(primary, colorAccent, onAccentColor());
     }
 
@@ -677,7 +721,8 @@ public final class ProjectBuildUi {
             return;
         }
         final TextView view = (TextView) logDialog.findViewById(R.id.build_log_text);
-        final ScrollView scroll = (ScrollView) logDialog.findViewById(R.id.build_log_scroll);
+        final NestedScrollView scroll =
+                (NestedScrollView) logDialog.findViewById(R.id.build_log_scroll);
         if (view == null || scroll == null) {
             return;
         }
@@ -712,8 +757,12 @@ public final class ProjectBuildUi {
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
+        // Keep following live output only while the reader is already at the end.
+        // If they scrolled up to inspect earlier lines, do not yank them back down
+        // whenever the build appends another line.
+        boolean followTail = scrollToEnd && isLogAtBottom(scroll);
         view.setText(text);
-        if (scrollToEnd) {
+        if (followTail) {
             scroll.post(new Runnable() {
                 @Override
                 public void run() {
@@ -721,5 +770,15 @@ public final class ProjectBuildUi {
                 }
             });
         }
+    }
+
+    private boolean isLogAtBottom(NestedScrollView scroll) {
+        View child = scroll.getChildAt(0);
+        if (child == null || child.getHeight() <= scroll.getHeight()) {
+            return true;
+        }
+        int tolerance = Math.max(1, Math.round(
+                activity.getResources().getDisplayMetrics().density * 6f));
+        return scroll.getScrollY() + scroll.getHeight() + tolerance >= child.getBottom();
     }
 }

@@ -10,6 +10,8 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.widget.Toast;
 
+import androidx.preference.PreferenceManager;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,6 +35,7 @@ public final class DebugConsole {
     private static final String PREVIEW_ACTIVITY = "net.fusionapp.core.FusionActivity";
     private static final int MAX_PENDING = 2000;
     private static final int MAX_HISTORY = 2000;
+    private static final String PREF_PRINT_TOAST = "print_toast";
     private static volatile String currentRunId = "";
 
     private static final List<LogEntry> pending = new ArrayList<>();
@@ -196,6 +199,17 @@ public final class DebugConsole {
         if (context == null || handler == null) {
             return;
         }
+        boolean enabled = true;
+        try {
+            // Default matches the original IDE behaviour: every Lua print
+            // shows a short Toast unless the user explicitly turns it off.
+            enabled = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(PREF_PRINT_TOAST, true);
+        } catch (Throwable ignored) {
+        }
+        if (!enabled) {
+            return;
+        }
         final String text = message == null ? "" : message;
         Runnable show = new Runnable() {
             @Override
@@ -268,6 +282,39 @@ public final class DebugConsole {
                     history.remove(0);
                 }
             }
+            dispatch(entry);
+        } catch (Throwable t) {
+            // Console bookkeeping must never break the Lua VM or the preview.
+            Log.w(TAG, "log failed", t);
+        }
+    }
+
+    /**
+     * Console views may only be mutated on the main thread. Lua print from a worker thread,
+     * asynchronous Lua callbacks and MCP worker threads all reach this hub off the UI thread;
+     * rendering the overlay directly there threw CalledFromWrongThreadException after the
+     * history entry was added, which looked like a Toast-only print in the open console.
+     */
+    private static void dispatch(final LogEntry entry) {
+        Handler handler = mainHandler;
+        if (handler != null && Looper.myLooper() != Looper.getMainLooper()) {
+            try {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        dispatchOnMain(entry);
+                    }
+                });
+            } catch (Throwable t) {
+                Log.w(TAG, "console dispatch failed", t);
+            }
+            return;
+        }
+        dispatchOnMain(entry);
+    }
+
+    private static void dispatchOnMain(LogEntry entry) {
+        try {
             ConsoleOverlay overlay = active;
             if (overlay != null) {
                 overlay.add(entry, true);
@@ -280,8 +327,7 @@ public final class DebugConsole {
                 }
             }
         } catch (Throwable t) {
-            // Console bookkeeping must never break the Lua VM or the preview.
-            Log.w(TAG, "log failed", t);
+            Log.w(TAG, "console update failed", t);
         }
     }
 

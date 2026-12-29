@@ -97,6 +97,7 @@
         </activity>
         <activity android:name="net.fusionapp.ui.fragment.manual.LuaDebugActivity" />
         <activity android:name="net.fusionapp.ui.fragment.manual.ManualActivity" />
+        <activity android:name="net.fusionapp.ui.fragment.manual.CodeManualActivity" />
         <activity
             android:name="net.fusionapp.ui.fragment.manual.LuaManualActivity"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />

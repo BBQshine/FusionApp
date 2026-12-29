@@ -7,7 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import net.fusionapp.R;
-import net.fusionapp.ui.fragment.manual.LuaManualActivity;
+import net.fusionapp.ui.fragment.manual.CodeManualActivity;
 import net.fusionapp.ui.fragment.tools.CodeEditorActivity;
 import net.fusionapp.ui.fragment.tools.DexRepositoryActivity;
 import net.fusionapp.ui.fragment.tools.ProjectReplaceActivity;
@@ -28,7 +28,7 @@ public class a extends net.fusionapp.ui.f.a {
             manualCard.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    startActivity(new Intent(requireContext(), LuaManualActivity.class));
+                    startActivity(new Intent(requireContext(), CodeManualActivity.class));
                 }
             });
         }

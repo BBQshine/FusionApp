@@ -58,6 +58,9 @@ public class LuaEditor extends FrameLayout {
     private boolean dark = true;
     private int appliedColorRevision = -1;
     private boolean wordWrap;
+    private boolean antiWordBreaking;
+    private int appliedFontSize;
+    private float appliedLineSpacing;
     private ProgressBar loadingBar;
     private g selectionListener;
     private SubscriptionReceipt<SelectionChangeEvent> selectionReceipt;
@@ -69,10 +72,14 @@ public class LuaEditor extends FrameLayout {
         editor = new LuaCodeEditor(context);
         editor.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        editor.setTextSize(16f);
+        appliedFontSize = EditorTypographyStore.getFontSize(context);
+        appliedLineSpacing = EditorTypographyStore.getLineSpacing(context);
+        antiWordBreaking = EditorTypographyStore.isAntiWordBreakingEnabled(context);
+        editor.setTextSize(appliedFontSize);
+        editor.setLineSpacingMultiplier(appliedLineSpacing);
         editor.setTypefaceText(Typeface.MONOSPACE);
         wordWrap = isWordWrapEnabled(context);
-        editor.setWordwrap(wordWrap);
+        editor.setWordwrap(wordWrap, antiWordBreaking);
         editor.setUndoEnabled(true);
         editor.setEditorLanguage(language);
         dark = detectDarkMode();
@@ -169,6 +176,31 @@ public class LuaEditor extends FrameLayout {
         }
         dark = nowDark;
         applyScheme();
+    }
+
+    /** Re-reads font size, line-height multiplier and anti-word-break settings. */
+    public void refreshTypographyFromPreferences() {
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        int fontSize = EditorTypographyStore.getFontSize(context);
+        if (fontSize != appliedFontSize) {
+            appliedFontSize = fontSize;
+            editor.setTextSize(fontSize);
+        }
+        float spacing = EditorTypographyStore.getLineSpacing(context);
+        if (Math.abs(spacing - appliedLineSpacing) > 0.001f) {
+            appliedLineSpacing = spacing;
+            editor.setLineSpacingMultiplier(spacing);
+        }
+        boolean anti = EditorTypographyStore.isAntiWordBreakingEnabled(context);
+        boolean wrap = isWordWrapEnabled(context);
+        if (anti != antiWordBreaking || wrap != wordWrap) {
+            antiWordBreaking = anti;
+            wordWrap = wrap;
+            editor.setWordwrap(wordWrap, antiWordBreaking);
+        }
     }
 
     /**
@@ -300,6 +332,11 @@ public class LuaEditor extends FrameLayout {
         if (text != null && !text.isEmpty()) {
             editor.commitText(text);
         }
+    }
+
+    /** Package-private bridge used by the configurable quick-bar action executor. */
+    LuaCodeEditor getQuickActionEditor() {
+        return editor;
     }
 
     /** 旧 TextWarrior：true 显示软键盘，false 收起。 */
@@ -602,7 +639,10 @@ public class LuaEditor extends FrameLayout {
 
     public void setWordWrap(boolean wrap) {
         this.wordWrap = wrap;
-        editor.setWordwrap(wrap);
+        if (getContext() != null) {
+            antiWordBreaking = EditorTypographyStore.isAntiWordBreakingEnabled(getContext());
+        }
+        editor.setWordwrap(wrap, antiWordBreaking);
         try {
             PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
                     .putBoolean(PREF_WORD_WRAP, wrap).apply();

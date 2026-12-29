@@ -17,3 +17,5 @@ dependencyResolutionManagement {
 rootProject.name = "FusionApp"
 include(":app")
 include(":template")
+include(":baselineprofile")
+include(":templatebaselineprofile")

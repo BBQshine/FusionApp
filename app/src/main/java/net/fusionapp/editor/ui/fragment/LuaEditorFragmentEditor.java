@@ -129,7 +129,7 @@ public class LuaEditorFragmentEditor extends s {
     private Map<String, List<String>> importIndex;
     private MenuBuilder p;
     private List<String> q;
-    private List<String> mQuickBarConfigured;
+    private Map<String, QuickFunctionBarStore.Item> mQuickBarConfigured;
     private int mQuickBarGeneration = -1;
     private RecyclerView r;
     private net.lucode.hackware.magicindicator.a s;
@@ -509,13 +509,18 @@ public class LuaEditorFragmentEditor extends s {
     /* renamed from: K, reason: merged with bridge method [inline-methods] */
     public /* synthetic */ void L(String str, com.chad.library.a.a.b bVar, View view, int i2) {
         String str2 = this.q.get(i2);
-        boolean configuredSymbol = this.mQuickBarConfigured != null
-                && this.mQuickBarConfigured.contains(str2);
-        if (str2.equals(str) && !configuredSymbol) {
+        QuickFunctionBarStore.Item configured = this.mQuickBarConfigured == null
+                ? null : this.mQuickBarConfigured.get(str2);
+        if (configured != null) {
+            net.fusionapp.ui.view.luaeditor.QuickFunctionActions.perform(
+                    this.d, configured.shortAction, configured.title);
+            return;
+        }
+        if (str2.equals(str)) {
             new MenuPopupHelper(requireActivity(), this.p, view).show();
             return;
         }
-        if (configuredSymbol || !H(str2)) {
+        if (!H(str2)) {
             this.d.B0(str2);
             return;
         }
@@ -523,6 +528,21 @@ public class LuaEditorFragmentEditor extends s {
         popupMenu.getMenu().add(R.string.copy_class_import_code).setOnMenuItemClickListener(new b(str2));
         popupMenu.getMenu().add(R.string.view_api).setOnMenuItemClickListener(new c(str2));
         popupMenu.show();
+    }
+
+    /** Long-press listener for the configured group items (not dynamic symbol suggestions). */
+    private boolean performQuickBarLongPress(int position) {
+        if (this.q == null || position < 0 || position >= this.q.size()
+                || this.mQuickBarConfigured == null || this.d == null) {
+            return false;
+        }
+        QuickFunctionBarStore.Item item = this.mQuickBarConfigured.get(this.q.get(position));
+        if (item == null) {
+            return false;
+        }
+        net.fusionapp.ui.view.luaeditor.QuickFunctionActions.perform(
+                this.d, item.longAction, item.title);
+        return true;
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -714,15 +734,33 @@ public class LuaEditorFragmentEditor extends s {
         LinearLayoutManager linearLayoutManager = new LinearLayoutManager(requireActivity());
         linearLayoutManager.setOrientation(0);
         this.r.setLayoutManager(linearLayoutManager);
-        this.mQuickBarConfigured = QuickFunctionBarStore.load(requireContext());
+        QuickFunctionBarStore.Config quickConfig =
+                QuickFunctionBarStore.loadConfig(requireContext());
+        QuickFunctionBarStore.Group activeGroup =
+                QuickFunctionBarStore.activeGroup(quickConfig);
+        this.mQuickBarConfigured = new LinkedHashMap<>();
+        this.q = new ArrayList<>();
+        if (activeGroup != null) {
+            for (QuickFunctionBarStore.Item item : activeGroup.items) {
+                if (!this.mQuickBarConfigured.containsKey(item.title)) {
+                    this.mQuickBarConfigured.put(item.title, item);
+                }
+                this.q.add(item.title);
+            }
+        }
         this.mQuickBarGeneration = QuickFunctionBarStore.generation();
-        this.q = new ArrayList<>(this.mQuickBarConfigured);
         net.fusionapp.e.b.a.c cVar = new net.fusionapp.e.b.a.c(R.layout.list_item_code_symbol, this.q);
         this.r.setAdapter(cVar);
         cVar.V(new com.chad.library.a.a.f.d() { // from class: net.fusionapp.editor.ui.fragment.n
             @Override // com.chad.library.a.a.f.d
             public final void h(com.chad.library.a.a.b bVar, View view, int i2) {
                 LuaEditorFragmentEditor.this.L(string, bVar, view, i2);
+            }
+        });
+        cVar.X(new com.chad.library.a.a.f.f() {
+            @Override
+            public boolean a(com.chad.library.a.a.b bVar, View view, int i2) {
+                return LuaEditorFragmentEditor.this.performQuickBarLongPress(i2);
             }
         });
         net.fusionapp.e.c.a aVar = this.l;
@@ -1561,6 +1599,7 @@ public class LuaEditorFragmentEditor extends s {
         LuaEditor editor = this.d;
         if (editor != null) {
             editor.refreshColorScheme();
+            editor.refreshTypographyFromPreferences();
             // Entering the project code page must focus the editor so its blinking
             // caret is visible (sora hides the caret while unfocused). Post the
             // request instead of stealing focus inside onResume: the document is
