@@ -2,7 +2,7 @@
 
 ![visitors](https://visitor-badge.laobi.icu/badge?page_id=BBQshine.FusionApp)
 
-# FusionApp 2.1.7
+# FusionApp 2.1.8
 
 **逆向重建的 Android Studio 工程** — 从官方混淆 APK 还原出可编译、可安装、可运行的完整 Gradle 项目
 
@@ -20,7 +20,7 @@
 
 FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在手机上新建工程、编写 Lua 代码与界面配置，然后一键打包成独立的 APK。
 
-本仓库是 **FusionApp 2.1.7**（包名 `net.fusionapp`，versionCode 46，targetSdk 34）的完整逆向重建工程。最初基于官方 **2.0.0-beta8.7.2**（versionCode 27）APK 还原，随后持续修复并升级；官方包经过 R8 混淆与裁剪，本项目以原版 APK 为基准，还原了资源、清单、Lua 脚本和可编译源码；无法还原为源码的类以原始字节码形式提供。目标不是“能看的反编译文本”，而是 **能直接用 Android Studio 打开、Sync、编译、安装运行** 的工程。
+本仓库是 **FusionApp 2.1.8**（包名 `net.fusionapp`，versionCode 47，targetSdk 34）的完整逆向重建工程。最初基于官方 **2.0.0-beta8.7.2**（versionCode 27）APK 还原，随后持续修复并升级；官方包经过 R8 混淆与裁剪，本项目以原版 APK 为基准，还原了资源、清单、Lua 脚本和可编译源码；无法还原为源码的类以原始字节码形式提供。目标不是“能看的反编译文本”，而是 **能直接用 Android Studio 打开、Sync、编译、安装运行** 的工程。
 
 - 🧱 两个模块：`app`（IDE 本体）+ `template`（打包模板）
 - ✅ `gradlew :app:assembleDebug` 构建通过，资源 ID / Lua / 清单 / 组件与原包逐项对齐
@@ -44,7 +44,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 打包配置（每工程独立） | 9 个开关只对当前工程生效：加密Lua（默认开）/ 页面安全校验（默认开，依赖加密Lua）/ 配置Base64加密 / 应用与主题 Base64 加密 / 资源清理优化 / APK性能优化 / DEX迁移 / Lua转SO / 打包后自动安装；每次打开/切换即时写 `<project>/.build/build_config.json`，打包激活不可变快照供各 pass 读取，`.build` 不进入最终 APK；首次缺文件用旧全局开关一次性播种；底部签名卡显示当前方案并可进入签名配置页 |
 | 原生库（ABI） | IDE 与打包模板均含 arm64-v8a + armeabi-v7a 各 14 个 .so（新 `lib.zip` 的 28 个库；移除 libluv / libtcc / libthreads / libyaml）；`abiFilters` 同时包含两个 ABI |
 | APK优化 | 设置项（默认关闭）：性能优先打包——图片 / 音频 / 视频 / 字体等媒体资源以 ZIP STORED 存储并 4096 字节对齐；关闭时保持原压缩方式（开启后 APK 体积会变大） |
-| DEX迁移 | 设置项：开启后打包时用 DexMerger 把项目 `libs` 中多个 dex 合并为 APK 根目录 `classes2.dex`（模板 `classes.dex` 不变）；重复类 / 64K 超限时回退逐个迁移为 `classes2.dex`…；`libs` 里还有其他文件时只移走 dex 并保留目录（默认关闭，关闭时原样打包） |
+| DEX迁移 | 项目打包配置项（默认关闭）：开启后打包时用 DexMerger 把项目 `libs` 中多个 dex 合并为 APK 根目录 `classes2.dex`（模板 `classes.dex` 不变）；无法读取 / 重复类 / 64K 等导致整体合并失败时，**跳过不兼容的 DEX，其余仍继续合并**，被跳过的 DEX 仍按原顺序单独迁移为后续 `classesN.dex` 不丢失；`libs` 里还有其他文件时只移走 dex 并保留目录 |
 | 页面安全校验 | 项目打包配置项：默认开启且依赖“加密Lua”；打包时仅对 `assets/pages/<page>/main.lua` 注入 pcall 包名校验，页面脱离本应用运行会 `finish` / `os.exit`（关闭“加密Lua”时整行禁用） |
 | 配置Base64加密 | 项目打包配置项（默认关闭）：开启后打包副本中每个 `control.json` / `view.json` 的原始字节以 Base64（NO_WRAP）写入 APK，模板启动前自动解码回运行目录；源工程保持原 JSON；仅编码不是强加密，关闭时原样打包 |
 | 应用与主题 Base64 加密 | 独立项目打包配置项（默认关闭，可单开 / 与旧开关同时开）：打包时把 `app.json` 与 `theme/` 递归下所有 `*.json` 原文 Base64 写入 APK；模板启动早期在内存中解码（引擎资产读取器改走 `ConfigJsonBase64.readAssetText`），不落失真数据；源工程保持明文；仅编码不是强加密 |
@@ -57,12 +57,12 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 稳定性 | Splash 跟随主题（浅色 #FAFAFA / 深色 #1B1B1B）、ErrorActivity、崩溃日志、覆盖安装自动刷新资源；手势提示线 / 导航栏随主题明暗适配；编辑器 onStop 空 FileBean / 恢复期空 ViewConfig 修复（多 tab 与进程重建后完整恢复）；模板新增同款 ErrorActivity 崩溃报告页（未捕获异常先存盘，独立 :crash 进程，仅手机 / 崩溃信息，可复制 / 重启） |
 | 工具页 | 代码手册（工具页入口，`CodeManualActivity`：`assets/manual/code.zip` 1254 条，分类 / 全文搜索 / 代码 Dialog + 一键复制 + 语法高亮；原 LuaManualRepository 与 MCP `lua_manual_*` 保留；“我的 → 教学手册”仍是独立离线 IDE 教学手册 HTML → `assets/manual/ide_manual.html`，44,546 字节，10 章 / 30 可搜索块 / 深浅色）、项目内替换（`.lua` / `.aly` 字面量批量替换）、DEX仓库（内置 27 个 DEX，多选添加到工程 `libs`）、备份源码（多选 / 全选工程，每工程单独压成 .fap 再合并为 ZIP，经 SAF 保存到 Download；.fap 根目录直接为工程内部文件）、还原已备份源码（选择备份 ZIP / 单个 .fap，同名工程确认覆盖，失败回滚） |
 | 代码编辑器 | 工具页独立编辑器：Lua 高亮 / 补全 / 缩进参考线、代码片段 BottomSheet（9 类 111 条）、42 键横向符号条（粘贴固定）、选区蓝色高亮与上下文操作（最前“复制选中代码”原样复制选区）、SAF 读取 / 保存、草稿；运行无需建工程，自动装载 DEX 仓库 27 个 DEX 并自动加载 import / loadlayout 等基础库；“导入分析”可识别缺失的 Java 类并多选导入 |
-| MCP 服务 | “我的 → MCP 服务”：内置 MCP Streamable HTTP 服务（默认 `127.0.0.1:8765`），41 个工具覆盖项目 / 文件 / 页面 / 菜单 / 标签 / 图标（本地 + 网络）/ 配置 / 权限 / 运行预览 / 日志、只读 API 浏览器、独立代码编辑器（4 个）与 Lua 教学手册（4 个）；支持局域网、令牌鉴权、前台服务通知（Android 14 specialUse）；“打开软件时自动启动”开关默认关闭 |
-| Mainfest预设（清单） | 项目级完整 `AndroidManifest.xml` 预设：编辑 / 语法检查 / 格式化 / 底部 18 键 XML 符号栏 / 权限词典（`uses-permission` 插入 `<application>` 前）；旧 `permission.xml` 自动迁移；打包时用 ARSCLib 编译为最终二进制根清单，修改 package / version / label 等会进入最终 APK（清单为打包权威）；清单页保存或 MCP `app_config_update` 修改应用名 / 包名 / 版本名 / 版本代码时同步清单对应属性（`ProjectManifestSync`，保留注释 / 权限 / CRLF）；左下“加 ACTIVITY”按钮弹出“添加 Activity”对话框：输入 Activity 名字 + pages 下页面目录（两输入框初始为空、不预填），校验后插入普通 `activity-alias` 模板（`name` / `targetActivity=net.fusionapp.core.PageEntryActivity` / `label` / `meta-data net.fusionapp.page_name`），不自动补 `exported` / intent-filter，保存后生效 |
+| MCP 服务 | 工具页 MCP 卡片 → MCP 服务（原“我的”第七项已移出）：内置 MCP Streamable HTTP 服务（默认 `127.0.0.1:8765`），41 个工具覆盖项目 / 文件 / 页面 / 菜单 / 标签 / 图标（本地 + 网络）/ 配置 / 权限 / 运行预览 / 日志、只读 API 浏览器、独立代码编辑器（4 个）与 Lua 教学手册（4 个）；支持局域网、令牌鉴权、前台服务通知（Android 14 specialUse）；“打开软件时自动启动”开关默认关闭 |
+| Mainfest预设（清单） | 项目级完整 `AndroidManifest.xml` 预设：编辑 / 语法检查 / 格式化 / 底部 18 键 XML 符号栏 / 权限词典（`uses-permission` 插入 `<application>` 前）；旧 `permission.xml` 自动迁移；打包时用 ARSCLib 编译为最终二进制根清单，修改 package / version / label 等会进入最终 APK（清单为打包权威）；清单页保存或 MCP `app_config_update` 修改应用名 / 包名 / 版本名 / 版本代码时同步清单对应属性（`ProjectManifestSync`，保留注释 / 权限 / CRLF）；左下“加 ACTIVITY”按钮弹出“添加 Activity”对话框：输入 Activity 名字 + pages 下页面目录（两输入框初始为空、不预填），校验后插入普通 `activity-alias` 模板（`name` / `targetActivity=net.fusionapp.core.PageEntryActivity` / `label` / `meta-data net.fusionapp.page_name`），不自动补 `exported` / intent-filter，保存后生效；权限侧栏行更紧凑，点权限即添加（图标变绿）/ 再点已添加权限经确认后移除；“全部权限 / 已添加”双标签；溢出菜单新增撤销 / 重做 / 搜索替换 / 校验清单 / 自动换行 / 收起展开符号栏 / 重置默认模板；字体大小 / 行距 / 自动换行 / 缩进线与项目 Lua 编辑器共享同一偏好与配色 |
 | 桌面页面入口 | 项目清单可声明 `activity-alias` → `net.fusionapp.core.PageEntryActivity`，alias 内 `<meta-data android:name="net.fusionapp.page_name" android:value="<页面目录>">`；点桌面图标无需 extras 直接加载 `pages/<页面>/main.lua`；模板与新项目预设自带 PageEntryActivity，旧项目打包时自动在 `<application>` 起始处为编译副本补声明 |
 | 签名密钥 | 项目“清单 → 签名密钥”（签名配置页已按参考图重做）：默认签名（IDE 内置证书）或项目专属 JKS（导入 .jks、库密码 / alias / 密钥密码），两者都用同一套 7 种 V1/V2/V3 方案选择器；默认签名也**真正按所选方案签名**（可选仅 V3 或 V1+V3 等）；配置与密钥保存在项目 `.signing/`（不写 `app.json`、不进 APK）；重新导入工程仍可签名；密码以明文保存在项目内，请勿分享工程目录 |
 | 检查更新 | 主页自动检查 GitHub `releases/latest`（按 versionCode 比较，静默失败）；发现新版弹更新 BottomSheet：更新日志 / 发布日期 / 大小 / 下载链接 / “跳过此版本”；APK 下载支持进度、暂停 / 继续、HTTP Range 断点续传（跨进程）、失败重试与 sha256 校验，完成后调系统安装器；设置“更新 → 检查更新”默认开启 |
-| Baseline Profile | app 与模板集成 `androidx.baselineprofile` 1.4.1 + `profileinstaller` 1.4.1；提交 app / template 的 baseline / startup profile；APK 内 `assets/dexopt/baseline.prof`（8,784B）+ `.profm`（203B），模板内 `baseline.prof` 1,135B + `.profm` 279B；模板注入 profileinstaller 运行时类供旧系统安装 profile |
+| Baseline Profile | app 与模板集成 `androidx.baselineprofile` 1.4.1 + `profileinstaller` 1.4.1；`:baselineprofile` / `:templatebaselineprofile` 用 BaselineProfileRule 在 Android 15 真机采集冷启动规则（app 约 916KB / template 约 78KB）；APK 内 `assets/dexopt/baseline.prof`（8,674B）+ `.profm`（203B），模板内 `baseline.prof` 1,135B + `.profm` 279B；模板注入 profileinstaller 运行时类供旧系统安装 profile |
 | WebView | 图片上传、相机 / 麦克风权限；视频全屏沉浸式（隐藏系统栏、退出恢复方向） |
 | 账号 | 登录 / 注册 / 找回密码 |
 
@@ -88,6 +88,11 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 - **编辑快捷功能栏**：设置 → 编辑器 → 编辑快捷功能栏：v2 分组模型（默认组常驻不可删；自定义组可重命名 / 删除；新组插到最左并设为当前，初始快捷项深拷贝默认组配置；最多 20 组、组名 24 字）；当前分组可 JSON 导入 / 导出（单组格式，兼容旧全量导出），恢复默认只重置当前分组；每项可配置标题、短按功能、长按功能（插入文本 / 插件 / 查找替换 / 复制 / 剪切 / 粘贴 / 各种行操作 / 大小写 / 缩进 / 切换注释 / 格式化 / 压缩 / 撤销重做 / 位置与光标移动 / 括号匹配 / 设置 / 编辑快捷功能栏等，insert_text 支持 `$$` / `$T` / `$S` / `$E`）；新增项插到最上方，改动即时保存并应用到底部栏；底部实际栏保持 15sp，管理页条目字号更小
 - **编辑器排版**：设置 → 编辑器：字体大小（默认 15sp，范围 10–32，SeekBar 滑块）、自定义行距（默认 1 倍，0.8–2.0 步进 0.1）、自动换行不断词（默认开）；`LuaEditor` 构造与 `onResume` 从 SharedPreferences 读取并应用，缓存代码页返回立即生效
 - **print 控制台 / 代码手册**：`DebugConsole.dispatch` 将异步 print / error / assert / system 日志转主线程安全写入，子线程 print 也显示在调试控制台；新增设置“print 弹出 Toast”开关（默认开，关闭只写控制台）；工具页入口恢复为独立“代码手册”（`CodeManualActivity`，1254 条离线 Lua 手册），我的教学手册仍是 IDE HTML
+- **手势区 / 底部避让**：新增 `IdeEdgeToEdge`（IDE 页面透明导航栏、图标明暗跟随深浅色；非主页只加顶部 inset，页面背景绘到手势区；主页 BottomBar 自己铺到底、只给 nav 内容加底部 inset）；Manifest预设的 MaterialToolbar 不再被状态栏盖住，底部符号栏 / 权限状态行避让手势线；项目代码页快捷栏、工具代码编辑器底部符号栏避让手势线（键盘弹出时上移）；打包配置 / 日志 BottomSheet 导航手势区补同色底衬
+- **Manifest / XML 编辑器**：权限侧栏行更紧凑（44dp 圆卡 / 24dp 图标 / 15sp 标题 / 12sp 摘要）；点未添加权限立即添加并绿色勾选，再次点击弹确认后移除；“全部权限 / 已添加”双标签 + 搜索；溢出菜单新增撤销 / 重做 / 搜索替换 / 校验清单 / 自动换行 / 收起展开符号栏 / 重置为默认模板；字体 / 行距 / 自动换行 / 缩进线与项目 Lua 编辑器共享同一偏好；XML 缩进线在空行与自动折行处保持连续；本页溢出菜单带轻微缩放 + 淡入淡出
+- **主页 / 交互**：项目卡片按压改为触点附近的柔和光晕 + 轻微缩放（不再整卡变灰）；长按项目卡片更快弹出原“删除 / 导出”菜单（约系统长按时长 55%、至少 200ms，仅项目卡片）；主页 BottomBar 撤销实验性青灰胶囊样式，恢复原版图标 / 配色并把栏体加高到 64dp；进入项目编辑页用 `DeferredLoadViewPager` 把首屏 PageAdapter 装载延迟到首帧之后，先显示居中 ProgressBar 占位
+- **DEX 合并**：`DexMigration` 整体合并失败后逐个尝试并入，只跳过不兼容 / 损坏的 DEX，其余仍继续合并；被跳过的 DEX 仍按原顺序单独迁移，不丢失
+- **其他**：设置条目补齐功能图标；“缓存时效”当前值显示在右侧行尾（`CacheTimePreference`）；`GestureSafeDrawerLayout` 禁止项目代码页文件树侧栏被边缘手势拉出（工具栏按钮程序化打开仍可）
 - **选择柄自动滚动**：修复 sora-editor 边缘滚动加速不生效的问题（`isSameSign` 阈值 / 初始步长 8dp → 12dp）
 - **搜索**：内置搜索；空查询时点“下一个 / 上一个”不再崩溃
 - **语法查错**：“代码 → 语法查错”用本地 `loadstring` 只编译不执行，不再下载远程脚本
@@ -102,7 +107,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 - **去重**：捕获到引擎错误后 1500 ms 内抑制引擎自己的 Toast，避免重复
 - **隔离**：这些类只编进 IDE；正式打包的 App 使用模板引擎，不包含调试台
 
-### MCP 服务（“我的 → MCP 服务”）
+### MCP 服务（工具页 MCP 卡片 → MCP 服务）
 
 - **入口 / 配置**：设置页可启停前台服务、配置端口（默认 8765）、局域网访问、访问令牌鉴权（默认关闭）；地址区分本机 / 局域网
 - **协议**：MCP Streamable HTTP（`POST /mcp`：`initialize` / `ping` / `tools/list` / `tools/call`，`GET /health`），默认仅监听 `127.0.0.1`
@@ -123,7 +128,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 - 模板内置 `net.fusionapp.core.ConfigJsonBase64`：`CrashLogger.init` 安装 Application 生命周期回调，在 FusionActivity 创建前把运行目录中 Base64 编码的 `control.json` / `view.json`（及新的 `app.json` / `theme/**/*.json`）解码回明文 JSON（普通 JSON 原样跳过、幂等）；API 29 以下仅在本次有解码时 recreate 一次；另提供 `readAssetText(Context,String)` 供引擎在 Application 绑定阶段直接从 APK assets 内存解码 app / theme JSON
 - 模板引擎 `template/engine/classes.dex` 用 `tools/patch_template_project_json.py` 改 `a.a.a.b.a.H(Context,String)` 调用 `ConfigJsonBase64.readAssetText`（可复跑，已打补丁则 no-op）；修改后 engine dex 5,712,588 字节；模板新增 `lua/modules/class.lua`（2,613 字节）
 - **Baseline Profile**：`build.gradle.kts` / `settings.gradle.kts` 接入 `androidx.baselineprofile` 1.4.1，新增 `:baselineprofile` 与 `:templatebaselineprofile`（androidTest，使用已连接设备生成）；`app/build.gradle.kts` 注册 `src/main/generated/baselineProfiles` 并加 `profileinstaller:1.4.1`，`template/build.gradle.kts` 把 `engineDex` 加入 ART profile 规则解析、在 `nonMinifiedRelease` 注入 engine dex 并把 profileinstaller 运行时（profileinstaller / startup-runtime / concurrent-futures / listenablefuture / tracing）合并进模板单 dex；提交的 app profile 916,482 字节（12,362 行）与 template profile 78,197 字节（975 行）
-- 成品 APK 内 `assets/dexopt/baseline.prof`（8,784B）+ `baseline.profm`（203B）；内嵌模板内 `assets/dexopt/baseline.prof`（1,135B）+ `baseline.profm`（279B）及 `META-INF/androidx.profileinstaller_profileinstaller.version`；debug 另附 `src/debug/assets/dexopt/baseline.prof`（9,711B）/ `.profm`（1,844B）用于调试验证
+- 成品 APK 内 `assets/dexopt/baseline.prof`（8,674B）+ `baseline.profm`（203B）；内嵌模板内 `assets/dexopt/baseline.prof`（1,135B）+ `baseline.profm`（279B）及 `META-INF/androidx.profileinstaller_profileinstaller.version`；debug 另附 `src/debug/assets/dexopt/baseline.prof`（9,711B）/ `.profm`（1,844B）用于调试验证
 - `lua/loadlayout.lua` 属性解析加单 Lua state 有界缓存：仅缓存成功解析成数字 / 枚举 / 布尔 / 颜色 / dp / sp 的字面量（`checkedValueCache`），另缓存资源 ID、属性 ID、setter 名（`identifierCache` / `attributeCache` / `setterNameCache`）；16 View 树 × 40 次 `loadlayout` 微基准 183.0 → 154.5ms（预热后，约 +15.6%），仅代表此微基准
 - 模板内置透明 `net.fusionapp.core.PageEntryActivity`：按 alias 的 `net.fusionapp.page_name` metadata 映射页面并填 `project_key` / `page_name_key`，无动画转发 FusionActivity；首次桌面直启自动解包模板资源；无映射入口直接结束
 - 引擎补丁：`LuaApplication` 目录私有化、崩溃日志、SSL 弹窗错误码转字符串、`BasePagerAdapter` 返回键保护、WindowInsets 回调兜底；targetSdk 34 适配：`FusionApplication.onCreate` 调用 `HiddenApiCompat.install()`（LSPosed HiddenApiBypass 6.2，恢复 `luajava.bindClass` / `new` / `override` 对隐藏 API 的反射）、`DexMaker.generateClassLoader` 与 `LuaDexLoader.loadDex` 在加载前把生成 jar / 项目 libs DEX 置为只读副本（`DexReadOnlyCompat.prepare`）；移除 `WelcomeActivity` 的 `isTaskRoot()` 提前结束分支
@@ -144,7 +149,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.1.7-r36`（最新） | `FusionApp-2.1.7-r36-arm64.apk` | 24,770,645 字节 | `5e4e49d0f47e950b677cfc2d045c7298f7d4d5ac19f9835791bbcee61ea0fcc9` |
+| `v2.1.8-r37`（最新） | `FusionApp-2.1.8-r37-arm64.apk` | 24,795,124 字节 | `6c2f7ba5264f07828cec3faf7d175bd0bd3382933d225b2965864a06ea7d6e3c` |
+| `v2.1.7-r36` | `FusionApp-2.1.7-r36-arm64.apk` | 24,770,645 字节 | `5e4e49d0f47e950b677cfc2d045c7298f7d4d5ac19f9835791bbcee61ea0fcc9` |
 | `v2.1.6-r35` | `FusionApp-2.1.6-r35-arm64.apk` | 24,403,995 字节 | `47f748728c0f05498fec15ee30598bfd848c087cadcdb7fb792f13f37e79734c` |
 | `v2.1.5-r34` | `FusionApp-2.1.5-r34-arm64.apk` | 24,367,259 字节 | `3fc7e3d855b34b829ba3ff670cf40de1d46826da1f42ce9514b3f4b2fd3edcc8` |
 | `v2.1.4-r33` | `FusionApp-2.1.4-r33-arm64.apk` | 24,322,648 字节 | `27b752bb7b96aad0016060eda5d5e37756392f94aa0d7f82ca6334edad30c37e` |
@@ -183,9 +189,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 **安装注意**
 
-- r36 为 **2.1.7 / versionCode 46 / targetSdk 34**；r35 为 2.1.6 / versionCode 45，r34 为 2.1.5 / versionCode 44，r33 为 2.1.4 / versionCode 43，r32 为 2.1.3 / versionCode 42，r31 为 2.1.2 / versionCode 41，r30 为 2.1.1 / versionCode 40，r29 为 2.1.0 / versionCode 39，r28 为 2.0.9 / versionCode 38，r27 为 2.0.8 / versionCode 37，r26 为 2.0.7 / versionCode 36，r25 为 2.0.6 / versionCode 35，r24 为 2.0.5.fix / versionCode 34，r23 为 2.0.5 / versionCode 33，r22 为 2.0.4 / versionCode 32，r21 为 2.0.3 / versionCode 31，r20 为 2.0.2.fix / versionCode 30，r19 为 2.0.2 / versionCode 29，r18 为 2.0.1 / versionCode 28，r2–r17 为 2.0.0-beta8.7.2 / versionCode 27。本仓库签名与官方不同 → **无法覆盖安装官方 FusionApp**（如已装官方版请先卸载）；r36 可覆盖安装本仓库此前所有同签名版本（versionCode 更高，保留用户数据）。
-- `r36` 为最新构建（升级 2.1.7：app / 模板集成 Baseline Profile；修复 print 控制台捕获 + print Toast 开关、恢复工具页“代码手册”；编辑器字体 / 行距 / 不断词；主页 GitHub 更新与可暂停断点续传下载；快捷功能栏分组 / 当前组 JSON 导入导出 / 短按长按动作；打包成功“分享”与日志滚动修复），可覆盖安装本仓库此前版本（同签名）；`r35`、`r34`、`r33`、`r32`、`r31`、`r30`、`r29`、`r28`、`r27`、`r26`、`r25`、`r24`、`r23`、`r22`、`r21`、`r20`、`r19`、`r18`、`r17`、`r16`、`r15`、`r14`、`r13`、`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.1.7-r36` → `3ab364d`，`v2.1.6-r35` → `62c29d4`，`v2.1.5-r34` → `7116b36`，`v2.1.4-r33` → `1a65176`，`v2.1.3-r32` → `a1cbaf6`，`v2.1.2-r31` → `64aaa74`，`v2.1.1-r30` → `1b1863b`，`v2.1.0-r29` → `dff50f6`，`v2.0.9-r28` → `7617f17`，`v2.0.8-r27` → `3ad9362`，`v2.0.7-r26` → `5bf3dca`，`v2.0.6-r25` → `b3a97b3`，`v2.0.5.fix-r24` → `bf5d6c2`，`v2.0.5-r23` → `0f64ff7`，`v2.0.4-r22` → `d787bdd`，`v2.0.3-r21` → `222f27e`，`v2.0.2.fix-r20` → `85aff9c`，`v2.0.2-r19` → `c4126b9`，`v2.0.1-r18` → `9aafa79`，`v2.0.0-beta8.7.2-r17` → `76dbde3`，`v2.0.0-beta8.7.2-r16` → `5a8843d`，`v2.0.0-beta8.7.2-r15` → `edfc7b6`，`v2.0.0-beta8.7.2-r14` → `274c678`，`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- r37 为 **2.1.8 / versionCode 47 / targetSdk 34**；r36 为 2.1.7 / versionCode 46，r35 为 2.1.6 / versionCode 45，r34 为 2.1.5 / versionCode 44，r33 为 2.1.4 / versionCode 43，r32 为 2.1.3 / versionCode 42，r31 为 2.1.2 / versionCode 41，r30 为 2.1.1 / versionCode 40，r29 为 2.1.0 / versionCode 39，r28 为 2.0.9 / versionCode 38，r27 为 2.0.8 / versionCode 37，r26 为 2.0.7 / versionCode 36，r25 为 2.0.6 / versionCode 35，r24 为 2.0.5.fix / versionCode 34，r23 为 2.0.5 / versionCode 33，r22 为 2.0.4 / versionCode 32，r21 为 2.0.3 / versionCode 31，r20 为 2.0.2.fix / versionCode 30，r19 为 2.0.2 / versionCode 29，r18 为 2.0.1 / versionCode 28，r2–r17 为 2.0.0-beta8.7.2 / versionCode 27。本仓库签名与官方不同 → **无法覆盖安装官方 FusionApp**（如已装官方版请先卸载）；r37 可覆盖安装本仓库此前所有同签名版本（versionCode 更高，保留用户数据）。
+- `r37` 为最新构建（升级 2.1.8：手势区透明 / IDE 页面与快捷栏 / 符号栏底部避让；MCP 入口移到工具区、设置图标；Manifest 权限编辑器升级（权限快捷勾选与移除确认、全部 / 已添加双标签、撤销 / 搜索 / 校验 / 重置、排版与 Lua 编辑器同步、缩进线连续、菜单动画）；DEX 部分合并；主页卡片光晕 / 快长按、BottomBar 恢复原版并加高 64dp；首屏延迟加载），可覆盖安装本仓库此前版本（同签名）；`r36`、`r35`、`r34`、`r33`、`r32`、`r31`、`r30`、`r29`、`r28`、`r27`、`r26`、`r25`、`r24`、`r23`、`r22`、`r21`、`r20`、`r19`、`r18`、`r17`、`r16`、`r15`、`r14`、`r13`、`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.1.8-r37` → `531774e`，`v2.1.7-r36` → `3ab364d`，`v2.1.6-r35` → `62c29d4`，`v2.1.5-r34` → `7116b36`，`v2.1.4-r33` → `1a65176`，`v2.1.3-r32` → `a1cbaf6`，`v2.1.2-r31` → `64aaa74`，`v2.1.1-r30` → `1b1863b`，`v2.1.0-r29` → `dff50f6`，`v2.0.9-r28` → `7617f17`，`v2.0.8-r27` → `3ad9362`，`v2.0.7-r26` → `5bf3dca`，`v2.0.6-r25` → `b3a97b3`，`v2.0.5.fix-r24` → `bf5d6c2`，`v2.0.5-r23` → `0f64ff7`，`v2.0.4-r22` → `d787bdd`，`v2.0.3-r21` → `222f27e`，`v2.0.2.fix-r20` → `85aff9c`，`v2.0.2-r19` → `c4126b9`，`v2.0.1-r18` → `9aafa79`，`v2.0.0-beta8.7.2-r17` → `76dbde3`，`v2.0.0-beta8.7.2-r16` → `5a8843d`，`v2.0.0-beta8.7.2-r15` → `edfc7b6`，`v2.0.0-beta8.7.2-r14` → `274c678`，`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -207,7 +213,7 @@ FA2/
 │   │   ├── dalvik-dx-16.0.1.jar  # AOSP dx DexMerger（DEX 合并迁移）
 │   │   └── ARSCLib-1.4.0.jar    # ARSCLib（项目 AndroidManifest.xml 编译为二进制 AXML）
 │   └── src/main/
-│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / MCP 等，366 个 .java）
+│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / MCP 等，372 个 .java）
 │       ├── res/                  # 全量资源（资源 ID 与原包对齐）
 │       ├── assets/               # fusionproject、lua、preloadjs、project、manual/code.zip、pm/AndroidManifest.xml、lua_to_so/loader-arm64-v8a.so + loader-armeabi-v7a.so、dexmod.zip、code_editor/snippets.json 及 templates/modules/material-icons.zip
 │       ├── jniLibs/               # arm64-v8a + armeabi-v7a 各 14 个 .so（共 28 个；新 lib.zip）
@@ -300,7 +306,7 @@ gradlew.bat :app:assembleRelease
 
 1. `apktool` 解包 → 资源 / 清单 / assets 原样进入 `app/src/main`。
 2. `jadx` 反编译；`dex2jar` 把 dex 合成 `fusionapp-libs-full.jar`。
-3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（366 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
+3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（372 个 `.java`），编不过的移到 `decompiled/java/`（254 个，仅参考）。
 4. 从全量 jar 中删除已重编的 class 与 R 类，得到 `app/libs/fusionapp-libs.jar`，作为“其余所有类”的字节码来源参与 dex。
 
 这样产物中每个类只出现一次：没有 duplicate class，也不需要为几千个三方类补源码。jar 里的 `R$styleable` 以私有类 `net.fusionapp.RStyleable` 的形式保留（避免与 AGP 生成的 `R$styleable` 冲突，Release 构建也不会重复定义），自定义 View 运行期使用它。
@@ -428,7 +434,7 @@ android.enableResourceOptimizations=false
 | 模板单 dex | 5,713,568 字节 / 5,273 类 / 44,712 method refs / 37,119 field refs |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
 | 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
-| 发布包 `v2.1.7-r36` | 24,770,645 字节（versionCode 46 / versionName 2.1.7 / targetSdk 34）；内嵌模板与 `template-release-injected.apk` 内容一致（4,993,273 字节，单 `classes.dex` 5,713,568 字节）；含 Baseline Profile、print 控制台 / 代码手册、编辑器排版、GitHub 更新与断点续传、快捷功能栏分组 / 导入导出 / 短长按动作、打包日志分享 / 滚动修复等 |
+| 发布包 `v2.1.8-r37` | 24,795,124 字节（versionCode 47 / versionName 2.1.8 / targetSdk 34）；内嵌模板与 `template-release-injected.apk` 内容一致（4,993,273 字节，单 `classes.dex` 5,713,568 字节）；含手势区透明 / 底部避让、Manifest 权限编辑器升级（双标签 / 撤销搜索等）、DEX 部分合并、设置图标 / 缓存时效、主页卡片光晕 / 快长按、首屏延迟加载等；APK 内 baseline.prof 8,674B |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之内容一致（除 `META-INF` 签名时间戳）；`injectEngineDex` 保留 STORED 条目，`resources.arsc` method=0、data offset 1985156（%4=0），`zipalign -c -P 16 4` 通过；模板含 arm64-v8a + armeabi-v7a 各 14 个 .so、`assets/dexopt/baseline.prof`（1,135B）/ `baseline.profm`（279B）、profileinstaller 运行时，manifest 含 `net.fusionapp.core.PageEntryActivity`（exported=false / noHistory / excludeFromRecents）与 `net.fusionapp.crash.ErrorActivity`（`process=":crash"`） |
 | 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（41 工具 / 鉴权 / 局域网 / 图标 / 代码编辑器 / 教学手册 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复、编辑页深浅色切换不卡死、编辑器配色、DEX仓库、中文文件名打包与 APK V2 签名、调试器 print Toast、中文页面名、独立代码编辑器、LuaToSo 二进制字节码、教学手册重定向与中文函数名、代码编辑器基础库自动加载与导入分析、targetSdk 34（只读 DEX / 隐藏 API）、本地 / 网络图标仓库、Splash 与手势提示线深浅色适配、MCP 新工具与精简均验证通过；另在 Android 17（Xiaomi 2410DPN6CC / SDK 37）验证权限桥接与“所有文件访问权限”修复；Android 15 另验证 Mainfest预设（完整清单 / 格式化 / 符号栏 / 编译打包）、APK优化（媒体 STORED + 4K 对齐）与签名密钥（默认签名 / JKS / 多方案）、源码备份 / 还原、模块 LuaToSO、双 ABI 原生库、LuaToSo 双 ABI loader（含强制 32 位进程运行）、app 配置 ↔ 清单同步、主题切换 FAB、主页列表刷新、代码编辑器自动换行 / Search 主题适配、编辑器恢复（多 tab / 进程重建）、IDE 删除确认、MCP file_delete（41 工具）、FusionActivity 销毁 LuaState 保护、编辑器配色彩色缩进线（opt-in）、模板 ErrorActivity 崩溃报告页（独立 :crash 进程）、项目编辑器白色 2dp 闪烁光标与自动聚焦、编辑器延后聚焦 / Android 17 标题栏常显 / 底部空白修复、loadlayout 有界缓存微基准、模板 PageEntryActivity 桌面入口、清单一键加 Activity 弹窗、IDE 教学手册 HTML、loadlayout 属性补全、项目独立打包配置 / 实时日志、配置Base64加密、文件树（底部 / 左 / 右）、Material3 胶囊开关、签名配置页重做 / 默认签名 V3、EditorTabs 页签缓存、应用与主题 Base64 加密、文件树导入 / app.json 只读、HTML/JSON 格式化 / JSON 树、内置函数补全 / 快捷功能栏、Baseline Profile（app / 模板）、print 控制台 / print Toast 开关 / 代码手册、编辑器排版、GitHub 更新 / 断点续传、快捷栏分组 / JSON 导入导出 / 短长按动作、打包日志分享 / 滚动 |
 | 编辑器位置记忆 | 真机验证：退出后重新进入恢复到上次光标与滚动位置（约 173 行）；切换页面 / 文件各自独立记忆 |
@@ -462,12 +468,17 @@ android.enableResourceOptimizations=false
 | 文件树导入 / 隐藏 .build | Android 15 真机：长按文件夹（及根标题）或文件夹菜单“导入文件”→ 系统 DocumentsUI；单选 alpha.lua、多选 beta.json + note.txt 正确复制到对应文件夹且逐字节一致、树自动展开；重复导入生成 `alpha (1).lua` 不覆盖；树不显示 `.build`；失败会删 `.fa_import_*.tmp`，无残留 |
 | app.json 只读 / 格式化 / JSON 树 | Android 15（ces）：点 app.json 弹核心文件禁编辑提示，文件字节未变；JSON 格式化 2 空格缩进、数据等价不变、空容器紧凑、幂等；HTML 格式化块缩进且 script/style 原文保留、幂等；JSON 可视化仅 .json 菜单显示，可展开 nested / items，收起正常；只读不改文本 |
 | 内置补全 / 快捷功能栏 | Android 15 真机：输入 p 前几项为 pairs / pcall / print，prin 第一为 print；选 print 插入 `print()` 且键入 x 得 `print(x)`（光标在括号内）；设置 → 编辑快捷功能栏默认 27 项，可新增 / 编辑 / 删除 / 拖动排序 / 恢复默认并即时反映到底部栏；新增项置顶；管理页字号最终缩小，实际底部栏恢复 15sp |
-| Baseline Profile（app / 模板） | 产物校验：成品 APK 含 `assets/dexopt/baseline.prof`（8,784B）/ `.profm`（203B）；模板内 `assets/dexopt/baseline.prof`（1,135B）/ `.profm`（279B）与 `META-INF/androidx.profileinstaller_profileinstaller.version`；提交 app profile 916,482B/12,362 行、template profile 78,197B/975 行；`:baselineprofile` / `:templatebaselineprofile` 为真机生成模块，普通构建不重新生成（未见单独耗时对比数据） |
+| Baseline Profile（app / 模板） | 产物校验：成品 APK 含 `assets/dexopt/baseline.prof`（8,674B）/ `.profm`（203B）；模板内 `assets/dexopt/baseline.prof`（1,135B）/ `.profm`（279B）与 `META-INF/androidx.profileinstaller_profileinstaller.version`；提交 app profile 916,482B/12,362 行、template profile 78,197B/975 行；`:baselineprofile` / `:templatebaselineprofile` 为真机生成模块，普通构建不重新生成（未见单独耗时对比数据） |
 | print 控制台 / 代码手册 | Android 15 真机：子线程 print 也进入调试控制台历史与界面（不再只有 Toast）；`print_toast` 默认 true，关闭后只写控制台无 Toast，恢复后正常；工具页卡片改名“代码手册”并打开 `CodeManualActivity`（1254 条、搜索 / 分类），我的 → 教学手册仍为 IDE 教学手册 HTML |
 | 编辑器排版 | Android 15 真机：设置显示字体大小 15 / 自定义行距 1 倍 / 自动换行不断词 默认开；滑块调到 20sp 与 1.5 倍后设置摘要、prefs 和 ces 代码页实时生效；不断词开关可切换；测后恢复默认 15 / 1 / true |
 | GitHub 更新 / 断点续传 | Android 15 真机（debug 覆盖版本号与本地 Range 服务）：发现更新弹窗显示真实更新日志 / 链接；跳过 v2.1.6 后不再弹出；失败保留 1.1MB 重试从 Range 1100000- 续传至 100%；暂停在 4,521,984B 后继续从该字节续传、校验完成并可拉起系统安装器；`check_updates` 默认开，关闭后不再请求；正式 release 忽略 debug 覆盖键 |
 | 快捷栏分组 / 导入导出 / 动作 | Android 15 真机：新组 ops / ops2 均插到最左并成为当前，初始 27 项深拷贝默认组；添加 go（28 项）后备忘；导出为单组格式（format/version/name/items，无其它组）；导入仅覆盖当前组且不增删别组；恢复默认只重置当前组；短按 go 插入 `go`、长按 go 进入查找替换（文件未重复插入）；测试结束保留用户原 config_v2 |
 | 打包日志分享 / 等宽 / 滚动 | Android 15 真机：成功态底部三按钮“关闭 / 分享 / 安装”各宽 308px，点分享弹出系统 chooser 且带 APK content URI；日志区用 NestedScrollView 且移除 textIsSelectable 后，向下拖日志真实滚动、超过顶端才关闭；向上查看较早日志时新日志不强行拉到底，回到底部才跟随 |
+| 手势区 / 底部避让（#202–#209 #214） | Android 15 真机深 / 浅：Settings / MCP / 快捷栏等页面透明导航区，页面深色背景铺到底无白条；MainActivity BottomBar 背景至 [0,2202][1080,2400]，标签止于 y2338；Manifest 预设 toolbar [0,111][1080,265] 标题可见、符号栏止于手势线上沿；项目代码快捷栏 [0,2257][1080,2400] 符号底 2356 不被遮；工具代码编辑器符号栏 [0,2218][1080,2400] 内容不遮、IME 弹出上移；打包配置 / 日志 BottomSheet 底部手势区同色无两段异色 |
+| Manifest 权限编辑器（#210–#212 #217–#218） | Android 15 真机：侧栏行更紧凑（44dp 圆卡 / 24dp 图标）；点拍照 → CAMERA 写入正文且图标变绿（0→2087 绿像素），再点弹移除确认，取消保留 / 确认后消失；全部权限 / 已添加标签随增删切换；菜单撤销 / 重做 / 搜索替换 / 校验 / 自动换行 / 收起符号栏 / 重置模板均通过；字体 20sp / 行距 1.4 与项目编辑器同步；空行 / 折行缩进线连续；菜单窗口 wanim 生效（缩放 + 淡入淡出） |
+| DEX 部分合并（#213） | JVM 用真实 DexMigration + 真实 classes4/6/8.dex：正常合并 classes2=2,481,976B；追加 duplicate.dex 时跳过它，原三份仍合为 classes2 2,481,976B、duplicate 单独 classes3 1,003,252B；再加 broken.dex 也能跳过并单独迁移，均 new Dex 可解析、未丢文件；Debug 编译通过 |
+| 主页交互 / 首屏延迟加载（#215–#216 #219–#221） | Android 15 真机：项目卡片按压为触点附近柔和光晕 + 轻微缩放（不整卡灰），松手恢复；长按 350ms / 900ms 弹原删除 / 导出菜单，松手不误入项目；普通点击进 EditorActivity，拖动超阈值不弹菜单；BottomBar 恢复原图标 / 配色并 64dp（nav_view [0,2180][1080,2400]）；DeferredLoadViewPager 首屏显示耗时 +193/+174/+182 → +153/+125/+107ms，p99 125/105/109 → 85/65/61ms（janky 6/4/7 略多于旧 3–4），转场先显示 ProgressBar 占位再正常显示页面与页签 |
+| 其他界面修复（#202 #206 #212） | Android 15 真机：工具页出现 MCP 卡片、我的页只剩原六项；设置 13 项图标深 / 浅清晰；缓存时效当前值显示在右侧并随选择更新；“缓存时效”选项改一月再改回一周 prefs 对应变化；项目代码页右边缘纵向下拖滚动正文不拉出侧栏，按钮仍可开左 / 右侧栏，打开后可遮罩或滑动关闭 |
 | DEX仓库 | 真机验证：工具页第三张卡片进入，27 个 DEX 多选添加到工程 `libs`，支持覆盖确认与统计；`dexmod.zip` SHA-256 与源文件一致 |
 | 中文文件名 / APK V2 签名 | 真机打包验证：中文文件与目录名无乱码、ZIP 中央目录完整；`apksigner` 显示 v1 + v2 验证通过（v3 / v4 关闭）；logcat 输出 `APK signed: v1 + v2` |
 | 调试器 print Toast | 真机验证：`print` 同时写入调试控制台 / 运行日志并弹出 Toast；中文内容正常；`error` / `assert` 逻辑不变 |
@@ -639,6 +650,16 @@ android.enableResourceOptimizations=false
 - 打包日志滚动修复：`build_log_scroll` 改 `NestedScrollView`，`build_log_text` 移除 textIsSelectable，`renderLog` / `isLogAtBottom` 仅在底部跟随新日志（#200）
 - Baseline Profile：接入 `androidx.baselineprofile` 1.4.1 + `profileinstaller` 1.4.1；新增 `:baselineprofile` / `:templatebaselineprofile`（真机生成）；app / template 注册 `src/main/generated/baselineProfiles` 并提交 profile 规则；template build 把 engine dex 加入规则解析、在 nonMinifiedRelease 注回 engine + profileinstaller 运行时；成品 APK / 模板内嵌 baseline.prof / .profm；debug 附 dexopt profile（本地工程记录未编号）
 - versionCode 46 / versionName 2.1.7；Java 源码 366、ASM 补丁 36 不变；模板单 dex 5,713,568 字节 / 5,273 类 / 44,712 method refs / 37,119 field refs；模板 APK 4,993,273 字节
+- Baseline Profile 正式记录（#201）：`:baselineprofile` / `:templatebaselineprofile` 的 Java 测试用 `BaselineProfileRule` 在 Android 15 真机采集冷启动并含 startup profile；`CompileArtProfileTask.dexFolders` 加入 engineDex（否则约 737 条引擎启动规则丢失），`injectEngineDex` 合并 profileinstaller / startup-runtime / concurrent-futures / listenablefuture / tracing 与 runtime R 类并启用 desugar；debug 手动把 `compileDebugArtProfile` 产出的 baseline.prof/profm 放入 `app/src/debug/assets/dexopt`（9,711/1,844B）；测试工具卸载重装曾清空设备测试数据，已尽量恢复（用户确认是测试数据），生成的规则不得当运行时代码
+- MCP 入口移到工具区卡片（我的列表第 7 项移除，剩原 6 项）；设置 13 项加功能图标（`ic_setting_*` 6 个新矢量）；#202
+- 新增 `IdeEdgeToEdge`（IDE 页面透明导航栏、状态 / 导航图标按 uiMode 明暗；非主页只加顶部 inset，背景绘到手势区；主页 BottomBar 背景铺到物理底且仅 nav 自身 paddingBottom 避让）；Manifest预设 DrawerLayout 顶部 inset 修复标题被状态栏盖住、底部符号栏 / 状态行避让手势线；项目代码页快捷栏、工具代码编辑器符号栏 / IME inset；BottomSheet（打包配置 / 日志）导航区同色底衬（#202–#205 #207–#209 #214）
+- 文件树抽屉根布局改 `GestureSafeDrawerLayout`：侧栏关闭时不让边缘 / 滚动条拖动拉出（打开后仍可遮罩 / 滑动关闭），按钮 `openDrawer` 打开左 / 右侧栏保持（#206）
+- Manifest 权限侧栏紧凑（44dp 圆卡 / 24dp 图标 / 15sp 标题 / 12sp 摘要）+ 点击添加绿色勾选、再次点击移除需确认；权限词典加“全部权限 / 已添加”双标签（保留搜索）；溢出菜单新增撤销 / 重做 / 搜索替换 / 校验清单 / 自动换行 / 收起展开符号栏 / 重置为默认模板（不自动保存）；字号 / 行距 / 换行 / 缩进线与项目编辑器共用；CacheTimePreference 行尾当前值；XML 参考线连续（空行取上下最近非空行较小缩进）；Manifest 溢出菜单缩放 + 淡入淡出动画（仅本页）（#210–#212 #217–#218）
+- `DexMigration` 重写：整体合并失败后按顺序逐个尝试并入，跳过不兼容 / 损坏 DEX 并记日志，其余仍合并；正式产物用原始 Dex 子集再合并确保一致，未并入 DEX 仍逐个迁移不丢（#213）
+- 主页 BottomBar 实验青灰胶囊样式（#215）按反馈整轮撤销，恢复原图标 / 配色 / 选中态并把栏高 56dp→64dp（#216）
+- 主页项目卡片改 `SoftPressRippleDrawable` 触点柔和光晕 + `project_card_press` 轻微缩放（不再整卡变灰）；新增 `FastLongPressProjectCardView` 提前长按判定（max(200ms, longPressTimeout×0.55)，仅项目卡片）弹出原删除 / 导出菜单（#219 #221）
+- 首屏：`DeferredLoadViewPager` 首次 setAdapter 延迟到首帧 preDraw 后，期间显示 ProgressBar 占位；首屏显示耗时与最慢帧下降（janky 略增），页签与标题逻辑未改（#220）
+- versionCode 47 / versionName 2.1.8；Java 源码 372、ASM 补丁 36 不变；模板未改（5,713,568 字节 / 5,273 类 / 44,712 method refs / 37,119 field refs / APK 4,993,273）；APK baseline.prof 8,674B / .profm 203B
 - versionCode 38 / versionName 2.0.9；新增 `PatchLuaDestroyGuard` ASM 补丁（累计 34 个）；Java 源码 341
 
 **构建与打包**
@@ -680,7 +701,7 @@ android.enableResourceOptimizations=false
 ## ⚠️ 已知限制
 
 - **双 ABI（arm64-v8a / armeabi-v7a）**：IDE 与模板各含 28 个 .so（每 ABI 14 个，来自新 lib.zip；已移除 libluv / libtcc / libthreads / libyaml）。真机本体为 arm64-v8a；armeabi-v7a 已通过 `adb install --abi armeabi-v7a` 强制 32 位进程实际运行验证（非纯 32 位设备）。
-- **targetSdk 34**：versionCode 46；IDE 与模板均从 targetSdk 28 升级。已适配 Android 14 的只读 DEX（`DexReadOnlyCompat` / `DexMaker.setReadOnly`）、隐藏 API（HiddenApiBypass 6.2）与 FGS 类型；隐藏 API 豁免仅 API 28+ 生效，`luajava.override` 仍只支持继承类（接口请用 `luajava.createProxy`）。
+- **targetSdk 34**：versionCode 47；IDE 与模板均从 targetSdk 28 升级。已适配 Android 14 的只读 DEX（`DexReadOnlyCompat` / `DexMaker.setReadOnly`）、隐藏 API（HiddenApiBypass 6.2）与 FGS 类型；隐藏 API 豁免仅 API 28+ 生效，`luajava.override` 仍只支持继承类（接口请用 `luajava.createProxy`）。
 - **-124 修复未在 Android 16 实机复测**：当前连接设备为 Android 15，旧故障包在该版本不被拦截；已核对最终模板与打包产物满足 targetSdk 30+ 的 `resources.arsc` STORED + 4 字节对齐要求（`zipalign` 通过）。
 - **Android 11+ 存储权限**：应用使用“所有文件访问权限”（`MANAGE_EXTERNAL_STORAGE`），首次会跳转系统授权页，需手动开启后返回；Android 10 及以下仍走旧的 READ / WRITE 运行时权限请求。
 - **DEX 合并失败会回退**：DexMerger 遇重复类或 64K 方法 / 引用上限时不会拆分，而是回退为每个源 dex 独立迁移（`classes2.dex`…）；模板 `classes.dex` 不受影响。
@@ -723,7 +744,10 @@ android.enableResourceOptimizations=false
 - **文件树导入**：调用系统 DocumentsUI（单选 / 多选）复制到所选文件夹，同名自动改名不覆盖；`.build` 只是不在文件树显示，不删除目录；快捷功能栏默认 27 项，可删光、最多 200 项 / 单项 64 字符，管理页字体缩小但实际底部栏保持 15sp。
 - **文件树右侧手势**：系统手势导航的右边缘返回手势可能抢占右侧 Drawer 的边缘滑动，可用工具栏文件夹按钮或改左侧 / 底部；三入口共用同一套树操作。预览运行的运行时侧滑栏不显示 Material3 胶囊开关，恢复原 SwitchCompat。
 - **GitHub 更新检查依赖网络且默认开启**：主页请求 `api.github.com/repos/BBQshine/FusionApp/releases/latest`，失败静默；仅当最新 release 的 versionCode / semver 大于当前才弹窗；跳过只跳过该 tag，新版本仍提醒；下载校验依赖 release 的 sha256 digest；设置“更新 → 检查更新”可关闭；`debug_update_*` 仅 debuggable 生效。
-- **Baseline Profile**：已集成 `androidx.baselineprofile` / `profileinstaller` 并在成品 APK 与模板内嵌 profile（供 ART 使用、旧系统由 profileinstaller 安装）；实际收益取决于设备与系统 dexopt，未提供耗时 / 耗电的单独基准对比；重新生成 profile 需连接真机执行生成任务，普通构建只使用已提交的 profile。
+- **Baseline Profile**：#201 用 `BaselineProfileRule` 在 Android 15 真机生成并已在成品 APK 与模板内嵌 profile（供 ART 使用、旧系统由 profileinstaller 安装）；实际收益取决于设备与系统 dexopt，未提供耗时 / 耗电的单独基准对比；重新生成需连接真机执行生成任务，普通构建只使用已提交的 profile。**注意：生成任务（Gradle 卸载重装 App）曾清空设备的测试数据，测试前请备份真机数据**；生成的规则仅作构建输入，不能在运行时当代码执行。
+- **底部手势透明度与避让范围**：透明导航背景仅作用于 IDE 页面（非 `net.fusionapp.core.*` / `com.androlua.*` 预览及 Splash / Import / Error 等临时窗口）；非主页 IDE 页面只加顶部 inset、背景自行绘到物理底边，快捷栏 / 符号栏各自加底部 inset；主页由 BottomBar 自己铺到底且 nav 内容加底部 inset；Manifest 菜单动画仅该页溢出菜单，EditorActivity 的 Lua 菜单未改。
+- **首屏延迟加载 / DEX 部分合并的取舍**：#220 `DeferredLoadViewPager` 把首屏装载拆到首帧后，首屏显示更快（约 193→153ms 首测）但 janky frames 6/4/7 略多于旧 3–4，属于把工作量后移的优化；#213 部分合并只跳过不兼容的 DEX，这些 DEX 仍会逐个迁移为后续 `classesN.dex`（不丢失，但若个别 DEX 本身损坏，安装时可能仍无法加载）。项目代码页文件树侧栏只能由工具栏按钮打开，边缘手势被 `GestureSafeDrawerLayout` 禁用。
+- **主页 / 权限编辑器交互范围**：项目卡片长按提前判定仅用于 `FastLongPressProjectCardView`（其它视图仍系统默认）；项目卡片按压光晕 / 缩放仅影响主页项目卡片。Manifest 权限点击添加无需确认，移除权限需确认；新增 / 移除 / 重置只在编辑器文本中生效，仍需点保存才写入磁盘。
 - **编辑器排版与快捷功能栏边界**：字号 10–32 默认 15sp、行距 0.8–2.0 步进 0.1、自动换行不断词默认开（与自动换行开关独立）；快捷功能栏最多 20 组 / 每组 200 项 / 标题 64 字符；默认组常驻不可重命名 / 删除；JSON 导入只覆盖当前组，恢复默认只重置当前分组；重命名 / 删除自定义组有确认。
 
 ---
@@ -842,4 +866,4 @@ android.enableResourceOptimizations=false
   - 其余 AndroidX / Material / Firebase 等类来自原始 APK，版权归各自作者所有
 - **许可证**：本仓库未声明开源许可证（没有 `LICENSE` 文件）。
 - **工具**：本项目使用了 apktool、jadx、dex2jar、D8、ASM 等开源工具完成还原与校验，在此致谢。
-- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 200 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
+- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 221 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
