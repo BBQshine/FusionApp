@@ -209,7 +209,7 @@ public final class McpSettingsActivity extends AppCompatActivity {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.mcp_regenerate_token)
                 .setMessage(R.string.mcp_regenerate_token_confirm)
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     McpPrefs.regenerateToken(this);
                     if (McpPrefs.isEnabled(this)) {

@@ -638,7 +638,7 @@ public class CodeEditorActivity extends net.fusionapp.a {
                     replaceSourceRange(source, start, end, replacement,
                             start + replacement.length());
                 })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .show();
     }
 
@@ -792,7 +792,7 @@ public class CodeEditorActivity extends net.fusionapp.a {
                             editor.setSelection(0);
                             toast(getString(R.string.code_editor_replaced, count));
                         })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .show();
     }
 
@@ -821,7 +821,7 @@ public class CodeEditorActivity extends net.fusionapp.a {
                     editor.Y0(lineIndexes.get(which));
                     editor.requestEditorFocus();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .show();
     }
 
@@ -948,7 +948,7 @@ public class CodeEditorActivity extends net.fusionapp.a {
                         toast(R.string.copy_success);
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .show();
     }
 

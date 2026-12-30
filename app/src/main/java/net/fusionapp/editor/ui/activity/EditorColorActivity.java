@@ -226,7 +226,7 @@ public final class EditorColorActivity extends AppCompatActivity {
             }
         });
         builder.k(R.string.custom, null);
-        builder.j(android.R.string.cancel, null);
+        builder.j(net.fusionapp.R.string.cancel, null);
         final AlertDialog dialog = builder.b();
         dialog.setTitle(item.name + " · 槽 " + item.slot);
         dialog.show();
@@ -258,7 +258,7 @@ public final class EditorColorActivity extends AppCompatActivity {
                                 refreshUi();
                             }
                         })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .show();
     }
 

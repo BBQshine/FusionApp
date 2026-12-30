@@ -311,7 +311,7 @@ public class DexRepositoryActivity extends net.fusionapp.a {
                                 performAdd(names);
                             }
                         })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .show();
     }
 

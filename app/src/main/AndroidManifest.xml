@@ -349,6 +349,12 @@
             android:label="@string/mcp_service"
             android:theme="@style/FusionDefaultTheme"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="net.fusionapp.project.ApkOutputFolderPickerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service
             android:name="net.fusionapp.mcp.McpServerService"
             android:exported="false"

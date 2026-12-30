@@ -1847,7 +1847,7 @@
     </style>
     <style name="Preference.DialogPreference" parent="@style/Preference">
         <item name="android:positiveButtonText">@android:string/ok</item>
-        <item name="android:negativeButtonText">@android:string/cancel</item>
+        <item name="android:negativeButtonText">@string/cancel</item>
     </style>
     <style name="Preference.DialogPreference.EditTextPreference" parent="@style/Preference.DialogPreference">
         <item name="android:dialogLayout">@layout/preference_dialog_edittext</item>

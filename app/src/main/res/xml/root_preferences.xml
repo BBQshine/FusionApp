@@ -15,6 +15,14 @@
         <net.fusionapp.editor.ui.activity.CacheTimePreference app:defaultValue="604800000" app:dependency="code_auto_cache" app:entries="@array/cache_entries" app:entryValues="@array/cache_values" app:icon="@drawable/ic_setting_schedule" app:key="code_cache_time" app:title="@string/cache_timing" app:widgetLayout="@layout/preference_cache_value" />
         <SwitchPreferenceCompat app:defaultValue="false" app:dependency="code_auto_cache" app:icon="@drawable/ic_baseline_delete_sweep_24" app:key="strong_cleanup" app:summary="@string/summary_strong_cleanup" app:title="@string/title_strong_cleanup" />
     </PreferenceCategory>
+    <PreferenceCategory app:title="构建">
+        <net.fusionapp.project.ApkOutputFolderPreference
+            app:icon="@drawable/ic_setting_folder_24"
+            app:key="apk_output_folder"
+            app:persistent="false"
+            app:summary="打包成功后 APK 直接输出到这里"
+            app:title="APK 输出文件夹" />
+    </PreferenceCategory>
     <PreferenceCategory app:title="更新">
         <SwitchPreferenceCompat app:defaultValue="true" app:icon="@drawable/ic_setting_system_update" app:key="check_updates" app:summary="打开 IDE 主页时通过 GitHub 检查最新版本并提示更新；关闭后不再自动检查" app:title="检查更新" />
     </PreferenceCategory>

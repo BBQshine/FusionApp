@@ -492,7 +492,7 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
                         + "”（" + entry.shortName + "）吗？")
                 .setPositiveButton("移除", (dialog, which) ->
                         applyPermissionChange(entry, true))
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .show();
     }
 
@@ -816,7 +816,7 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
                 .setView(content)
                 .setPositiveButton(R.string.code_editor_replace_all, null)
                 .setNeutralButton(R.string.search, null)
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .create();
         dialog.setOnShowListener(ignored -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -939,7 +939,7 @@ public final class PermissionEditorActivity extends net.fusionapp.a {
                             Toast.makeText(this, "已恢复默认模板",
                                     Toast.LENGTH_SHORT).show();
                         })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .show();
     }
 

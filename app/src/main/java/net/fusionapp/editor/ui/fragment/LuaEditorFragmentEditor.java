@@ -371,7 +371,7 @@ public class LuaEditorFragmentEditor extends s {
                 public final void onClick(DialogInterface dialogInterface, int i3) {
                     LuaEditorFragmentEditor.e.this.b(fileBean, dialogInterface, i3);
                 }
-            }).setNegativeButton(android.R.string.cancel, (DialogInterface.OnClickListener) null).show();
+            }).setNegativeButton(net.fusionapp.R.string.cancel, (DialogInterface.OnClickListener) null).show();
             return true;
         }
     }
@@ -1279,7 +1279,7 @@ public class LuaEditorFragmentEditor extends s {
         mVar.setTitle(R.string.replace_text);
         mVar.I(R.layout.dialog_replace_text);
         mVar.E(android.R.string.ok, null);
-        mVar.B(android.R.string.cancel, null);
+        mVar.B(net.fusionapp.R.string.cancel, null);
         mVar.show();
         final EditText editText = (EditText) mVar.findViewById(R.id.original_edit_text);
         final TextInputEditText textInputEditText = (TextInputEditText) mVar.findViewById(R.id.edit_text);

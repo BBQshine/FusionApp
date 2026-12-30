@@ -112,7 +112,7 @@ public final class EditorTypographyPreference extends Preference {
         new MaterialAlertDialogBuilder(context)
                 .setTitle(getTitle())
                 .setView(content)
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .setPositiveButton("保存", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {

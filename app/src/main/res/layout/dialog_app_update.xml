@@ -84,7 +84,7 @@
         android:textColor="?android:attr/textColorSecondary"
         android:textSize="12.0sp" />
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/update_changelog_scroll"
         android:layout_width="match_parent"
         android:layout_height="0.0dip"
@@ -105,9 +105,8 @@
             android:paddingTop="13.0dip"
             android:paddingEnd="14.0dip"
             android:paddingBottom="15.0dip"
-            android:textIsSelectable="true"
             android:textSize="13.0sp" />
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
         android:id="@+id/update_link_box"

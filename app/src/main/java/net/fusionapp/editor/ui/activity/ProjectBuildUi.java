@@ -633,6 +633,13 @@ public final class ProjectBuildUi {
     }
 
     private void onBuilderSucceeded(final File file) {
+        final boolean ok = file != null && file.isFile();
+        // Copy to the user-selected APK output folder (SAF) off the main thread.
+        // Returns null when no custom folder is configured, so the default output
+        // directory behaviour is unchanged.
+        final String customOutputLog = ok
+                ? net.fusionapp.project.ApkOutputFolder.export(activity, file, file.getName())
+                : null;
         mainHandler.post(new Runnable() {
             @Override
             public void run() {
@@ -640,7 +647,9 @@ public final class ProjectBuildUi {
                     return;
                 }
                 outputApkFile = file;
-                boolean ok = file != null && file.isFile();
+                if (customOutputLog != null) {
+                    appendLog(customOutputLog);
+                }
                 appendLog(ok ? "打包成功：" + file.getAbsolutePath() : "打包结束，但输出 APK 不存在");
                 finish(ok, file);
             }

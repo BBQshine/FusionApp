@@ -549,7 +549,7 @@ public final class ProjectFileTreeController {
         new MaterialAlertDialogBuilder(context)
                 .setTitle("确认删除")
                 .setMessage(file.getAbsolutePath())
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .setPositiveButton("删除", new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface dialog, int which) {
@@ -621,7 +621,7 @@ public final class ProjectFileTreeController {
         final AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                 .setTitle(title)
                 .setView(wrapper)
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .setPositiveButton("确定", null)
                 .create();
         dialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {

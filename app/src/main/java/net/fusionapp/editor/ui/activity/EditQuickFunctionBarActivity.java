@@ -294,7 +294,7 @@ public final class EditQuickFunctionBarActivity extends AppCompatActivity {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
                 .setTitle(editing ? "编辑快捷项" : "添加快捷项")
                 .setView(content)
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .setPositiveButton(editing ? "保存" : "添加", null);
         if (editing) {
             builder.setNeutralButton("删除", null);
@@ -383,7 +383,7 @@ public final class EditQuickFunctionBarActivity extends AppCompatActivity {
         new MaterialAlertDialogBuilder(this)
                 .setTitle("删除快捷项")
                 .setMessage("确定删除“" + value + "”吗？")
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .setPositiveButton("删除", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -467,7 +467,7 @@ public final class EditQuickFunctionBarActivity extends AppCompatActivity {
         final AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(renameGroup == null ? "添加分组" : "重命名分组")
                 .setView(content)
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .setPositiveButton(renameGroup == null ? "添加" : "保存", null)
                 .create();
         dialog.setOnShowListener(new DialogInterface.OnShowListener() {
@@ -561,7 +561,7 @@ public final class EditQuickFunctionBarActivity extends AppCompatActivity {
                 .setTitle("删除分组")
                 .setMessage("确定删除分组“" + group.name + "”及其中 "
                         + group.items.size() + " 个快捷项吗？")
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .setPositiveButton("删除", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -598,7 +598,7 @@ public final class EditQuickFunctionBarActivity extends AppCompatActivity {
                         + " 个工具栏符号及顺序，不会删除其它分组，是否继续？"
                         : "将把当前分组“" + target.name + "”的快捷项恢复为默认分组的 "
                         + count + " 项配置（含顺序和短按/长按动作），不会删除该分组或其它分组，是否继续？")
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(net.fusionapp.R.string.cancel, null)
                 .setPositiveButton("恢复", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -697,7 +697,7 @@ public final class EditQuickFunctionBarActivity extends AppCompatActivity {
                         .setMessage("将用文件中的 " + itemCount
                                 + " 个快捷项覆盖当前分组“" + targetName
                                 + "”的快捷项，其它分组不受影响，是否继续？")
-                        .setNegativeButton(android.R.string.cancel, null)
+                        .setNegativeButton(net.fusionapp.R.string.cancel, null)
                         .setPositiveButton("导入", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
