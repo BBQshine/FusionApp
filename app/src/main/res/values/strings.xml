@@ -832,4 +832,5 @@ MD5：%s"</string>
     <string name="permission_tab_all">全部权限</string>
     <string name="permission_tab_added">已添加</string>
     <string name="permission_search_hint">搜索权限：名称 / 权限 / 说明</string>
+    <string name="recycle_bin_moved">已移到回收站</string>
 </resources>

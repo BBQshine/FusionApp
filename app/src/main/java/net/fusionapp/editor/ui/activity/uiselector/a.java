@@ -33,6 +33,6 @@ public class a {
 
     public boolean e() {
         File[] listFiles = this.a.listFiles();
-        return !this.a.exists() || d() < 5 || listFiles == null || listFiles.length < 5;
+        return !this.a.exists() || d() < 6 || listFiles == null || listFiles.length < 6;
     }
 }

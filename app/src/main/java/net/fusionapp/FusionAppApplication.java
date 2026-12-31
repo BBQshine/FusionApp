@@ -1,6 +1,5 @@
 package net.fusionapp;
 
-import androidx.appcompat.app.AppCompatDelegate;
 import com.androlua.LuaApplication;
 import net.fusionapp.crash.CrashHandler;
 import net.fusionapp.g.j;
@@ -19,10 +18,8 @@ public final class FusionAppApplication extends LuaApplication {
         McpActivityTracker.install(this);
         net.fusionapp.update.AppUpdateCenter.install(this);
         CrashHandler.install(this);
-        if (j.a.c(this)) {
-            AppCompatDelegate.setDefaultNightMode(2);
-        } else {
-            AppCompatDelegate.setDefaultNightMode(1);
-        }
+        // Dark/light use an explicit AppCompat mode; "follow system" (-1) keeps the
+        // FOLLOW_SYSTEM delegate so system night-mode changes apply while running.
+        j.a.h();
     }
 }

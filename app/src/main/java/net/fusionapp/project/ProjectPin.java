@@ -2,21 +2,26 @@ package net.fusionapp.project;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Toast;
 
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.card.MaterialCardView;
+
+import net.fusionapp.R;
 import net.fusionapp.ui.f.e.c;
 
 import org.json.JSONArray;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -115,6 +120,11 @@ public final class ProjectPin {
         save(context, list);
     }
 
+    /** Removes a deleted project from the pinned list. */
+    public static void remove(Context context, String path) {
+        setPinned(context, path, false);
+    }
+
     private static c model(Fragment fragment) {
         return new ViewModelProvider(fragment).get(c.class);
     }
@@ -173,15 +183,15 @@ public final class ProjectPin {
                 || title == null || !title.equals(labels[labels.length - 1])) {
             return;
         }
-        String path = projectPath(fragment, position);
-        if (path == null) {
+        List<g> projects = currentProjects(fragment);
+        if (projects == null || position < 0 || position >= projects.size()) {
             return;
         }
-        Context context = fragment.getContext();
-        if (context == null) {
-            return;
-        }
-        boolean pin = !isPinned(context, path);
+        ProjectDialogs.confirmTogglePin(fragment, projects.get(position));
+    }
+
+    public static void applyPinChange(Fragment fragment, Context context, String path,
+                                      boolean pin) {
         setPinned(context, path, pin);
         List<g> list = currentProjects(fragment);
         if (list != null) {
@@ -226,21 +236,10 @@ public final class ProjectPin {
             return;
         }
         try {
-            Collections.sort(list, new Comparator<g>() {
+            ProjectPinOrder.sortInPlace(list, pinned, new ProjectPinOrder.PathProvider<g>() {
                 @Override
-                public int compare(g left, g right) {
-                    int a = pinned.indexOf(pathOf(left));
-                    int b = pinned.indexOf(pathOf(right));
-                    if (a < 0) {
-                        a = Integer.MAX_VALUE;
-                    }
-                    if (b < 0) {
-                        b = Integer.MAX_VALUE;
-                    }
-                    if (a == b) {
-                        return 0;
-                    }
-                    return a < b ? -1 : 1;
+                public String pathOf(g item) {
+                    return ProjectPin.pathOf(item);
                 }
             });
         } catch (Throwable ignored) {
@@ -253,5 +252,44 @@ public final class ProjectPin {
             return "";
         }
         return info.j().getAbsolutePath();
+    }
+
+    /**
+     * Called from the patched project adapter convert method for every bound card:
+     * shows the blue "置顶" label at the top-right of a pinned project card and gives
+     * pinned cards a slightly lighter background than unpinned cards. Colors are
+     * resolved from resources with separate values/values-night definitions.
+     */
+    public static void decorateCard(Context context, View itemView, g info) {
+        if (context == null || itemView == null || info == null) {
+            return;
+        }
+        String path = pathOf(info);
+        boolean pinned = !path.isEmpty() && isPinned(context, path);
+        View badge = itemView.findViewById(R.id.project_pin_badge);
+        if (badge != null) {
+            badge.setVisibility(pinned ? View.VISIBLE : View.GONE);
+        }
+        int background = ContextCompat.getColor(context,
+                pinned ? R.color.project_card_pinned_bg : R.color.project_card_bg);
+        View card = itemView.findViewById(R.id.project_card);
+        if (card == null && itemView instanceof MaterialCardView) {
+            card = itemView;
+        }
+        if (card instanceof MaterialCardView) {
+            ((MaterialCardView) card).setCardBackgroundColor(background);
+        }
+        View content = itemView.findViewById(R.id.project_card_content);
+        if (content != null) {
+            content.setBackgroundColor(background);
+        } else if (itemView instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) itemView;
+            if (group.getChildCount() > 0) {
+                View inner = group.getChildAt(0);
+                if (inner != null) {
+                    inner.setBackgroundColor(background);
+                }
+            }
+        }
     }
 }

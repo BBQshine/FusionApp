@@ -1,5 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory app:title="通用">
+        <net.fusionapp.settings.SettingsSearchPreference
+            app:icon="@drawable/ic_search_24"
+            app:key="settings_search"
+            app:persistent="false"
+            app:title="搜索设置"
+            app:summary="快速查找并跳转到设置项" />
+        <net.fusionapp.settings.ThemeModePreference
+            app:icon="@drawable/ic_baseline_palette_24"
+            app:key="theme_mode"
+            app:persistent="false"
+            app:title="主题模式" />
+        <net.fusionapp.settings.ResetSettingsPreference
+            app:icon="@drawable/ic_restore_page_24"
+            app:key="settings_reset"
+            app:persistent="false"
+            app:title="恢复默认设置"
+            app:summary="重置编辑器、构建、更新和主题等设置" />
+    </PreferenceCategory>
     <PreferenceCategory app:title="@string/title_editor">
         <ListPreference app:defaultValue="original" app:entries="@array/file_tree_mode_entries" app:entryValues="@array/file_tree_mode_values" app:icon="@drawable/ic_baseline_view_compact_24" app:key="file_tree_mode" app:summary="%s" app:title="@string/title_file_tree_mode" />
         <net.fusionapp.editor.ui.activity.EditQuickFunctionBarPreference app:icon="@drawable/ic_code_24dp" app:key="edit_quick_function_bar" app:summary="自定义代码编辑器底部快捷符号的内容和顺序" app:title="编辑快捷功能栏" />
@@ -22,6 +41,19 @@
             app:persistent="false"
             app:summary="打包成功后 APK 直接输出到这里"
             app:title="APK 输出文件夹" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="回收站">
+        <net.fusionapp.project.RecycleBinEntryPreference
+            app:icon="@drawable/ic_baseline_delete_sweep_24"
+            app:key="recycle_bin_entry"
+            app:persistent="false"
+            app:summary="查看已删除的工程，可恢复或永久删除"
+            app:title="回收站" />
+        <net.fusionapp.project.RecycleBinLocationPreference
+            app:icon="@drawable/ic_setting_folder_24"
+            app:key="recycle_bin_location"
+            app:persistent="false"
+            app:title="回收站位置" />
     </PreferenceCategory>
     <PreferenceCategory app:title="更新">
         <SwitchPreferenceCompat app:defaultValue="true" app:icon="@drawable/ic_setting_system_update" app:key="check_updates" app:summary="打开 IDE 主页时通过 GitHub 检查最新版本并提示更新；关闭后不再自动检查" app:title="检查更新" />

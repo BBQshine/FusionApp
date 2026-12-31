@@ -452,7 +452,7 @@ public class IconLibraryActivity extends net.fusionapp.a {
             if (returned || isFinishing()) {
                 return;
             }
-            File file = IconExporter.cacheSvg(this, icon);
+            File file = IconExporter.cacheSvgForProject(this, icon);
             if (file == null) {
                 toast("无法写入 material-icons 目录，未回传");
                 return;

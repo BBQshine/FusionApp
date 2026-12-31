@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="20.0dip"
+    android:paddingTop="8.0dip"
+    android:paddingEnd="20.0dip">
+
+    <EditText
+        android:id="@+id/settings_search_input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="搜索设置"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:maxLines="1"
+        android:textSize="16.0sp" />
+
+    <ListView
+        android:id="@+id/settings_search_list"
+        android:layout_width="match_parent"
+        android:layout_height="300.0dip"
+        android:layout_marginTop="8.0dip" />
+</LinearLayout>

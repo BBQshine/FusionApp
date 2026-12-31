@@ -40,6 +40,17 @@ public final class DexMigration {
     private static final String TAG = "DexMigration";
     private static final String PREF_KEY = "dex_migration";
     private static final Pattern ROOT_DEX = Pattern.compile("^classes(\\d*)\\.dex$");
+    private static final Comparator<File> DEX_FILE_ORDER = new Comparator<File>() {
+        @Override
+        public int compare(File left, File right) {
+            int a = dexIndex(left.getName());
+            int b = dexIndex(right.getName());
+            if (a != b) {
+                return a < b ? -1 : 1;
+            }
+            return left.getName().compareToIgnoreCase(right.getName());
+        }
+    };
 
     private DexMigration() {
     }
@@ -53,7 +64,15 @@ public final class DexMigration {
             return;
         }
         if (ProjectBuildConfig.isActive(PREF_KEY)) {
-            migrateProjectDex(assetsDir);
+            if (ProjectBuildConfig.isActive(ProjectBuildConfig.KEY_DEX_REPARTITION)) {
+                // Repartitioning pools every root DEX and assets/libs DEX anyway, so
+                // running dx's DexMerger here first would just repeat the work. Only
+                // move the project DEX files to the APK root and let repartition do
+                // the single parsing/grouping pass.
+                moveProjectDex(assetsDir);
+            } else {
+                migrateProjectDex(assetsDir);
+            }
         }
         // "DEX 重新划分" is only allowed when DEX migration is enabled, and always
         // runs after the migration pass has moved/merged assets/libs DEX into the
@@ -61,38 +80,63 @@ public final class DexMigration {
         DexRepartition.runIfEnabled(assetsDir.getParentFile());
     }
 
-    private static void migrateProjectDex(File assetsDir) {
+    /**
+     * Repartition-only migration: move assets/libs/*.dex to classesN.dex at the APK
+     * root without merging or parsing them. DexRepartition then reads the root DEX
+     * together with the template DEX and regroups everything in one pass.
+     */
+    private static void moveProjectDex(File assetsDir) {
         try {
             File libs = new File(assetsDir, "libs");
-            if (!libs.isDirectory()) {
-                ProjectBuildEvents.log("DEX 迁移：未发现可迁移的 DEX 文件");
-                return;
-            }
-            File[] children = libs.listFiles();
-            if (children == null) {
-                return;
-            }
-            List<File> dexFiles = new ArrayList<>();
-            for (File child : children) {
-                if (child.isFile() && child.getName().toLowerCase(Locale.ROOT).endsWith(".dex")) {
-                    dexFiles.add(child);
-                }
-            }
+            List<File> dexFiles = collectLibsDexFiles(libs);
             if (dexFiles.isEmpty()) {
                 ProjectBuildEvents.log("DEX 迁移：未发现可迁移的 DEX 文件");
                 return;
             }
-            Collections.sort(dexFiles, new Comparator<File>() {
-                @Override
-                public int compare(File left, File right) {
-                    int a = dexIndex(left.getName());
-                    int b = dexIndex(right.getName());
-                    if (a != b) {
-                        return a < b ? -1 : 1;
-                    }
-                    return left.getName().compareToIgnoreCase(right.getName());
+            File root = assetsDir.getParentFile();
+            if (root == null) {
+                return;
+            }
+            ProjectBuildEvents.log("DEX 迁移：重新划分已开启，仅移动 DEX，不做合并");
+            int index = nextDexIndex(root);
+            int moved = 0;
+            for (File dex : dexFiles) {
+                File target = new File(root, "classes" + index + ".dex");
+                if (!moveFile(dex, target)) {
+                    Log.w(TAG, "unable to move " + dex.getAbsolutePath()
+                            + " to " + target.getAbsolutePath());
+                    ProjectBuildEvents.log("DEX 迁移：无法移动 " + dex.getName()
+                            + "，留给重新划分处理");
+                    continue;
                 }
-            });
+                Log.i(TAG, "migrated (no merge) " + dex.getName()
+                        + " -> " + target.getName());
+                ProjectBuildEvents.log("DEX 迁移：" + dex.getName() + " → "
+                        + target.getName());
+                index++;
+                moved++;
+            }
+            if (moved > 0) {
+                File[] remaining = libs.listFiles();
+                if (remaining != null && remaining.length == 0) {
+                    //noinspection ResultOfMethodCallIgnored
+                    libs.delete();
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "dex move failed", t);
+            ProjectBuildEvents.log("DEX 迁移失败：" + t.getMessage());
+        }
+    }
+
+    private static void migrateProjectDex(File assetsDir) {
+        try {
+            File libs = new File(assetsDir, "libs");
+            List<File> dexFiles = collectLibsDexFiles(libs);
+            if (dexFiles.isEmpty()) {
+                ProjectBuildEvents.log("DEX 迁移：未发现可迁移的 DEX 文件");
+                return;
+            }
             File root = assetsDir.getParentFile();
             if (root == null) {
                 return;
@@ -226,6 +270,25 @@ public final class DexMigration {
             }
         }
         return Integer.MAX_VALUE;
+    }
+
+    /** Top-level *.dex files of assets/libs, ordered by classesN index then name. */
+    private static List<File> collectLibsDexFiles(File libs) {
+        List<File> dexFiles = new ArrayList<>();
+        if (libs == null || !libs.isDirectory()) {
+            return dexFiles;
+        }
+        File[] children = libs.listFiles();
+        if (children == null) {
+            return dexFiles;
+        }
+        for (File child : children) {
+            if (child.isFile() && child.getName().toLowerCase(Locale.ROOT).endsWith(".dex")) {
+                dexFiles.add(child);
+            }
+        }
+        Collections.sort(dexFiles, DEX_FILE_ORDER);
+        return dexFiles;
     }
 
     /**

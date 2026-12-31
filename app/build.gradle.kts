@@ -13,8 +13,8 @@ android {
         applicationId = "net.fusionapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 49
-        versionName = "2.1.10"
+        versionCode = 50
+        versionName = "2.1.11"
         multiDexEnabled = true
         ndk {
             abiFilters += "arm64-v8a"
@@ -75,7 +75,7 @@ android {
 dependencies {
     // dex2jar 导出的全量字节码：jar 提供本工程没有源码编译的类。
     // 注意：jar 里已含 androidx/material/google 等第三方类，不能再引 Maven 依赖，
-    // 否则 duplicate class。sora-editor 需要的新版本类已从 jar 中剥离，见 tools/strip_jar_sora.py。
+    // 否则 duplicate class。sora-editor 需要的新版本类已由 tools/rebuild_jar.py 在重建 jar 时剥离。
     implementation(files("libs/fusionapp-libs.jar"))
     // Official Android APK signing library: used by the on-device builder to produce
     // a proper v1 + v2 signed APK and to preserve UTF-8 ZIP entry names.

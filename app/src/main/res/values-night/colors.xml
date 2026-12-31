@@ -27,4 +27,16 @@
     <color name="syntax_comment">#ff8fa39a</color>
     <color name="syntax_number">#ffffd180</color>
     <color name="projectCardRippleColor">#24ffffff</color>
+    <color name="project_card_bg">#ff202020</color>
+    <color name="project_card_pinned_bg">#ff282828</color>
+    <color name="project_pin_label_color">#ff8ab4f8</color>
+    <color name="project_action_pin_bg">#ff4477e0</color>
+    <color name="project_action_delete_bg">#fff44336</color>
+    <color name="confirm_dialog_bg">#ff222222</color>
+    <color name="confirm_dialog_title">#fff5f5f5</color>
+    <color name="confirm_dialog_message">#ffaeaeae</color>
+    <color name="confirm_dialog_cancel_bg">#ff333333</color>
+    <color name="confirm_dialog_cancel_text">#ffffffff</color>
+    <color name="confirm_dialog_positive_blue">#ff0072ff</color>
+    <color name="confirm_dialog_positive_red">#fff43443</color>
 </resources>

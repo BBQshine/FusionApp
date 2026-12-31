@@ -4,6 +4,8 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 
 import androidx.annotation.NonNull;
 
@@ -11,6 +13,8 @@ import io.github.rosemoe.sora.lang.styling.CodeBlock;
 import io.github.rosemoe.sora.lang.styling.Styles;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.ContentLine;
+import io.github.rosemoe.sora.text.Cursor;
+import io.github.rosemoe.sora.util.IntPair;
 import io.github.rosemoe.sora.widget.CodeEditor;
 import io.github.rosemoe.sora.widget.layout.Layout;
 import io.github.rosemoe.sora.widget.layout.Row;
@@ -307,5 +311,104 @@ public class LuaCodeEditor extends CodeEditor {
             }
         }
         return -1;
+    }
+
+    // ---------------------------------------------------------------------
+    // Keep a text selection when the user taps inside the selected text.
+    // sora-editor's default single tap collapses the selection and moves the
+    // caret, so a tap inside a large selection lost it instead of letting the
+    // user type over it. The touch is still forwarded to the editor (so
+    // scrolling, long-press/double-tap selection and handle dragging keep
+    // working); only when the forwarded tap turned the selection into a
+    // collapsed caret is the previous selection restored and the IME shown.
+    // ---------------------------------------------------------------------
+    private boolean preserveSelectionTap;
+    private float preserveDownX;
+    private float preserveDownY;
+    private long preserveDownTime;
+    private int preserveLeftLine;
+    private int preserveLeftColumn;
+    private int preserveRightLine;
+    private int preserveRightColumn;
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            preserveSelectionTap = false;
+            if (event.getPointerCount() == 1) {
+                Cursor cursor = getCursor();
+                if (cursor != null && cursor.isSelected()) {
+                    long position = getPointPositionOnScreen(event.getX(), event.getY());
+                    int line = IntPair.getFirst(position);
+                    int column = IntPair.getSecond(position);
+                    if (comparePosition(line, column, cursor.getLeftLine(),
+                            cursor.getLeftColumn()) >= 0
+                            && comparePosition(line, column, cursor.getRightLine(),
+                            cursor.getRightColumn()) <= 0) {
+                        preserveSelectionTap = true;
+                        preserveDownX = event.getX();
+                        preserveDownY = event.getY();
+                        preserveDownTime = event.getEventTime();
+                        preserveLeftLine = cursor.getLeftLine();
+                        preserveLeftColumn = cursor.getLeftColumn();
+                        preserveRightLine = cursor.getRightLine();
+                        preserveRightColumn = cursor.getRightColumn();
+                    }
+                }
+            }
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+            preserveSelectionTap = false;
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            if (preserveSelectionTap) {
+                int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                if (event.getPointerCount() != 1
+                        || Math.abs(event.getX() - preserveDownX) > slop
+                        || Math.abs(event.getY() - preserveDownY) > slop) {
+                    preserveSelectionTap = false;
+                }
+            }
+        } else if (action == MotionEvent.ACTION_UP) {
+            boolean restore = preserveSelectionTap;
+            if (restore) {
+                long duration = event.getEventTime() - preserveDownTime;
+                Cursor cursor = getCursor();
+                if (duration > ViewConfiguration.getLongPressTimeout()
+                        || cursor == null || !cursor.isSelected()
+                        || cursor.getLeftLine() != preserveLeftLine
+                        || cursor.getLeftColumn() != preserveLeftColumn
+                        || cursor.getRightLine() != preserveRightLine
+                        || cursor.getRightColumn() != preserveRightColumn) {
+                    restore = false;
+                }
+            }
+            preserveSelectionTap = false;
+            boolean handled = super.dispatchTouchEvent(event);
+            if (restore) {
+                Cursor cursor = getCursor();
+                if (cursor == null || !cursor.isSelected()) {
+                    // The default single tap collapsed the selection to a caret:
+                    // put the previously selected region back.
+                    setSelectionRegion(preserveLeftLine, preserveLeftColumn,
+                            preserveRightLine, preserveRightColumn, false);
+                }
+                requestFocus();
+                showSoftInput();
+            }
+            return handled;
+        } else if (action == MotionEvent.ACTION_CANCEL) {
+            preserveSelectionTap = false;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    private static int comparePosition(int line1, int column1, int line2, int column2) {
+        if (line1 != line2) {
+            return line1 < line2 ? -1 : 1;
+        }
+        if (column1 != column2) {
+            return column1 < column2 ? -1 : 1;
+        }
+        return 0;
     }
 }

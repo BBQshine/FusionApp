@@ -24,6 +24,12 @@ public class m {
     }
 
     public static void c(Fragment fragment, File file, File file2, int i2, int i3) {
+        // private_app is created lazily only when the user actually picks a
+        // drawer avatar/wallpaper, not when the settings page is opened.
+        File parent = file2 == null ? null : file2.getParentFile();
+        if (parent != null && !parent.isDirectory()) {
+            parent.mkdirs();
+        }
         UCrop.Options options = new UCrop.Options();
         options.setCompressionFormat(Bitmap.CompressFormat.PNG);
         UCrop.of(FileProvider.getUriForFile(fragment.requireActivity(), MyFileProvider.getAuthor(fragment.requireActivity()), file), Uri.fromFile(file2)).withAspectRatio(i2, i3).withOptions(options).start(fragment.requireActivity(), fragment);

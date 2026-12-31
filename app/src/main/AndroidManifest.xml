@@ -355,6 +355,23 @@
             android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name="net.fusionapp.project.RecycleBinFolderPickerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name="net.fusionapp.project.RecycleBinActivity"
+            android:exported="false"
+            android:label="回收站"
+            android:configChanges="keyboardHidden|orientation|screenSize|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="net.fusionapp.editor.ui.activity.ImageViewerActivity"
+            android:exported="false"
+            android:label="图片查看"
+            android:configChanges="keyboardHidden|orientation|screenSize|uiMode" />
         <service
             android:name="net.fusionapp.mcp.McpServerService"
             android:exported="false"

@@ -5,10 +5,12 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ProgressBar;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import kotlin.z.c.f;
 import kotlin.z.c.i;
 import net.fusionapp.R;
+import net.fusionapp.settings.SettingsToolbarCompat;
 
 /* compiled from: GeneralActivity.kt */
 /* loaded from: classes2.dex */
@@ -54,11 +56,20 @@ public final class GeneralActivity extends net.fusionapp.a {
 
     @Override // net.fusionapp.a, androidx.appcompat.app.AppCompatActivity, androidx.fragment.app.FragmentActivity, androidx.activity.ComponentActivity, androidx.core.app.ComponentActivity, android.app.Activity
     protected void onCreate(Bundle bundle) {
+        int fragmentId = getIntent().getIntExtra(b.a(), -1);
         super.onCreate(bundle);
         setContentView(R.layout.activity_general);
         View findViewById = findViewById(R.id.progressbar);
         i.d(findViewById, "findViewById(R.id.progressbar)");
         this.d = (ProgressBar) findViewById;
+        // On recreation the jar's settings fragment (PatchSettingsToolbar) is restored
+        // during super.onCreate() before this layout exists, so its toolbar setup is
+        // skipped inside SettingsToolbarCompat. Apply it here once the toolbar exists;
+        // the restored fragment keeps its saved RecyclerView scroll state.
+        if (bundle != null && fragmentId == 4) {
+            SettingsToolbarCompat.apply(this,
+                    (Toolbar) findViewById(R.id.toolbar), R.string.title_settings);
+        }
         Fragment a2 = net.fusionapp.ui.a.a.a(getIntent().getIntExtra(b.a(), -1));
         Intent intent = getIntent();
         i.d(intent, "intent");
@@ -66,7 +77,13 @@ public final class GeneralActivity extends net.fusionapp.a {
         if (extras != null && a2 != null) {
             a2.setArguments(extras);
         }
-        if (a2 != null) {
+        // On configuration changes (for example switching the theme mode, which is
+        // now available from this settings page) FragmentManager already restored
+        // the old fragment into the container. Adding a fresh instance on top would
+        // leave two overlapping settings lists, so only add when the container is
+        // still empty.
+        if (a2 != null && getSupportFragmentManager()
+                .findFragmentById(R.id.fragment_container_view) == null) {
             getSupportFragmentManager().beginTransaction().add(R.id.fragment_container_view, a2).commit();
         }
     }

@@ -24,6 +24,6 @@ public class a {
     }
 
     public static boolean d() {
-        return !c(LuaApplication.getInstance()).exists() || ((Integer) LuaApplication.getInstance().getSharedData("FUSION_PROJECTS_VERSION_KEY", -1)).intValue() < 6;
+        return !c(LuaApplication.getInstance()).exists() || ((Integer) LuaApplication.getInstance().getSharedData("FUSION_PROJECTS_VERSION_KEY", -1)).intValue() < 7;
     }
 }

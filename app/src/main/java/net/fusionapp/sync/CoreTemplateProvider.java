@@ -107,7 +107,9 @@ public class CoreTemplateProvider extends ContentProvider {
             // Runtime scripts live at the APK root (lua/…) and in assets/lua; both feed app_lua.
             copyZipPrefix(context, "lua/", luaDir);
             copyAssetTree(context, "lua", luaDir);
+            deleteTree(fusionDir);
             copyZipPrefix(context, "assets/fusionproject/", fusionDir);
+            deleteTree(zipDirs[0]);
             for (int i = 0; i < ZIP_ASSETS.length; i++) {
                 unzipAsset(context, ZIP_ASSETS[i], zipDirs[i]);
             }
@@ -115,6 +117,20 @@ public class CoreTemplateProvider extends ContentProvider {
         } catch (Throwable ignored) {
             // Marker is written last, so a partial update is retried on next launch.
         }
+    }
+
+    /** Removes an app-managed resource tree before a full template refresh. */
+    private static void deleteTree(File file) {
+        if (file == null || !file.exists()) {
+            return;
+        }
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteTree(child);
+            }
+        }
+        file.delete();
     }
 
     /** Copies every {@code prefix}… entry of the installed APK into {@code target}. */

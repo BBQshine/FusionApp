@@ -490,4 +490,10 @@
     <item type="id" name="wrapper_rotate_by_angle" />
     <item type="id" name="wrapper_states" />
     <item type="id" name="zero_corner_chip" />
+    <item type="id" name="project_pin_badge" />
+    <item type="id" name="project_swipe_actions" />
+    <item type="id" name="project_action_pin" />
+    <item type="id" name="project_action_delete" />
+    <item type="id" name="project_card" />
+    <item type="id" name="project_card_content" />
 </resources>

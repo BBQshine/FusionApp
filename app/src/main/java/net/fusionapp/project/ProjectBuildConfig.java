@@ -167,9 +167,7 @@ public final class ProjectBuildConfig {
             config.apkPerformanceOptimize = prefs.getBoolean(KEY_APK_PERFORMANCE, false);
             config.dexMigration = prefs.getBoolean(KEY_DEX_MIGRATION, false);
             config.dexRepartition = prefs.getBoolean(KEY_DEX_REPARTITION, false);
-            if (!config.dexMigration) {
-                config.dexRepartition = false;
-            }
+            config.normalizeDependencies();
             config.luaToSo = prefs.getBoolean(KEY_LUA_TO_SO, false);
             config.autoInstall = prefs.getBoolean(KEY_AUTO_INSTALL, false);
         } catch (Throwable error) {
@@ -190,9 +188,7 @@ public final class ProjectBuildConfig {
                 config.apkPerformanceOptimize);
         config.dexMigration = json.optBoolean(KEY_DEX_MIGRATION, config.dexMigration);
         config.dexRepartition = json.optBoolean(KEY_DEX_REPARTITION, config.dexRepartition);
-        if (!config.dexMigration) {
-            config.dexRepartition = false;
-        }
+        config.normalizeDependencies();
         config.luaToSo = json.optBoolean(KEY_LUA_TO_SO, config.luaToSo);
         config.autoInstall = json.optBoolean(KEY_AUTO_INSTALL, config.autoInstall);
         return config;
@@ -239,6 +235,14 @@ public final class ProjectBuildConfig {
             //noinspection ResultOfMethodCallIgnored
             temp.delete();
             return false;
+        }
+    }
+
+    /** Cross-option rules that must also hold after loading old saved configs. */
+    void normalizeDependencies() {
+        if (!dexMigration) {
+            // DEX 重新划分 requires DEX 迁移.
+            dexRepartition = false;
         }
     }
 

@@ -232,4 +232,25 @@
     <color name="syntax_comment">#ff6b7c73</color>
     <color name="syntax_number">#ffa15c00</color>
     <color name="projectCardRippleColor">#1a000000</color>
+    <color name="project_card_bg">#ffefefef</color>
+    <color name="project_card_pinned_bg">#fff7f7f7</color>
+    <color name="project_pin_label_color">#ff4477e0</color>
+    <color name="project_action_pin_bg">#ff3b6edb</color>
+    <color name="project_action_delete_bg">#fff44336</color>
+    <color name="confirm_dialog_bg">#ffffffff</color>
+    <color name="confirm_dialog_title">#ff111111</color>
+    <color name="confirm_dialog_message">#ff666666</color>
+    <color name="confirm_dialog_cancel_bg">#ffefefef</color>
+    <color name="confirm_dialog_cancel_text">#ff222222</color>
+    <color name="confirm_dialog_positive_blue">#ff0072ff</color>
+    <color name="confirm_dialog_positive_red">#fff43443</color>
+    <color name="image_viewer_toolbar_bg">#ff999999</color>
+    <color name="image_viewer_switch_bg">#ffababab</color>
+    <color name="image_viewer_title">#ffffffff</color>
+    <color name="image_viewer_subtitle">#fff2f2f2</color>
+    <color name="image_viewer_background_white">#ffffffff</color>
+    <color name="image_viewer_background_black">#ff000000</color>
+    <color name="image_viewer_background_gray">#ff808080</color>
+    <color name="image_viewer_progress">#ff888888</color>
+    <color name="image_viewer_error">#ff888888</color>
 </resources>

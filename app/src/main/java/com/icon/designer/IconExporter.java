@@ -28,7 +28,9 @@ import java.util.Locale;
  *  - 文件名会成为项目 mImagesDir 下的资源名，禁止空格/中文/斜杠/冒号，且要带来源前缀，
  *    避免与内置图标同名导致「第二次点击不生效」。
  *
- * 因此本地图标与线上图标都统一成：material-icons/<local|online>/<分类>/ic_xxx_<hash>.svg
+ * 因此真正的矢量缓存统一成：material-icons/<local|online>/<分类>/ic_xxx_<hash>.svg。
+ * 项目侧把仓库图标复制到 images 时会栅格化成 24dp PNG，项目内文件名统一为
+ * .png；选择模式通过 {@link #cacheSvgForProject} 返回 .png 结尾的交接文件名。
  */
 public final class IconExporter {
 
@@ -55,10 +57,23 @@ public final class IconExporter {
     }
 
     /**
-     * 把图标写成 SVG 并返回 File。这是选择模式下唯一允许回传的产物。
+     * 把图标写成真正的 SVG 缓存并返回 File，供「制作图标」等设计器入口使用。
      * 失败（无外部存储 / IO 异常）返回 null —— 调用方据此【不】setResult。
      */
     public static File cacheSvg(Context ctx, IconEntry icon) {
+        return cacheSvg(ctx, icon, ".svg");
+    }
+
+    /**
+     * 项目选图场景的临时交接文件：内容仍是 SVG，供宿主的 EditorHelper 栅格化为
+     * 24dp PNG 后写入 project/images；文件名的 .png 仅用于让宿主按新命名规则
+     * 保存目标文件（内容识别仍按 material-icons 路径走 SVG 栅格化）。
+     */
+    public static File cacheSvgForProject(Context ctx, IconEntry icon) {
+        return cacheSvg(ctx, icon, ".png");
+    }
+
+    private static File cacheSvg(Context ctx, IconEntry icon, String suffix) {
         if (icon == null) return null;
         File base = materialIconsDir(ctx);
         if (base == null) return null;
@@ -70,7 +85,7 @@ public final class IconExporter {
 
         // 前缀区分来源；hash 保证不同图标即使重名也不互相覆盖，同一图标始终同一路径
         String name = (online ? "ic_on_" : "ic_local_") + safe(icon.name)
-                + "_" + shortHash(icon) + ".svg";
+                + "_" + shortHash(icon) + suffix;
         File out = new File(dir, name);
         return writeText(out, icon.toSvgXml()) ? out : null;
     }

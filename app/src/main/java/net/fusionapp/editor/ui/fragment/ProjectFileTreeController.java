@@ -34,6 +34,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import net.fusionapp.R;
+import net.fusionapp.core.loader.Loader;
 
 import java.io.File;
 import java.io.IOException;
@@ -192,8 +193,9 @@ public final class ProjectFileTreeController {
     private void appendChildren(File[] children, int depth, List<Node> out) {
         List<File> sorted = new ArrayList<>();
         for (File child : children) {
-            // .build is IDE-owned packaging metadata, not project content.
-            if (child != null && child.exists() && !".build".equals(child.getName())) {
+            // .build, the root app.json and each page's generated control/view
+            // JSON are IDE-owned project metadata, not ordinary editable files.
+            if (child != null && child.exists() && !isHiddenProjectMetadata(child)) {
                 sorted.add(child);
             }
         }
@@ -218,6 +220,45 @@ public final class ProjectFileTreeController {
                 }
             }
         }
+    }
+
+    /**
+     * Hides IDE-owned manifests from the tree while keeping the real files on
+     * disk: project-root app.json and pages/&lt;page&gt;/control.json plus
+     * view.json. Same-named files anywhere else (for example inside a page's
+     * assets folder) remain visible.
+     */
+    private boolean isHiddenProjectMetadata(File file) {
+        if (file == null || projectDir == null) {
+            return false;
+        }
+        if (".build".equals(file.getName())) {
+            return true;
+        }
+        if (!file.isFile()) {
+            return false;
+        }
+        File parent = file.getParentFile();
+        if (parent == null) {
+            return false;
+        }
+        if (Loader.CONFIG_APP.equals(file.getName())
+                && samePath(parent, projectDir)) {
+            return true;
+        }
+        if (!Loader.WEB_CONTROL.equals(file.getName())
+                && !Loader.VIEW_CONFIG_NAME.equals(file.getName())) {
+            return false;
+        }
+        return parent.getParentFile() != null
+                && samePath(parent.getParentFile(), new File(projectDir, "pages"));
+    }
+
+    private static boolean samePath(File left, File right) {
+        if (left == null || right == null) {
+            return false;
+        }
+        return left.getAbsolutePath().equals(right.getAbsolutePath());
     }
 
     private void expandAncestors(File file) {

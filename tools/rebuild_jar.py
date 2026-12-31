@@ -1,16 +1,19 @@
 """Rebuild app/libs/fusionapp-libs.jar from the pristine full jar.
 
-Order: strip recompiled classes + R classes, then apply the ASM patches
-(engine toast hook, RSASecurity key-dir removal, packager assets/icon.png removal,
-SSL dialog setMessage(int) fix, non-engine pager adapter cast fix,
-Lua callback exception fallback, per-page editor state, project list refresh,
-AgentWeb media permissions, AgentWeb video fullscreen immersive mode,
-project permission.xml bootstrap and packaging permission replacement,
-default new-project package prefix and its empty-name fallback, DEX migration hook),
-re-inject the full R$styleable (AGP only generates styleables used by app/libs,
-dropping the rest), and finally rename it to RStyleable so AGP's generated
+All former ASM patch targets are now Java source. Rebuild order: strip the
+recompiled classes listed in tools/compiled-classes.txt + R classes, re-inject
+the full R$styleable (AGP only generates styleables used by app/libs, dropping
+the rest), and finally rename it to RStyleable so AGP's generated
 net.fusionapp.R$styleable cannot shadow it.
+
+`steps` is intentionally empty. It remains for compatibility with the historical
+patch pipeline; every step is still verified to change at least one entry, so a
+patch whose target bytecode disappeared fails instead of silently leaving the old
+class. The remaining PatchSoraEdgeScroll.java (shared with patch_editor_aar.py) and
+RenameStyleable.java are compiled into build/tools on every run; no historical
+patch is applied to the jar.
 """
+import glob
 import os
 import subprocess
 import sys
@@ -27,7 +30,16 @@ ASM = ';'.join([
     os.path.join(ASM_LIB, 'asm-tree-9.5.jar'),
     os.path.join(ASM_LIB, 'asm-commons-9.5.jar'),
 ])
-COMPILED = os.path.join(ROOT, 'build', 'compiled-classes.txt')
+COMPILED = os.path.join(ROOT, 'tools', 'compiled-classes.txt')
+
+# Compile every patch from source on each run. The script used to rely on
+# precompiled build/tools classes, so a new Patch*.java was absent until compiled
+# by hand.
+os.makedirs(TOOLS, exist_ok=True)
+patch_sources = sorted(glob.glob(os.path.join(ROOT, 'tools', 'Patch*.java')))
+patch_sources.append(os.path.join(ROOT, 'tools', 'RenameStyleable.java'))
+subprocess.check_call(['javac', '-encoding', 'UTF-8', '-cp', ASM, '-d', TOOLS]
+                      + patch_sources)
 
 compiled = set()
 with open(COMPILED, encoding='utf-8') as fh:
@@ -81,45 +93,15 @@ with zipfile.ZipFile(FULL) as zin, zipfile.ZipFile(STRIPPED, 'w', zipfile.ZIP_DE
 print('stripped: source', dropped_source, 'R', dropped_r, 'sora-dupes', dropped_sora,
       'old-icon-designer', dropped_old_icon_designer)
 
+
+def changed_entries(before, after):
+    """Names of jar entries whose CRC/size differ (catches silent no-op patches)."""
+    with zipfile.ZipFile(before) as zin, zipfile.ZipFile(after) as zout:
+        old = {i.filename: (i.CRC, i.file_size) for i in zin.infolist()}
+        new = {i.filename: (i.CRC, i.file_size) for i in zout.infolist()}
+    return sorted(name for name in set(old) | set(new) if old.get(name) != new.get(name))
+
 steps = [
-    ('PatchEngineToast', 'jar-p1.jar'),
-    ('PatchRsaSecurity', 'jar-p2.jar'),
-    ('PatchBuilderAssetsIcon', 'jar-p3.jar'),
-    ('PatchSslErrorMessage', 'jar-p3-ssl.jar'),
-    ('PatchFusionUiCoreManager', 'jar-p3-pager.jar'),
-    ('PatchLuaCallbackFallback', 'jar-p3-callback.jar'),
-    ('PatchEditorPageState', 'jar-p3-editor-page-state.jar'),
-    ('PatchProjectListRefresh', 'jar-p3-project-list-refresh.jar'),
-    ('PatchAgentWebPermission', 'jar-p3-agentweb-permission.jar'),
-    ('PatchAgentWebVideoFullscreen', 'jar-p3-agentweb-video-fullscreen.jar'),
-    ('PatchProjectPermissionBootstrap', 'jar-p3-project-permission-bootstrap.jar'),
-    ('PatchManifestPermissionEntry', 'jar-p3-manifest-permission-entry.jar'),
-    ('PatchPackagingPermissionXml', 'jar-p3-packaging-permission-xml.jar'),
-    ('PatchPackagingGuard', 'jar-p3-packaging-guard.jar'),
-    ('PatchDefaultProjectPackage', 'jar-p3-default-project-package.jar'),
-    ('PatchDefaultProjectPackageFallback', 'jar-p3-default-project-package-fallback.jar'),
-    ('PatchDexMigration', 'jar-p3-dex-migration.jar'),
-    ('PatchMcpEntry', 'jar-p3-mcp-entry.jar'),
-    ('PatchAboutProjectUrl', 'jar-p3-about-project-url.jar'),
-    ('PatchIdeFusionActivityState', 'jar-p3-ide-fusion-state.jar'),
-    ('PatchLuaToSoHook', 'jar-p3-lua-to-so-hook.jar'),
-    ('PatchApkV2Signing', 'jar-p3-apk-v2-signing.jar'),
-    ('PatchMineManualRedirect', 'jar-p3-mine-manual-redirect.jar'),
-    ('PatchDexReadOnlyJar', 'jar-p3-dex-readonly.jar'),
-    ('PatchCglibDexReadOnlyJar', 'jar-p3-cglib-dex-readonly.jar'),
-    ('PatchPermissionReceiverFlags', 'jar-p3-permission-receiver-flags.jar'),
-    ('PatchStorageAccess', 'jar-p3-storage-access.jar'),
-    # Keep last: replaces project/c.f(File), after earlier permission.xml hook edits.
-    ('PatchPackagingManifestPreset', 'jar-p3-packaging-manifest-preset.jar'),
-    ('PatchProjectSigningFeature', 'jar-p3-project-signing-feature.jar'),
-    ('PatchPackagingModuleCleanup', 'jar-p3-packaging-module-cleanup.jar'),
-    ('PatchAppConfigManifestSync', 'jar-p3-app-config-manifest-sync.jar'),
-    ('PatchEditorRestoreGuard', 'jar-p3-editor-restore-guard.jar'),
-    ('PatchDeleteFileConfirm', 'jar-p3-delete-file-confirm.jar'),
-    ('PatchLuaDestroyGuard', 'jar-p3-lua-destroy-guard.jar'),
-    ('PatchProjectBuildUi', 'jar-p3-project-build-ui.jar'),
-    ('PatchEditorTabs', 'jar-p3-editor-tabs.jar'),
-    ('PatchProjectPin', 'jar-p3-project-pin.jar'),
 ]
 current = STRIPPED
 for cls, out_name in steps:
@@ -127,6 +109,13 @@ for cls, out_name in steps:
     subprocess.check_call([
         'java', '-cp', TOOLS + ';' + ASM, cls, current, out,
     ])
+    # A patch that no longer matches its target bytecode can silently produce an
+    # unchanged jar. Fail the rebuild instead of shipping an unpatched class.
+    changed = changed_entries(current, out)
+    if not changed:
+        raise SystemExit(
+            f'{cls}: patch made no changes; target bytecode probably changed')
+    print(f'{cls}: {len(changed)} class(es) changed')
     current = out
 
 if styleable_data is None:

@@ -20,7 +20,7 @@ public final class ProjectPageGuard {
     private static final String TAG = "FusionBuild";
     private static final String PREF_ENCRYPTION_LUA = "encryption_lua";
     private static final String PREF_PACKAGE_GUARD = "page_package_guard";
-    private static final String MARKER = "-- FusionApp package guard";
+    private static final String MARKER = PageGuardScript.MARKER;
     private static final byte[] MARKER_BYTES = MARKER.getBytes(java.nio.charset.StandardCharsets.UTF_8);
 
     private ProjectPageGuard() {
@@ -96,15 +96,11 @@ public final class ProjectPageGuard {
             if (startsWith(data, markerOffset, MARKER_BYTES)) {
                 return 0;
             }
-            String guard = MARKER + "\n"
-                    + "pcall(function()\n"
-                    + "  if activity.getPackageName() ~= \""
-                    + escapeLua(packageName) + "\" then\n"
-                    + "    activity.finish()\n"
-                    + "    os.exit()\n"
-                    + "    return\n"
-                    + "  end\n"
-                    + "end)\n";
+            // Fail-closed guard: only an explicit, successful package-name match lets
+            // the page continue. Missing activity / any exception / unexpected value
+            // all fall into the block branch. The script text lives in the pure
+            // PageGuardScript helper so it can be host-tested without Android.
+            String guard = PageGuardScript.build(packageName);
             byte[] guardBytes = guard.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             ByteArrayOutputStream output = new ByteArrayOutputStream(
                     data.length + guardBytes.length);
@@ -147,11 +143,6 @@ public final class ProjectPageGuard {
             }
         }
         return true;
-    }
-
-    private static String escapeLua(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"")
-                .replace("\r", "\\r").replace("\n", "\\n");
     }
 
     private static byte[] readAll(File file) throws Exception {

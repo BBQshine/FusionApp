@@ -22,7 +22,7 @@ import java.util.zip.ZipInputStream;
  * 从 assets/material-icons.zip 加载图标。
  *
  * 真实 zip 结构（已核对）：
- *   - 路径形如 \"category/icon_name\"，绝大多数图标文件【没有 .svg 后缀】
+ *   - 路径形如 \"category/icon_name.svg\"，所有图标文件统一带 .svg 后缀
  *   - 内容为标准 SVG，元素包含 path / circle / rect / polygon / g / defs / clipPath / use
  *   - viewBox 多数为 0 0 24 24，少数为 12 12（如 priority_high_12px）
  *
@@ -51,7 +51,7 @@ public class IconRepository {
     }
 
     /**
-     * 后台预热：988 个 SVG 解析在主线程做会明显卡首屏。
+     * 后台预热：972 个 SVG 解析在主线程做会明显卡首屏。
      * 调用方先显示占位/进度，回调后再构建列表视图（此时 get() 命中已加载实例，零耗时）。
      */
     public static void preload(Context ctx, final Runnable onDone) {
@@ -90,7 +90,8 @@ public class IconRepository {
                 if (parts.length < 2) continue;
                 String cat = parts[parts.length - 2];
 
-                // 只有真正以 .svg 结尾才去掉后缀；无后缀文件保持原名（不能砍 4 个字符！）
+                // 图标文件统一以 .svg 结尾；对外仍使用去后缀的逻辑图标名。保留无后缀
+                // 条目的兼容处理，避免未来替换素材包时误裁名称。
                 String name = parts[parts.length - 1];
                 if (name.toLowerCase(Locale.US).endsWith(".svg")) {
                     name = name.substring(0, name.length() - 4);

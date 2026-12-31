@@ -220,7 +220,7 @@ public final class McpIconTools {
                 + "icon_search(source=network) 返回的 ref");
     }
 
-    /** Deterministic, filesystem-safe filename for a generated network icon. */
+    /** Deterministic, filesystem-safe project .png filename for a generated network icon. */
     public static String networkIconFileName(IconEntry entry) {
         String base = entry.name == null ? "" : entry.name.replaceAll("[^A-Za-z0-9_-]+", "_");
         while (base.contains("__")) {

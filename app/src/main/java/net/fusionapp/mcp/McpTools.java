@@ -211,8 +211,9 @@ public final class McpTools {
                     "icon_search 返回的图标 id/ref，或项目 images 中已有的文件名"));
             TOOLS.add(new ToolSpec("icon_import", "导入图标", "把图标仓库图标导入项目 images",
                     "把 icon_search 找到的本地 Material 图标或网络 iconfont 图标渲染成项目 "
-                            + "images 下的 PNG 文件，也可传入项目 images 中已有文件名检查复用。"
-                            + "本地图标保持原来的 name 文件名；网络图标生成 iconfont_<name>_<hash>.png。"
+                            + "images 下的图标文件（PNG 内容），也可传入项目 images 中已有文件名检查复用。"
+                            + "仓库图标在项目 images 中统一使用 .png 文件名：本地 <name>.png，"
+                            + "网络 iconfont_<name>_<hash>.png。"
                             + "返回 fileName/path 可直接用于顶栏菜单、页面标签或 Lua 布局的图片引用。",
                     schema(iconImportProps, "project", "icon"), false, false));
 
@@ -2539,7 +2540,7 @@ public final class McpTools {
                     + "或传入项目 images 中已有的文件名。");
         }
         String fileName = networkSource
-                ? McpIconTools.networkIconFileName(entry) : entry.name;
+                ? McpIconTools.networkIconFileName(entry) : entry.name + ".png";
         if (!isSafeFileName(fileName)) {
             throw new IllegalArgumentException("图标文件名不安全: " + fileName);
         }
@@ -2567,9 +2568,16 @@ public final class McpTools {
         } catch (Throwable error) {
             throw new IllegalStateException("无法加载内置 Material 图标库: " + message(error));
         }
+        String nameSpec = spec;
+        String lowerSpec = nameSpec.toLowerCase(Locale.US);
+        if (lowerSpec.endsWith(".svg")) {
+            nameSpec = nameSpec.substring(0, nameSpec.length() - 4);
+        } else if (lowerSpec.endsWith(".png")) {
+            nameSpec = nameSpec.substring(0, nameSpec.length() - 4);
+        }
         for (IconEntry entry : repository.getAll()) {
-            if (spec.equalsIgnoreCase(entry.name)
-                    || (entry.category + "/" + entry.name).equalsIgnoreCase(spec)) {
+            if (nameSpec.equalsIgnoreCase(entry.name)
+                    || (entry.category + "/" + entry.name).equalsIgnoreCase(nameSpec)) {
                 return entry;
             }
         }

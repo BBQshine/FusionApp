@@ -24,10 +24,12 @@ import android.view.LayoutInflater;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -50,8 +52,14 @@ import net.fusionapp.project.g;
 import net.fusionapp.ui.view.Material3Switch;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Per-project packaging flow opened by the project drawer's 打包 entry.
@@ -98,6 +106,10 @@ public final class ProjectBuildUi {
 
     private BottomSheetDialog configDialog;
     private BottomSheetDialog logDialog;
+    private NestedScrollView pendingLogScrollView;
+    private ViewTreeObserver.OnPreDrawListener pendingLogScrollListener;
+    private boolean logFollowTail;
+    private boolean logScrollingProgrammatically;
     private OptionRow guardRow;
     private OptionRow repartitionRow;
     private File outputApkFile;
@@ -105,6 +117,7 @@ public final class ProjectBuildUi {
     private boolean building;
     private boolean finished;
     private boolean success;
+    private int buildProgress;
 
     private int colorSurface;
     private int colorCard;
@@ -542,6 +555,7 @@ public final class ProjectBuildUi {
         building = true;
         finished = false;
         success = false;
+        buildProgress = 0;
         ProjectBuildConfig.activate(buildSnapshot);
         ProjectBuildEvents.setSink(new ProjectBuildEvents.Sink() {
             @Override
@@ -560,7 +574,7 @@ public final class ProjectBuildUi {
         showLogDialog();
         logLines.add(projectDir.getAbsolutePath());
         logLines.add("打包配置：" + configSummary(buildSnapshot));
-        renderLog(false);
+        renderLog();
         try {
             Object luaSupport = activity.getLuaSupport();
             net.fusionapp.project.c builder = new net.fusionapp.project.c(
@@ -637,6 +651,9 @@ public final class ProjectBuildUi {
         // Copy to the user-selected APK output folder (SAF) off the main thread.
         // Returns null when no custom folder is configured, so the default output
         // directory behaviour is unchanged.
+        if (ok && net.fusionapp.project.ApkOutputFolder.getTreeUri(activity) != null) {
+            ProjectBuildEvents.log("正在输出 APK 到自定义文件夹…");
+        }
         final String customOutputLog = ok
                 ? net.fusionapp.project.ApkOutputFolder.export(activity, file, file.getName())
                 : null;
@@ -663,11 +680,14 @@ public final class ProjectBuildUi {
         finished = true;
         building = false;
         success = ok;
+        if (ok) {
+            buildProgress = 100;
+        }
         ProjectBuildConfig.clearActive();
         ProjectBuildEvents.clearSink();
         sBuilding = null;
         updateLogFooter();
-        renderLog(true);
+        renderLog();
         if (ok && buildSnapshot != null && buildSnapshot.autoInstall) {
             install(output);
         } else if (!isLogShowing()) {
@@ -719,6 +739,7 @@ public final class ProjectBuildUi {
         if (isLogShowing() || activity.isFinishing()) {
             return;
         }
+        cancelPendingLogScroll();
         logDialog = new BottomSheetDialog(activity);
         View root = LayoutInflater.from(activity).inflate(R.layout.dialog_project_build_log, null);
         loadColors(root);
@@ -730,8 +751,14 @@ public final class ProjectBuildUi {
                 colorCard, colorTextPrimary);
         styleButton((MaterialButton) root.findViewById(R.id.build_log_primary),
                 colorAccent, onAccentColor());
-        View scroll = root.findViewById(R.id.build_log_scroll);
+        MaterialButton saveLog = (MaterialButton) root.findViewById(R.id.build_log_save_log);
+        if (saveLog != null) {
+            saveLog.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+            saveLog.setTextColor(colorAccent);
+        }
+        NestedScrollView scroll = (NestedScrollView) root.findViewById(R.id.build_log_scroll);
         scroll.setBackground(rounded(colorCard, 18));
+        installLogFollowTracking(root, scroll);
         root.findViewById(R.id.build_log_secondary).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -766,24 +793,36 @@ public final class ProjectBuildUi {
                 }
             }
         });
+        if (saveLog != null) {
+            saveLog.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    saveAndShareLog();
+                }
+            });
+        }
         logDialog.setContentView(root);
         logDialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
             @Override
             public void onShow(android.content.DialogInterface dialog) {
                 applyBottomSheetNavigationBar(logDialog, root);
                 expandSheet(logDialog);
-                renderLog(true);
+                renderLog();
             }
         });
         logDialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
             @Override
             public void onDismiss(android.content.DialogInterface dialog) {
+                cancelPendingLogScroll();
+                logFollowTail = false;
+                logScrollingProgrammatically = false;
                 logDialog = null;
             }
         });
         logDialog.show();
         updateLogFooter();
-        renderLog(true);
+        updateProgressView();
+        renderLog();
     }
 
     private void updateLogFooter() {
@@ -800,7 +839,7 @@ public final class ProjectBuildUi {
         int statusColor;
         String statusText;
         if (building) {
-            statusText = "打包中…";
+            statusText = buildProgress > 0 ? "打包中 " + buildProgress + "%" : "打包中…";
             statusColor = colorAccent;
             secondary.setText("后台运行");
             secondary.setEnabled(true);
@@ -834,6 +873,11 @@ public final class ProjectBuildUi {
         status.setText(statusText);
         status.setTextColor(statusColor);
         status.setBackground(rounded(ColorUtils.setAlphaComponent(statusColor, 38), 20));
+        ProgressBar progress = (ProgressBar) logDialog.findViewById(R.id.build_log_progress);
+        if (progress != null) {
+            progress.setProgress(Math.max(0, Math.min(100, buildProgress)));
+            progress.setProgressTintList(ColorStateList.valueOf(statusColor));
+        }
         styleButton(secondary, colorCard, colorTextPrimary);
         styleButton(share, colorCard, colorTextPrimary);
         styleButton(primary, colorAccent, onAccentColor());
@@ -844,10 +888,118 @@ public final class ProjectBuildUi {
             return;
         }
         logLines.add(line);
-        renderLog(true);
+        advanceProgress(line);
+        renderLog();
+        updateProgressView();
     }
 
-    private void renderLog(boolean scrollToEnd) {
+    /** Advances the progress by log milestone; it never moves backwards. */
+    private void advanceProgress(String line) {
+        int target = buildProgress;
+        if (line.startsWith("▶ 解压模板")) {
+            target = 5;
+        } else if (line.startsWith("▶ 编译 AndroidManifest")) {
+            target = 15;
+        } else if (line.startsWith("AndroidManifest.xml 编译完成")) {
+            target = 20;
+        } else if (line.startsWith("▶ 资源清理优化")) {
+            target = 22;
+        } else if (line.startsWith("DEX 迁移")) {
+            target = 30;
+        } else if (line.startsWith("DEX 重新划分")) {
+            target = 35;
+        } else if (line.startsWith("配置 Base64")) {
+            target = 40;
+        } else if (line.startsWith("应用与主题 Base64")) {
+            target = 42;
+        } else if (line.startsWith("页面安全校验")) {
+            target = 45;
+        } else if (line.startsWith("▶ 编译并加密 Lua")) {
+            target = 48;
+        } else if (line.startsWith("Lua 转 SO：正在")) {
+            target = 52;
+        } else if (line.startsWith("Lua 转 SO：已生成")) {
+            target = 70;
+        } else if (line.startsWith("▶ 生成 APK")) {
+            target = 60;
+        } else if (line.startsWith("APK 性能优化")) {
+            target = 80;
+        } else if (line.startsWith("▶ 对齐并签名 APK")) {
+            target = 75;
+        } else if (line.startsWith("APK 对齐完成")) {
+            target = 86;
+        } else if (line.startsWith("APK 签名：")) {
+            target = 90;
+        } else if (line.startsWith("APK 签名完成")) {
+            target = 95;
+        } else if (line.startsWith("正在输出 APK 到自定义文件夹")) {
+            target = 97;
+        } else if (line.startsWith("打包成功")) {
+            target = 100;
+        }
+        if (target > buildProgress) {
+            buildProgress = target;
+        }
+    }
+
+    private void updateProgressView() {
+        if (logDialog == null) {
+            return;
+        }
+        ProgressBar bar = (ProgressBar) logDialog.findViewById(R.id.build_log_progress);
+        if (bar != null) {
+            bar.setProgress(Math.max(0, Math.min(100, buildProgress)));
+        }
+        if (building) {
+            TextView status = (TextView) logDialog.findViewById(R.id.build_log_status);
+            if (status != null) {
+                status.setText(buildProgress > 0
+                        ? "打包中 " + buildProgress + "%" : "打包中…");
+            }
+        }
+    }
+
+    /** Writes the current log to the app's external files dir and shares it as text. */
+    private void saveAndShareLog() {
+        try {
+            File base = activity.getExternalFilesDir(null);
+            if (base == null) {
+                base = activity.getFilesDir();
+            }
+            File dir = new File(base, "logs");
+            if (!dir.exists() && !dir.mkdirs()) {
+                throw new IOException("无法创建日志目录");
+            }
+            String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
+                    .format(new Date());
+            File file = new File(dir, projectDir.getName() + "_build_" + stamp + ".log");
+            StringBuilder builder = new StringBuilder();
+            for (String line : logLines) {
+                builder.append(line).append('\n');
+            }
+            try (FileOutputStream output = new FileOutputStream(file)) {
+                output.write(builder.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            Toast.makeText(activity, "日志已保存：" + file.getAbsolutePath(),
+                    Toast.LENGTH_LONG).show();
+            Uri uri = FileProvider.getUriForFile(activity,
+                    "net.fusionapp.FileProvider", file);
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType("text/plain");
+            share.putExtra(Intent.EXTRA_STREAM, uri);
+            share.putExtra(Intent.EXTRA_SUBJECT, file.getName());
+            share.putExtra(Intent.EXTRA_TEXT, builder.toString());
+            share.setClipData(ClipData.newUri(activity.getContentResolver(),
+                    file.getName(), uri));
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(Intent.createChooser(share, "分享打包日志"));
+        } catch (Throwable error) {
+            Toast.makeText(activity, "无法保存日志：" + error.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void renderLog() {
         if (logDialog == null) {
             return;
         }
@@ -888,19 +1040,116 @@ public final class ProjectBuildUi {
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
-        // Keep following live output only while the reader is already at the end.
-        // If they scrolled up to inspect earlier lines, do not yank them back down
-        // whenever the build appends another line.
-        boolean followTail = scrollToEnd && isLogAtBottom(scroll);
         view.setText(text);
-        if (followTail) {
-            scroll.post(new Runnable() {
-                @Override
-                public void run() {
-                    scroll.fullScroll(View.FOCUS_DOWN);
-                }
-            });
+        if (logFollowTail) {
+            scrollLogToEndAfterLayout(scroll);
         }
+    }
+
+    /**
+     * Keeps one explicit follow-tail state per dialog. Probing isLogAtBottom()
+     * at every render raced with TextView layout and the BottomSheet's height
+     * changes, and could stop following in the middle of a build. Only a real
+     * user scroll changes this state; programmatic scrolls do not.
+     */
+    private void installLogFollowTracking(View root, final NestedScrollView scroll) {
+        logFollowTail = true;
+        logScrollingProgrammatically = false;
+        scroll.setOnScrollChangeListener(new NestedScrollView.OnScrollChangeListener() {
+            @Override
+            public void onScrollChange(NestedScrollView v, int scrollX, int scrollY,
+                                       int oldScrollX, int oldScrollY) {
+                if (!logScrollingProgrammatically) {
+                    logFollowTail = isLogAtBottom(v);
+                }
+            }
+        });
+        View.OnLayoutChangeListener layoutListener = new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (logFollowTail) {
+                    scrollLogToEndAfterLayout(scroll);
+                }
+            }
+        };
+        scroll.addOnLayoutChangeListener(layoutListener);
+        View text = root.findViewById(R.id.build_log_text);
+        if (text != null) {
+            text.addOnLayoutChangeListener(layoutListener);
+        }
+    }
+
+    private void scrollLogToBottom(NestedScrollView scroll) {
+        View content = scroll.getChildAt(0);
+        if (content == null) {
+            return;
+        }
+        int bottom = content.getBottom() + scroll.getPaddingBottom();
+        ViewGroup.LayoutParams params = content.getLayoutParams();
+        if (params instanceof ViewGroup.MarginLayoutParams) {
+            bottom += ((ViewGroup.MarginLayoutParams) params).bottomMargin;
+        }
+        int targetY = Math.max(0, bottom - scroll.getHeight());
+        logScrollingProgrammatically = true;
+        try {
+            // fullScroll() is animated in this AndroidX version. During its
+            // intermediate frames the scroll listener cannot tell that this is
+            // programmatic, marks the log as scrolled-up, and auto-follow stops.
+            // A direct scrollTo reaches the newest line in the same frame.
+            scroll.scrollTo(0, targetY);
+        } finally {
+            logScrollingProgrammatically = false;
+        }
+    }
+
+    /**
+     * TextView#setText schedules a layout pass. A plain post() can run before that
+     * pass and fullScroll() would then use the old content height, leaving newly
+     * appended lines below the viewport. Wait for pre-draw, when the new bounds are
+     * available, and scroll once for the whole batch of pending log updates.
+     */
+    private void scrollLogToEndAfterLayout(final NestedScrollView scroll) {
+        if (pendingLogScrollListener != null) {
+            return;
+        }
+        final ViewTreeObserver observer = scroll.getViewTreeObserver();
+        if (!observer.isAlive()) {
+            if (logFollowTail) {
+                scrollLogToBottom(scroll);
+            }
+            return;
+        }
+        pendingLogScrollView = scroll;
+        pendingLogScrollListener = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (pendingLogScrollListener == this) {
+                    ViewTreeObserver current = scroll.getViewTreeObserver();
+                    if (current.isAlive()) {
+                        current.removeOnPreDrawListener(this);
+                    }
+                    pendingLogScrollListener = null;
+                    pendingLogScrollView = null;
+                }
+                if (logDialog != null && logFollowTail) {
+                    scrollLogToBottom(scroll);
+                }
+                return true;
+            }
+        };
+        observer.addOnPreDrawListener(pendingLogScrollListener);
+    }
+
+    private void cancelPendingLogScroll() {
+        if (pendingLogScrollListener != null && pendingLogScrollView != null) {
+            ViewTreeObserver observer = pendingLogScrollView.getViewTreeObserver();
+            if (observer.isAlive()) {
+                observer.removeOnPreDrawListener(pendingLogScrollListener);
+            }
+        }
+        pendingLogScrollListener = null;
+        pendingLogScrollView = null;
     }
 
     private boolean isLogAtBottom(NestedScrollView scroll) {

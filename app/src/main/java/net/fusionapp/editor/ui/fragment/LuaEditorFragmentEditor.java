@@ -1044,6 +1044,12 @@ public class LuaEditorFragmentEditor extends s {
                         return;
                     }
                 }
+                if (net.fusionapp.editor.ui.activity.ImageViewerActivity.isImageFile(file)) {
+                    closeProjectTreeSurface(panelId);
+                    net.fusionapp.editor.ui.activity.ImageViewerActivity
+                            .open(requireActivity(), file);
+                    return;
+                }
                 if (file.equals(LuaEditorFragmentEditor.this.f2433f)) {
                     closeProjectTreeSurface(panelId);
                     return;

@@ -7,16 +7,16 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.AttributeSet;
-import android.view.ActionMode;
+import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.Menu;
-import android.view.MenuItem;
+import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.preference.PreferenceManager;
@@ -166,6 +166,7 @@ public class LuaEditor extends FrameLayout {
             editor.setIndentGuideColor(EditorColorStore.originalIndentGuideColor(dark));
         }
         appliedColorRevision = EditorColorStore.revision();
+        styleInlineSearchBar();
     }
 
     /** Called when returning from the palette activity, or after a theme change. */
@@ -462,6 +463,7 @@ public class LuaEditor extends FrameLayout {
                 out = formatted.toString();
             }
             if (out.equals(src)) {
+                Toast.makeText(getContext(), "已格式化", Toast.LENGTH_SHORT).show();
                 return;
             }
             int scrollX = editor.getOffsetX();
@@ -474,6 +476,7 @@ public class LuaEditor extends FrameLayout {
             editor.setSelection(line, col, false);
             editor.getScroller().startScroll(scrollX, scrollY, 0, 0, 0);
             editor.invalidate();
+            Toast.makeText(getContext(), "已格式化", Toast.LENGTH_SHORT).show();
         } catch (Throwable ignored) {
         }
     }
@@ -502,136 +505,240 @@ public class LuaEditor extends FrameLayout {
     // ------------------------------------------------------------------ 搜索 / 跳行
 
     public void e1() {
-        startActionMode(new SearchAction(), ActionMode.TYPE_PRIMARY);
+        showInlineSearch(false);
     }
 
     public void g1() {
-        startActionMode(new GotoAction(), ActionMode.TYPE_PRIMARY);
+        showInlineSearch(true);
     }
 
-    private EditText createInput(int inputType, String hint) {
-        EditText input = new EditText(getContext());
-        input.setSingleLine(true);
-        input.setInputType(inputType);
-        input.setHint(hint);
-        input.setTextSize(15f);
-        // The action-mode bar follows the IDE's day/night theme. Keep the search
-        // query and line-number input readable in both modes instead of using
-        // the old fixed light text color (which vanished in day mode).
-        input.setTextColor(dark ? 0xFFE8E8E8 : 0xFF1B1B1B);
-        input.setHintTextColor(dark ? 0xFF9A9A9A : 0xFF666666);
-        input.setBackgroundColor(0x00000000);
-        return input;
+    // ------------------------------------------------------------------
+    // Inline search / goto bar.
+    //
+    // The old implementation used startActionMode() with a custom EditText.
+    // AppCompat then inserts an action-mode bar above the whole EditorActivity
+    // (and its white background showed up as a blank strip pushing the toolbar
+    // down, flashing while opening/closing search). The bar below lives inside
+    // this editor view, follows the editor's day/night colors and is simply
+    // hidden/shown without any system action-mode window.
+    // ------------------------------------------------------------------
+    private LinearLayout inlineSearchBar;
+    private EditText inlineSearchInput;
+    private TextView inlineSearchPrev;
+    private TextView inlineSearchNext;
+    private TextView inlineSearchGo;
+    private TextView inlineSearchClose;
+    private boolean inlineSearchGotoMode;
+    private boolean inlineSearchShowing;
+    private int inlineSavedScrollX;
+    private int inlineSavedScrollY;
+
+    private int inlineDp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private final class SearchAction implements ActionMode.Callback {
-        private EditText input;
-
-        @Override
-        public boolean onCreateActionMode(ActionMode mode, Menu menu) {
-            input = createInput(InputType.TYPE_CLASS_TEXT, "搜索");
-            mode.setCustomView(input);
-            input.addTextChangedListener(new TextWatcher() {
+    private void showInlineSearch(boolean gotoMode) {
+        try {
+            ensureInlineSearchBar();
+            if (inlineSearchShowing && inlineSearchGotoMode == gotoMode) {
+                hideInlineSearch();
+                return;
+            }
+            inlineSearchGotoMode = gotoMode;
+            inlineSearchShowing = true;
+            inlineSavedScrollX = editor.getOffsetX();
+            inlineSavedScrollY = editor.getOffsetY();
+            styleInlineSearchBar();
+            inlineSearchBar.setVisibility(View.VISIBLE);
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) editor.getLayoutParams();
+            lp.topMargin = inlineDp(48);
+            editor.setLayoutParams(lp);
+            inlineSearchPrev.setVisibility(gotoMode ? View.GONE : View.VISIBLE);
+            inlineSearchNext.setVisibility(gotoMode ? View.GONE : View.VISIBLE);
+            inlineSearchGo.setVisibility(gotoMode ? View.VISIBLE : View.GONE);
+            inlineSearchInput.setText("");
+            inlineSearchInput.setInputType(gotoMode
+                    ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_TEXT);
+            inlineSearchInput.setHint(gotoMode ? "行号" : "搜索");
+            inlineSearchInput.requestFocus();
+            inlineSearchInput.postDelayed(new Runnable() {
                 @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                }
-
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {
-                }
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                    String query = s.toString();
-                    if (query.isEmpty()) {
-                        editor.getSearcher().stopSearch();
-                    } else {
-                        editor.getSearcher().search(query,
-                                new EditorSearcher.SearchOptions(false, false));
+                public void run() {
+                    if (inlineSearchInput != null && inlineSearchShowing) {
+                        InputMethodManager imm = (InputMethodManager) getContext()
+                                .getSystemService(Context.INPUT_METHOD_SERVICE);
+                        if (imm != null) {
+                            imm.showSoftInput(inlineSearchInput,
+                                    InputMethodManager.SHOW_IMPLICIT);
+                        }
                     }
                 }
-            });
-            return true;
-        }
-
-        @Override
-        public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
-            menu.clear();
-            menu.add(0, 1, 0, "上一个");
-            menu.add(0, 2, 1, "下一个");
-            return true;
-        }
-
-        @Override
-        public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-            int id = item.getItemId();
-            if (id != 1 && id != 2) {
-                return false;
-            }
-            // 搜索框为空时 afterTextChanged 会 stopSearch()，此时 Searcher 没有 pattern；
-            // 直接 gotoPrevious/gotoNext 会抛 IllegalStateException: pattern not set。
-            EditorSearcher searcher = editor.getSearcher();
-            if (!searcher.hasQuery()) {
-                return true;
-            }
-            if (id == 1) {
-                searcher.gotoPrevious();
-            } else {
-                searcher.gotoNext();
-            }
-            return true;
-        }
-
-        @Override
-        public void onDestroyActionMode(ActionMode mode) {
-            editor.getSearcher().stopSearch();
+            }, 80);
+        } catch (Throwable ignored) {
         }
     }
 
-    private final class GotoAction implements ActionMode.Callback {
-        private EditText input;
-
-        @Override
-        public boolean onCreateActionMode(ActionMode mode, Menu menu) {
-            input = createInput(InputType.TYPE_CLASS_NUMBER, "行号");
-            mode.setCustomView(input);
-            input.setOnEditorActionListener((v, actionId, event) -> {
-                if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_GO) {
-                    jumpToParsedLine(mode);
-                    return true;
+    private void hideInlineSearch() {
+        if (!inlineSearchShowing) {
+            return;
+        }
+        inlineSearchShowing = false;
+        try {
+            if (inlineSearchBar != null) {
+                inlineSearchBar.setVisibility(View.GONE);
+            }
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) editor.getLayoutParams();
+            lp.topMargin = 0;
+            editor.setLayoutParams(lp);
+            editor.getScroller().startScroll(inlineSavedScrollX, inlineSavedScrollY, 0, 0, 0);
+            editor.invalidate();
+            if (inlineSearchInput != null) {
+                inlineSearchInput.setText("");
+                inlineSearchInput.clearFocus();
+                InputMethodManager imm = (InputMethodManager) getContext()
+                        .getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null && inlineSearchInput.getWindowToken() != null) {
+                    imm.hideSoftInputFromWindow(inlineSearchInput.getWindowToken(), 0);
                 }
-                return false;
-            });
-            return true;
+            }
+            editor.getSearcher().stopSearch();
+            editor.requestFocus();
+        } catch (Throwable ignored) {
         }
+    }
 
-        @Override
-        public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
-            menu.clear();
-            menu.add(0, 3, 0, "跳转");
-            return true;
+    private TextView makeInlineBarButton(Context context, String label, float textSizeSp) {
+        TextView button = new TextView(context);
+        button.setText(label);
+        button.setTextSize(textSizeSp);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(inlineDp(10), 0, inlineDp(10), 0);
+        button.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        button.setClickable(true);
+        button.setFocusable(true);
+        return button;
+    }
+
+    private void ensureInlineSearchBar() {
+        if (inlineSearchBar != null || getContext() == null) {
+            return;
         }
+        Context context = getContext();
+        LinearLayout bar = new LinearLayout(context);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(inlineDp(12), 0, inlineDp(2), 0);
+        FrameLayout.LayoutParams barParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, inlineDp(48));
+        barParams.gravity = Gravity.TOP;
+        bar.setLayoutParams(barParams);
 
-        @Override
-        public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-            if (item.getItemId() == 3) {
-                jumpToParsedLine(mode);
+        EditText input = new EditText(context);
+        input.setSingleLine(true);
+        input.setBackgroundColor(0x00000000);
+        input.setTextSize(15f);
+        input.setPadding(inlineDp(4), 0, inlineDp(4), 0);
+        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        bar.addView(input, inputParams);
+
+        final TextView prev = makeInlineBarButton(context, "上一个", 14f);
+        final TextView next = makeInlineBarButton(context, "下一个", 14f);
+        final TextView go = makeInlineBarButton(context, "跳转", 14f);
+        final TextView close = makeInlineBarButton(context, "×", 20f);
+        bar.addView(prev);
+        bar.addView(next);
+        bar.addView(go);
+        bar.addView(close);
+
+        input.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (inlineSearchGotoMode) {
+                    return;
+                }
+                String query = s == null ? "" : s.toString();
+                if (query.isEmpty()) {
+                    editor.getSearcher().stopSearch();
+                } else {
+                    editor.getSearcher().search(query,
+                            new EditorSearcher.SearchOptions(false, false));
+                }
+            }
+        });
+        input.setOnEditorActionListener((v, actionId, event) -> {
+            if (inlineSearchGotoMode) {
+                jumpToInlineGoto();
                 return true;
             }
             return false;
-        }
-
-        private void jumpToParsedLine(ActionMode mode) {
-            try {
-                int line = Integer.parseInt(input.getText().toString().trim());
-                jumpToLine(line - 1);
-            } catch (NumberFormatException ignored) {
+        });
+        prev.setOnClickListener(v -> {
+            EditorSearcher searcher = editor.getSearcher();
+            if (searcher.hasQuery()) {
+                searcher.gotoPrevious();
             }
-            mode.finish();
-        }
+        });
+        next.setOnClickListener(v -> {
+            EditorSearcher searcher = editor.getSearcher();
+            if (searcher.hasQuery()) {
+                searcher.gotoNext();
+            }
+        });
+        go.setOnClickListener(v -> jumpToInlineGoto());
+        close.setOnClickListener(v -> hideInlineSearch());
 
-        @Override
-        public void onDestroyActionMode(ActionMode mode) {
+        inlineSearchBar = bar;
+        inlineSearchInput = input;
+        inlineSearchPrev = prev;
+        inlineSearchNext = next;
+        inlineSearchGo = go;
+        inlineSearchClose = close;
+        addView(bar);
+        bar.setVisibility(View.GONE);
+    }
+
+    private void jumpToInlineGoto() {
+        try {
+            int line = Integer.parseInt(inlineSearchInput.getText().toString().trim());
+            jumpToLine(line - 1);
+        } catch (NumberFormatException ignored) {
+        }
+        hideInlineSearch();
+    }
+
+    private void styleInlineSearchBar() {
+        if (inlineSearchBar == null) {
+            return;
+        }
+        int background = dark ? 0xFF2C2C2C : 0xFFF3F3F3;
+        int textColor = dark ? 0xFFE8E8E8 : 0xFF1B1B1B;
+        int hintColor = dark ? 0xFF9A9A9A : 0xFF666666;
+        inlineSearchBar.setBackgroundColor(background);
+        if (inlineSearchInput != null) {
+            inlineSearchInput.setTextColor(textColor);
+            inlineSearchInput.setHintTextColor(hintColor);
+        }
+        if (inlineSearchPrev != null) {
+            inlineSearchPrev.setTextColor(textColor);
+        }
+        if (inlineSearchNext != null) {
+            inlineSearchNext.setTextColor(textColor);
+        }
+        if (inlineSearchGo != null) {
+            inlineSearchGo.setTextColor(textColor);
+        }
+        if (inlineSearchClose != null) {
+            inlineSearchClose.setTextColor(textColor);
         }
     }
 
