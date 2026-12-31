@@ -2,7 +2,7 @@
 
 ![visitors](https://visitor-badge.laobi.icu/badge?page_id=BBQshine.FusionApp)
 
-# FusionApp 2.1.11
+# FusionApp 2.1.12
 
 **逆向重建的 Android Studio 工程** — 从官方混淆 APK 还原出可编译、可安装、可运行的完整 Gradle 项目
 
@@ -20,7 +20,7 @@
 
 FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在手机上新建工程、编写 Lua 代码与界面配置，然后一键打包成独立的 APK。
 
-本仓库是 **FusionApp 2.1.11**（包名 `net.fusionapp`，versionCode 50，targetSdk 34）的完整逆向重建工程。最初基于官方 **2.0.0-beta8.7.2**（versionCode 27）APK 还原，随后持续修复并升级；官方包经过 R8 混淆与裁剪，本项目以原版 APK 为基准，还原了资源、清单、Lua 脚本和可编译源码。**自 r40 起所有 37 个 ASM 补丁已全部退役：原补丁目标与其余高价值类已还原为 Java 源码（428 个 `.java`，512 个类从 jar 剥离），`rebuild_jar.py` 的补丁 steps 为空。** 目标不是“能看的反编译文本”，而是 **能直接用 Android Studio 打开、Sync、编译、安装运行** 的工程。
+本仓库是 **FusionApp 2.1.12**（包名 `net.fusionapp`，versionCode 51，targetSdk 34）的完整逆向重建工程。最初基于官方 **2.0.0-beta8.7.2**（versionCode 27）APK 还原，随后持续修复并升级；官方包经过 R8 混淆与裁剪，本项目以原版 APK 为基准，还原了资源、清单、Lua 脚本和可编译源码。**自 r40 起所有 37 个 ASM 补丁已全部退役：原补丁目标与其余高价值类已还原为 Java 源码（431 个 `.java`，512 个类从 jar 剥离），`rebuild_jar.py` 的补丁 steps 为空。** 目标不是“能看的反编译文本”，而是 **能直接用 Android Studio 打开、Sync、编译、安装运行** 的工程。
 
 - 🧱 两个模块：`app`（IDE 本体）+ `template`（打包模板）
 - ✅ `gradlew :app:assembleDebug` 构建通过，资源 ID / Lua / 清单 / 组件与原包逐项对齐
@@ -37,8 +37,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 能力 | 说明 |
 | --- | --- |
-| 工程管理 | 新建 / 打开 / 导入工程；页面（`pages/*/main.lua`，页面名支持中文 / Unicode 字母数字与 `_` / `-`）、`view.json`、`control.json`、主题（`theme/*.json`）、应用图标；首页项目卡片长按菜单新增“置顶 / 取消置顶”，置顶项目排最前，取消后恢复原修改时间顺序；置顶卡片右上角蓝色“置顶”文字 + 更浅卡片底色（日 / 夜）；卡片左滑露出蓝色“置顶 / 取消置顶”+ 红色“删除”按钮；置顶 / 取消置顶 / 删除均弹居中胶囊确认框 |
-| 项目回收站 | 删除工程先进回收站（默认 `files/.recycle`），Snackbar 可撤销；设置 → 回收站可查看 / 恢复 / 永久删除；回收站位置用 SAF 文件夹选择（默认 / 重新选择 / 恢复默认，迁移已有回收项，失败回滚）；永久删除二次确认 |
+| 工程管理 | 新建 / 打开 / 导入工程；页面（`pages/*/main.lua`，页面名支持中文 / Unicode 字母数字与 `_` / `-`）、`view.json`、`control.json`、主题（`theme/*.json`）、应用图标；首页项目卡片长按菜单新增“置顶 / 取消置顶”，置顶项目排最前，取消后恢复原修改时间顺序；置顶卡片右上角蓝色“置顶”文字 + 更浅卡片底色（日 / 夜）；卡片左滑露出蓝色“置顶 / 取消置顶”+ 红色“删除”按钮；置顶 / 取消置顶 / 删除均弹居中胶囊确认框；首页列表新增“置顶 N / 全部 M”分组标题（#267）；主页溢出菜单新增“导入模块”（#270） |
+| 项目回收站 | 删除工程先进回收站（默认 `files/.recycle`），Snackbar 可撤销；设置 → 回收站可查看 / 恢复 / 永久删除；回收站位置用 SAF 文件夹选择（默认 / 重新选择 / 恢复默认，迁移已有回收项，失败回滚）；永久删除二次确认；溢出菜单新增“清空回收站”（空回收站直接 Toast；1 项复用原单项目永久删除确认；多项汇总确认后逐个永久删除并统计失败）（#268） |
 | 图片查看 | 代码编辑器文件树点图片（png / jpg / jpeg / gif / webp / bmp / heic / heif 等）打开独立 `ImageViewerActivity`：顶部灰栏显示文件名、修改时间、大小、像素尺寸；图片小图原尺寸居中 / 大图等比缩放；右上按钮切换白 / 黑 / 灰背景（导航栏同步），无溢出菜单 |
 | Lua 代码编辑器 | 基于 sora-editor 0.24.4（已补丁）：高亮、补全（内置库 / Android 类方法 / 用户函数 / 表构造内 102 个 loadlayout 属性词）、缩进参考线、格式化、自动缩进、自动保存、文件树（底部弹窗 / 左侧导栏 / 右侧导栏可配，文件夹长按可导入文件）；HTML / JSON 格式化、JSON 只读树形可视化；底部快捷符号栏可分组自定义（默认组常驻、27 项；增删 / 拖动排序 / 当前组 JSON 导入导出 / 短按与长按动作）；字号 / 自定义行距 / 自动换行不断词；退出后按文件恢复上次编辑位置；支持自定义配色（浅色 / 深色分开编辑） |
 | 界面配置 | 页面 / 布局可视化选择与编辑（`UISelectorActivity`、`TextEditorActivity`） |
@@ -114,9 +114,15 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 - **置顶标识 / 左滑 / 回收站**：置顶卡片右上角蓝色「置顶」文字（日间 #4477e0 / 夜间 #8ab4f8）+ 更浅的置顶底色（日间 239→247→255、夜间 32→40→48 三级）；卡片左滑（`ProjectSwipeLayout`）露出蓝“置顶/取消置顶”与鲜红“删除”；置顶 / 取消置顶 / 删除 / 永久删除统一用居中胶囊 `ConfirmDialog`；删除进回收站（默认 `files/.recycle`，SAF 可选位置并迁移，可撤销 / 恢复 / 永久删除）
 - **页面安全校验 / DEX 去重 / 打包日志**：PageGuard 改为 fail-closed 脚本（默认 false，仅包名相等才 true，否则 finish / os.exit / error）；DEX 迁移与重新划分同时开启时迁移只移动不合并且日志说明；打包弹窗新增进度条 + `打包中 N%` + 成功绿色 100%，成功态可“保存并分享日志”；#254 修复打包日志自动滚动（显式 `logFollowTail`、程序滚动屏蔽、OnPreDraw 同步 `scrollTo` 贴底，用户上滑停止跟随、回到底部恢复）
 - **设置增强**：顶部“通用”含搜索设置（过滤叶子项，点结果等窗口焦点回调后滚动定位）、主题模式（跟随系统 / 浅色 / 深色，`night_mode_key` 1/0/-1，与“我的 → 夜间模式”同步）、恢复默认设置（按当前 PreferenceScreen 收集 key，保留置顶 / 快捷栏 / 回收站 / 配色等）；设置页 Activity 重建工具栏 null 崩溃通过 `SettingsToolbarCompat` 修复；Mine 夜间模式开关与设置同步
-- **全量 ASM 补丁退役 / jar 源码化（#242–#253）**：把设置页 Fragment、Mine 页 / ViewModel、新建工程对话框、ProjectFragment / adapter、LuaDexLoader / RSASecurity / 权限 Receiver、project.b / g、ProjectBuilder / LuaInvocationHandler、EditorActivity、默认包 d、FusionActivity、d.b.n、DexMaker、AgentWeb、FusionUiCoreManger、about、SSL、core.h、EditorRestoreGuard、MainActivity 等全部还原为 Java 源码（**428 个 `.java`**）；`tools/compiled-classes.txt` **512 个类**从 jar 剥离，`tools/rebuild_jar.py` 的 `steps=[]`（**活动 ASM 补丁 0**，历史 `Patch*.java` 清理到只剩 AAR 复用的 `PatchSoraEdgeScroll.java`；tools 精简为 36 个文件）；jar 10,184 条目 / 10,757,866 字节；Android 15 真机恢复崩溃修复：`j0.onCreate` 在 super 前预填页面 ViewConfig 模型（5 个属性页 Home→杀进程→恢复均正常）
+- **全量 ASM 补丁退役 / jar 源码化（#242–#253）**：把设置页 Fragment、Mine 页 / ViewModel、新建工程对话框、ProjectFragment / adapter、LuaDexLoader / RSASecurity / 权限 Receiver、project.b / g、ProjectBuilder / LuaInvocationHandler、EditorActivity、默认包 d、FusionActivity、d.b.n、DexMaker、AgentWeb、FusionUiCoreManger、about、SSL、core.h、EditorRestoreGuard、MainActivity 等全部还原为 Java 源码（**428 个 `.java`**；另 #264–#270 新增 IdePreviewGuard / ModuleImporter / ProjectSectionDecoration，现共 **431 个 `.java`**）；`tools/compiled-classes.txt` **512 个类**从 jar 剥离，`tools/rebuild_jar.py` 的 `steps=[]`（**活动 ASM 补丁 0**，历史 `Patch*.java` 清理到只剩 AAR 复用的 `PatchSoraEdgeScroll.java`；tools 精简为 36 个文件）；jar 10,184 条目 / 10,757,866 字节；Android 15 真机恢复崩溃修复：`j0.onCreate` 在 super 前预填页面 ViewConfig 模型（5 个属性页 Home→杀进程→恢复均正常）
 - **图标 / 模板命名**：`material-icons.zip` 350,988 字节 / 972 个文件全部 `.svg`（矢量源）；选入项目并栅格化后 `images` 统一 `.png`（固定图标 canonical 后缀 `.png`，兼容旧 `.svg` / 无扩展名）；`templates.zip` 25,717 字节 / 43 条目 / 14 图片全 `.png`（模板库 v6），`fusionproject` 内置工程 v7（`list.png`）；`private_app` 只在真正选固定图标时创建；MCP `icon_import` 也写 `.png`
 - **图片查看 / 文件树隐藏配置**：`ImageViewerActivity` 顶部灰栏显示文件名 / 修改时间 / 大小 / 像素尺寸；`centerInside` 小图原尺寸、大图等比适配；白 / 黑 / 灰背景循环切换（导航栏同步），无溢出菜单；文件树显示层隐藏项目根 `app.json` 与 `pages/<页面>/control.json`、`view.json`（只在显示层过滤，磁盘文件保留，同名文件在其它目录不误隐藏）
+- **卡片左滑接缝圆角（#264）**：`ProjectSwipeLayout` 保存 `MaterialCardView` 原始 `ShapeAppearanceModel`，拖动 / 打开时把右侧两角改为 0dp（左侧保持 16dp），完全合上恢复；`bg_project_action_pin` 去掉蓝色“置顶 / 取消置顶”左侧 12dp 圆角（纯矩形），红色“删除”保留右侧 12dp 圆角。Android 15 真机验证接缝上下连续
+- **左滑操作区高度与隐藏（#265–#266）**：`onMeasure` 不再重复扣除上下 margin（卡片 / 蓝色 / 红色可见高度均 242px、y=298..539 对齐）；新增 `syncActionsVisibility`，只在 `open` 或 `translationX < -0.5px` 时显示操作区，ACTION_DOWN / updateDrag / onLayout / finishMove 统一校正，合上后不再露出红色弧形
+- **置顶 / 全部分组标题（#267）**：新增 `ProjectSectionDecoration`（RecyclerView.ItemDecoration）在装饰层绘制“置顶 N”（置顶数）与“全部 M”（未置顶数），13sp sans-serif-medium、日间 #7a7a7a / 夜间 #9e9e9e、高 34dp；不向 adapter 插入假项目，不影响点击 / 长按 / 左滑 / 置顶；分组为空不显示
+- **清空回收站（#268）**：回收站溢出菜单改为“清空回收站”（位置设置仍在设置 → 回收站位置）；空回收站直接 Toast，1 项复用原单项目永久删除确认，多项用 ConfirmDialog 汇总确认后逐个永久删除并 Toast 成功 / 失败数
+- **IDE 预览防清空数据（#269）**：新增 `core.IdePreviewGuard`，仅在包名 net.fusionapp 的 IDE 预览启用；启动前扫描项目 .lua / .aly 拦截 `pm clear`、`cmd package clear`、`clearApplicationUserData` / `deleteSharedPreferences` / `deleteDatabase` 及带应用数据标记的递归 rm / 删除 API；运行时包装 `os.execute` / `io.popen` / `os.remove` / `os.rename` 拦截拼接命令与受保护路径；命中弹“IDE 预览已阻止”并列出文件名 / 行号 / 规则 / 片段，未初始化 Lua 状态；打包应用不启用
+- **导入模块（#270）**：主页溢出菜单新增“导入模块”，复用文件选择器支持目录及 .fam / .zip / .module；新增 `ModuleImporter`（inspect 支持目录 / 多层 zip，zip-slip 校验、UTF-8 BOM config.json、模块名仅字母数字下划线；install 复制到 IDE external files/modules，.import 临时目录 + .backup 旧模块、失败回滚，支持多模块与同名覆盖）；确认框列出显示名 / 作者 / 版本 / 说明
 
 ### 预览调试控制台（仅 IDE 预览出现）
 
@@ -168,7 +174,8 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 | 版本 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `v2.1.11-r40`（最新） | `FusionApp-2.1.11-r40-arm64.apk` | 25,915,052 字节 | `0b9b57aaf755da89ccc3c4f934850d131abc3da8305a9298a68fed160bee7bb5` |
+| `v2.1.12-r41`（最新） | `FusionApp-2.1.12-r41-arm64.apk` | 25,931,104 字节 | `6a18863fa375cd81556d573be389558f30ca2abd0a3dcecbc6d655e245b1b3e3` |
+| `v2.1.11-r40` | `FusionApp-2.1.11-r40-arm64.apk` | 25,915,052 字节 | `0b9b57aaf755da89ccc3c4f934850d131abc3da8305a9298a68fed160bee7bb5` |
 | `v2.1.10-r39` | `FusionApp-2.1.10-r39-arm64.apk` | 25,859,137 字节 | `4d9881cb113a61ed50916d0fc4ea36b53afff7f79d242c07d1ebd6c75f756b94` |
 | `v2.1.9-r38` | `FusionApp-2.1.9-r38-arm64.apk` | 25,851,799 字节 | `8267a246414eb1c38f280d877bae863a1d9709acc5c042eef44723fcdf23e5e0` |
 | `v2.1.8-r37` | `FusionApp-2.1.8-r37-arm64.apk` | 24,795,124 字节 | `6c2f7ba5264f07828cec3faf7d175bd0bd3382933d225b2965864a06ea7d6e3c` |
@@ -211,9 +218,9 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 **安装注意**
 
-- r40 为 **2.1.11 / versionCode 50 / targetSdk 34**；r39 为 2.1.10 / versionCode 49，r38 为 2.1.9 / versionCode 48，r37 为 2.1.8 / versionCode 47，r36 为 2.1.7 / versionCode 46，r35 为 2.1.6 / versionCode 45，r34 为 2.1.5 / versionCode 44，r33 为 2.1.4 / versionCode 43，r32 为 2.1.3 / versionCode 42，r31 为 2.1.2 / versionCode 41，r30 为 2.1.1 / versionCode 40，r29 为 2.1.0 / versionCode 39，r28 为 2.0.9 / versionCode 38，r27 为 2.0.8 / versionCode 37，r26 为 2.0.7 / versionCode 36，r25 为 2.0.6 / versionCode 35，r24 为 2.0.5.fix / versionCode 34，r23 为 2.0.5 / versionCode 33，r22 为 2.0.4 / versionCode 32，r21 为 2.0.3 / versionCode 31，r20 为 2.0.2.fix / versionCode 30，r19 为 2.0.2 / versionCode 29，r18 为 2.0.1 / versionCode 28，r2–r17 为 2.0.0-beta8.7.2 / versionCode 27。本仓库签名与官方不同 → **无法覆盖安装官方 FusionApp**（如已装官方版请先卸载）；r40 可覆盖安装本仓库此前所有同签名版本（versionCode 更高，保留用户数据）。
-- `r40` 为最新构建（升级 2.1.11：**全部 ASM 补丁退役、jar 源码化**（Java 源码 428、512 类从 jar 剥离、0 补丁）；项目持久化选择保留 / 格式化 Toast / 内联搜索、置顶蓝色标识 / 左滑 / 回收站 / 确认弹窗、设置搜索 / 主题模式 / 恢复默认、PageGuard fail-closed、DEX 迁移去重、打包进度 / 分享日志 / 自动滚动、图标 `.svg` 仓库 → 项目 `.png`、图片查看器、模板 v6 / fusionproject v7、进程恢复崩溃修复），可覆盖安装本仓库此前版本（同签名）；`r39`、`r38`、`r37`、`r36`、`r35`、`r34`、`r33`、`r32`、`r31`、`r30`、`r29`、`r28`、`r27`、`r26`、`r25`、`r24`、`r23`、`r22`、`r21`、`r20`、`r19`、`r18`、`r17`、`r16`、`r15`、`r14`、`r13`、`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
-- tag 对应：`v2.1.11-r40` → `10bc2d1`，`v2.1.10-r39` → `4ab7b2e`，`v2.1.9-r38` → `5104713`，`v2.1.8-r37` → `531774e`，`v2.1.7-r36` → `3ab364d`，`v2.1.6-r35` → `62c29d4`，`v2.1.5-r34` → `7116b36`，`v2.1.4-r33` → `1a65176`，`v2.1.3-r32` → `a1cbaf6`，`v2.1.2-r31` → `64aaa74`，`v2.1.1-r30` → `1b1863b`，`v2.1.0-r29` → `dff50f6`，`v2.0.9-r28` → `7617f17`，`v2.0.8-r27` → `3ad9362`，`v2.0.7-r26` → `5bf3dca`，`v2.0.6-r25` → `b3a97b3`，`v2.0.5.fix-r24` → `bf5d6c2`，`v2.0.5-r23` → `0f64ff7`，`v2.0.4-r22` → `d787bdd`，`v2.0.3-r21` → `222f27e`，`v2.0.2.fix-r20` → `85aff9c`，`v2.0.2-r19` → `c4126b9`，`v2.0.1-r18` → `9aafa79`，`v2.0.0-beta8.7.2-r17` → `76dbde3`，`v2.0.0-beta8.7.2-r16` → `5a8843d`，`v2.0.0-beta8.7.2-r15` → `edfc7b6`，`v2.0.0-beta8.7.2-r14` → `274c678`，`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
+- r41 为 **2.1.12 / versionCode 51 / targetSdk 34**；r40 为 2.1.11 / versionCode 50，r39 为 2.1.10 / versionCode 49，r38 为 2.1.9 / versionCode 48，r37 为 2.1.8 / versionCode 47，r36 为 2.1.7 / versionCode 46，r35 为 2.1.6 / versionCode 45，r34 为 2.1.5 / versionCode 44，r33 为 2.1.4 / versionCode 43，r32 为 2.1.3 / versionCode 42，r31 为 2.1.2 / versionCode 41，r30 为 2.1.1 / versionCode 40，r29 为 2.1.0 / versionCode 39，r28 为 2.0.9 / versionCode 38，r27 为 2.0.8 / versionCode 37，r26 为 2.0.7 / versionCode 36，r25 为 2.0.6 / versionCode 35，r24 为 2.0.5.fix / versionCode 34，r23 为 2.0.5 / versionCode 33，r22 为 2.0.4 / versionCode 32，r21 为 2.0.3 / versionCode 31，r20 为 2.0.2.fix / versionCode 30，r19 为 2.0.2 / versionCode 29，r18 为 2.0.1 / versionCode 28，r2–r17 为 2.0.0-beta8.7.2 / versionCode 27。本仓库签名与官方不同 → **无法覆盖安装官方 FusionApp**（如已装官方版请先卸载）；r41 可覆盖安装本仓库此前所有同签名版本（versionCode 更高，保留用户数据）。
+- `r41` 为最新构建（升级 2.1.12：**左滑接缝圆角 / 操作区高度与隐藏修复**；项目列表“置顶 N / 全部 M”分组标题；回收站溢出菜单“清空回收站”；IDE 预览防清空数据（IdePreviewGuard）；主页溢出菜单“导入模块”（ModuleImporter）），可覆盖安装本仓库此前版本（同签名）；`r40`、`r39`、`r38`、`r37`、`r36`、`r35`、`r34`、`r33`、`r32`、`r31`、`r30`、`r29`、`r28`、`r27`、`r26`、`r25`、`r24`、`r23`、`r22`、`r21`、`r20`、`r19`、`r18`、`r17`、`r16`、`r15`、`r14`、`r13`、`r12`、`r11`、`r10`、`r9`、`r8`、`r7`、`r6`、`r5`、`r4`、`r3`、`r2` 与最初的 `v2.0.0-beta8.7.2` 保留作历史版本。
+- tag 对应：`v2.1.12-r41` → `1b74624`，`v2.1.11-r40` → `10bc2d1`，`v2.1.10-r39` → `4ab7b2e`，`v2.1.9-r38` → `5104713`，`v2.1.8-r37` → `531774e`，`v2.1.7-r36` → `3ab364d`，`v2.1.6-r35` → `62c29d4`，`v2.1.5-r34` → `7116b36`，`v2.1.4-r33` → `1a65176`，`v2.1.3-r32` → `a1cbaf6`，`v2.1.2-r31` → `64aaa74`，`v2.1.1-r30` → `1b1863b`，`v2.1.0-r29` → `dff50f6`，`v2.0.9-r28` → `7617f17`，`v2.0.8-r27` → `3ad9362`，`v2.0.7-r26` → `5bf3dca`，`v2.0.6-r25` → `b3a97b3`，`v2.0.5.fix-r24` → `bf5d6c2`，`v2.0.5-r23` → `0f64ff7`，`v2.0.4-r22` → `d787bdd`，`v2.0.3-r21` → `222f27e`，`v2.0.2.fix-r20` → `85aff9c`，`v2.0.2-r19` → `c4126b9`，`v2.0.1-r18` → `9aafa79`，`v2.0.0-beta8.7.2-r17` → `76dbde3`，`v2.0.0-beta8.7.2-r16` → `5a8843d`，`v2.0.0-beta8.7.2-r15` → `edfc7b6`，`v2.0.0-beta8.7.2-r14` → `274c678`，`v2.0.0-beta8.7.2-r13` → `41d683d`，`v2.0.0-beta8.7.2-r12` → `62f0a18`，`v2.0.0-beta8.7.2-r11` → `f25ed1e`，`v2.0.0-beta8.7.2-r10` → `53c7e81`，`v2.0.0-beta8.7.2-r9` → `b683a1a`，`v2.0.0-beta8.7.2-r8` → `cd4934c`，`v2.0.0-beta8.7.2-r7` → `7c32d1a`，`v2.0.0-beta8.7.2-r6` → `92615de`，`v2.0.0-beta8.7.2-r5` → `7ffa080`，`v2.0.0-beta8.7.2-r4` → `9fb1c93`，`v2.0.0-beta8.7.2-r3` → `e2eba9e`，`v2.0.0-beta8.7.2-r2` → `396f9bf`，`v2.0.0-beta8.7.2` → `79155df`。
 
 ---
 
@@ -235,7 +242,7 @@ FA2/
 │   │   ├── dalvik-dx-16.0.1.jar  # AOSP dx DexMerger（DEX 合并迁移）
 │   │   └── ARSCLib-1.4.0.jar    # ARSCLib（项目 AndroidManifest.xml 编译为二进制 AXML）
 │   └── src/main/
-│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / MCP 等，428 个 .java）
+│       ├── java/                 # 可编译的还原源码（LuaJava / 编辑器 / 调试台 / MCP 等，431 个 .java）
 │       ├── res/                  # 全量资源（资源 ID 与原包对齐）
 │       ├── assets/               # fusionproject、lua、preloadjs、project、manual/code.zip、pm/AndroidManifest.xml、lua_to_so/loader-arm64-v8a.so + loader-armeabi-v7a.so、dexmod.zip、code_editor/snippets.json 及 templates/modules/material-icons.zip
 │       ├── jniLibs/               # arm64-v8a + armeabi-v7a 各 14 个 .so（共 28 个；新 lib.zip）
@@ -328,7 +335,7 @@ gradlew.bat :app:assembleRelease
 
 1. `apktool` 解包 → 资源 / 清单 / assets 原样进入 `app/src/main`。
 2. `jadx` 反编译；`dex2jar` 把 dex 合成 `fusionapp-libs-full.jar`。
-3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（现为 428 个 `.java`，其中 #242–#250 新增从 jar 还原的高价值源码类及内部类），编不过的移到 `decompiled/java/`（254 个，仅参考）。
+3. 用 `javac` 迭代编译 jadx 源码：能编译的留在 `app/src/main/java`（现为 431 个 `.java`，其中 #242–#250 新增从 jar 还原的高价值源码类及内部类，#264–#270 新增 IdePreviewGuard / ModuleImporter / ProjectSectionDecoration），编不过的移到 `decompiled/java/`（254 个，仅参考）。
 4. 从全量 jar 中删除已重编的 class 与 R 类，得到 `app/libs/fusionapp-libs.jar`，作为“其余所有类”的字节码来源参与 dex。
 
 这样产物中每个类只出现一次：没有 duplicate class，也不需要为几千个三方类补源码。jar 里的 `R$styleable` 以私有类 `net.fusionapp.RStyleable` 的形式保留（避免与 AGP 生成的 `R$styleable` 冲突，Release 构建也不会重复定义），自定义 View 运行期使用它。
@@ -418,9 +425,10 @@ android.enableResourceOptimizations=false
 | 模板单 dex | 5,713,568 字节 / 5,273 类 / 44,712 method refs / 37,119 field refs |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
 | 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
+| 发布包 `v2.1.12-r41` | 25,931,104 字节（versionCode 51 / versionName 2.1.12 / targetSdk 34）；内嵌模板与 `template-release-injected.apk` 内容一致（4,993,273 字节，单 `classes.dex` 5,713,568 字节）；含左滑接缝圆角 / 操作区同高与隐藏、置顶 / 全部分组标题、回收站清空、IDE 预览防清空数据（IdePreviewGuard）、导入模块（ModuleImporter）；APK baseline.prof 9,097B / .profm 199B |
 | 发布包 `v2.1.11-r40` | 25,915,052 字节（versionCode 50 / versionName 2.1.11 / targetSdk 34）；内嵌模板与 `template-release-injected.apk` 内容一致（4,993,273 字节，单 `classes.dex` 5,713,568 字节）；全部 ASM 补丁退役、jar 源码化（Java 源码 428 / 剥离 512 类 / 0 补丁）；含回收站 / 左滑 / 取消置顶确认、设置搜索 / 主题模式 / 恢复默认、PageGuard fail-closed、打包进度 / 分享 / 自动滚动、图标 .svg→项目 .png、图片查看器等；APK baseline.prof 6,316B |
 | 模板注入 | `template-release-injected.apk` 仅含一个 `classes.dex`；`assets/app.apk` 与之内容一致（除 `META-INF` 签名时间戳）；`injectEngineDex` 保留 STORED 条目，`resources.arsc` method=0、data offset 1985156（%4=0），`zipalign -c -P 16 4` 通过；模板含 arm64-v8a + armeabi-v7a 各 14 个 .so、`assets/dexopt/baseline.prof`（1,135B）/ `baseline.profm`（279B）、profileinstaller 运行时，manifest 含 `net.fusionapp.core.PageEntryActivity`（exported=false / noHistory / excludeFromRecents）与 `net.fusionapp.crash.ErrorActivity`（`process=":crash"`） |
-| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（41 工具 / 鉴权 / 局域网 / 图标 / 代码编辑器 / 教学手册 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复、编辑页深浅色切换不卡死、编辑器配色、DEX仓库、中文文件名打包与 APK V2 签名、调试器 print Toast、中文页面名、独立代码编辑器、LuaToSo 二进制字节码、教学手册重定向与中文函数名、代码编辑器基础库自动加载与导入分析、targetSdk 34（只读 DEX / 隐藏 API）、本地 / 网络图标仓库、Splash 与手势提示线深浅色适配、MCP 新工具与精简均验证通过；另在 Android 17（Xiaomi 2410DPN6CC / SDK 37）验证权限桥接与“所有文件访问权限”修复；Android 15 另验证 Mainfest预设（完整清单 / 格式化 / 符号栏 / 编译打包）、APK优化（媒体 STORED + 4K 对齐）与签名密钥（默认签名 / JKS / 多方案）、源码备份 / 还原、模块 LuaToSO、双 ABI 原生库、LuaToSo 双 ABI loader（含强制 32 位进程运行）、app 配置 ↔ 清单同步、主题切换 FAB、主页列表刷新、代码编辑器自动换行 / Search 主题适配、编辑器恢复（多 tab / 进程重建）、IDE 删除确认、MCP file_delete（41 工具）、FusionActivity 销毁 LuaState 保护、编辑器配色彩色缩进线（opt-in）、模板 ErrorActivity 崩溃报告页（独立 :crash 进程）、项目编辑器白色 2dp 闪烁光标与自动聚焦、编辑器延后聚焦 / Android 17 标题栏常显 / 底部空白修复、loadlayout 有界缓存微基准、模板 PageEntryActivity 桌面入口、清单一键加 Activity 弹窗、IDE 教学手册 HTML、loadlayout 属性补全、项目独立打包配置 / 实时日志、配置Base64加密、文件树（底部 / 左 / 右）、Material3 胶囊开关、签名配置页重做 / 默认签名 V3、EditorTabs 页签缓存、应用与主题 Base64 加密、文件树导入 / app.json 只读、HTML/JSON 格式化 / JSON 树、内置函数补全 / 快捷功能栏、Baseline Profile（app / 模板）、print 控制台 / print Toast 开关 / 代码手册、编辑器排版、GitHub 更新 / 断点续传、快捷栏分组 / JSON 导入导出 / 短长按动作、打包日志分享 / 滚动、手势区透明 / 底部避让、Manifest 权限编辑器升级、DEX 部分合并、设置图标 / 缓存时效、主页卡片光晕 / 快长按、首屏延迟加载、DEX 重新划分（65536）、EditorTabIndicator 指示器修复、更新弹窗滑动修复、取消按钮中文、APK 输出文件夹（SAF）、项目置顶、全量 jar 源码化 / ASM 补丁 0、回收站 / 左滑 / 确认弹窗、设置搜索 / 主题模式 / 恢复默认、PageGuard fail-closed、打包进度 / 日志自动滚动 / 分享、图标 .svg → 项目 .png、图片查看器、模板 v6 / fusionproject v7 |
+| 真机（Redmi K60 Pro / Android 15） | 预览、调试台、打包、崩溃日志、模板同步、工具页、代码补全 / 参考线、权限编辑器、WebView 权限、新图标设计器、防抓包全局断网（Http + WebView）、超长选区拖拽、缩进参考线按代码块绘制、退出编辑页恢复光标位置、MCP 服务（41 工具 / 鉴权 / 局域网 / 图标 / 代码编辑器 / 教学手册 / API 浏览器 / 工程列表刷新）、页面安全校验、Lua转SO、关于页项目地址、IDE 预览重载修复、编辑页深浅色切换不卡死、编辑器配色、DEX仓库、中文文件名打包与 APK V2 签名、调试器 print Toast、中文页面名、独立代码编辑器、LuaToSo 二进制字节码、教学手册重定向与中文函数名、代码编辑器基础库自动加载与导入分析、targetSdk 34（只读 DEX / 隐藏 API）、本地 / 网络图标仓库、Splash 与手势提示线深浅色适配、MCP 新工具与精简均验证通过；另在 Android 17（Xiaomi 2410DPN6CC / SDK 37）验证权限桥接与“所有文件访问权限”修复；Android 15 另验证 Mainfest预设（完整清单 / 格式化 / 符号栏 / 编译打包）、APK优化（媒体 STORED + 4K 对齐）与签名密钥（默认签名 / JKS / 多方案）、源码备份 / 还原、模块 LuaToSO、双 ABI 原生库、LuaToSo 双 ABI loader（含强制 32 位进程运行）、app 配置 ↔ 清单同步、主题切换 FAB、主页列表刷新、代码编辑器自动换行 / Search 主题适配、编辑器恢复（多 tab / 进程重建）、IDE 删除确认、MCP file_delete（41 工具）、FusionActivity 销毁 LuaState 保护、编辑器配色彩色缩进线（opt-in）、模板 ErrorActivity 崩溃报告页（独立 :crash 进程）、项目编辑器白色 2dp 闪烁光标与自动聚焦、编辑器延后聚焦 / Android 17 标题栏常显 / 底部空白修复、loadlayout 有界缓存微基准、模板 PageEntryActivity 桌面入口、清单一键加 Activity 弹窗、IDE 教学手册 HTML、loadlayout 属性补全、项目独立打包配置 / 实时日志、配置Base64加密、文件树（底部 / 左 / 右）、Material3 胶囊开关、签名配置页重做 / 默认签名 V3、EditorTabs 页签缓存、应用与主题 Base64 加密、文件树导入 / app.json 只读、HTML/JSON 格式化 / JSON 树、内置函数补全 / 快捷功能栏、Baseline Profile（app / 模板）、print 控制台 / print Toast 开关 / 代码手册、编辑器排版、GitHub 更新 / 断点续传、快捷栏分组 / JSON 导入导出 / 短长按动作、打包日志分享 / 滚动、手势区透明 / 底部避让、Manifest 权限编辑器升级、DEX 部分合并、设置图标 / 缓存时效、主页卡片光晕 / 快长按、首屏延迟加载、DEX 重新划分（65536）、EditorTabIndicator 指示器修复、更新弹窗滑动修复、取消按钮中文、APK 输出文件夹（SAF）、项目置顶、全量 jar 源码化 / ASM 补丁 0、回收站 / 左滑 / 确认弹窗、设置搜索 / 主题模式 / 恢复默认、PageGuard fail-closed、打包进度 / 日志自动滚动 / 分享、图标 .svg → 项目 .png、图片查看器、模板 v6 / fusionproject v7、左滑接缝圆角 / 操作区高度与隐藏、置顶 / 全部分组标题、回收站清空、IDE 预览防清空数据、导入模块 |
 | 编辑器位置记忆 | 真机验证：退出后重新进入恢复到上次光标与滚动位置（约 173 行）；切换页面 / 文件各自独立记忆 |
 | MCP 服务 | 真机验证：启停 / 前台通知（specialUse）/ 局域网 / 令牌鉴权；41 个工具（项目 / 文件 / 页面 / 菜单 / 标签 / 配置 / 权限 / 编辑器状态 / 运行预览 / 日志 / 图标 / 独立代码编辑器 / Lua 教学手册 / API 浏览器）；`project_run` 默认 3 秒后自动关闭；移除 8 个低价值工具后曾为 40，新增 `file_delete` 后 tools/list 为 41；`code_editor_run` 默认 3 秒后自动关闭预览；`file_write` / `file_patch` / `file_delete` 修改前退出项目编辑页到可操作 IDE 页面并返回 `returnedToHome` |
 | MCP API 浏览器 / 工程列表刷新 | tools/list 为 41 个；`api_class` / `api_lua_source` / `api_theme_schema` 真机验证（框架 / AndroidX / SDK / 项目 libs 来源、R.id、Lua 源码检索、30 个主题字段）；`project_create` / `project_clone` 后主页工程列表立即刷新；`api_framework` 已在 #130 移除 |
@@ -476,6 +484,11 @@ android.enableResourceOptimizations=false
 | 图标 / 模板命名（#255–#257） | 真机 / 产物：material-icons.zip 350,988B / 988 条目，972 文件全 `.svg`；templates.zip 25,717B / 43 条目 / 14 图片全 `.png`（模板库 v6）；内置 fusionproject v7（list.png）；drawer 新建、自定义 FAB、固定图标替换、MCP icon_import 均为 `.png` 且预览正常；旧 `.svg` / 无后缀仍可读；打开工程 / 设置不再创建空 private_app，选择固定图标时才生成 |
 | 回收站 / 左滑 / 确认弹窗（#258–#261） | Android 15 真机：卡片左滑露出蓝“置顶 / 取消置顶”+ 鲜红“删除”，不再被外层 ViewPager 误切；置顶 / 取消置顶 / 删除 / 永久删除均用居中胶囊 ConfirmDialog，取消不改状态、确认生效；删除进 `.recycle`，Snackbar 可撤销；设置 → 回收站可恢复 / 永久删除；SAF 改回收站位置可迁移回收项、恢复默认迁回；主页右上菜单只剩“导入源码”，无 FATAL |
 | 图片查看 / 文件树隐藏配置（#262–#263） | Android 15 真机：文件树点 PNG / JPG → ImageViewerActivity 显示文件名 / 时间 / 大小 / 像素尺寸，标题栏 #999999，白 / 黑 / 灰背景循环，导航栏同步、无溢出菜单，返回编辑器正常；文件树根不再显示 app.json，pages/main 不再显示 control.json / view.json，磁盘文件均保留，tests 后清理 |
+| 左滑接缝 / 高度 / 隐藏（#264–#266） | Android 15 真机（Debug）：卡片左滑后右侧两角压平、蓝色置顶 / 取消置顶按钮左侧直角、红色删除保留右侧圆角（build/r140_swipe2_zoom.png / r140_swipe3_zoom.png）；合上恢复卡片 16dp 圆角（r140_closed_zoom.png）；#265 置顶工程 2 左滑，卡片 / 蓝色 / 红色可见高度均 242px、纵向 y=298..539 对齐；#266 右滑关闭后操作区隐藏、长按工程 3 仍弹“删除 / 导出 / 置顶”，无 FATAL（按住时红色是否出现需用户真机复测） |
+| 置顶 / 全部 分组标题（#267） | Android 15 真机：工程 2 置顶时显示“置顶 1”（工程 2）+“全部 2”（工程 3、ces）；临时置顶工程 3 后变为“置顶 2 / 全部 1”、顺序 3、2 与 ces，pref 写入 [3, 2]；取消后恢复“置顶 1 / 全部 2”与顺序 2、3、ces，pref 仅 2；无 FATAL |
+| 清空回收站（#268） | Android 15 真机：临时工程 fa2_clear_probe1/2 进回收站，溢出菜单只显示“清空回收站”；2 项时弹“永久删除？”汇总确认（“全部 2 个项目”），确认后 .recycle 为空并显示“回收站是空的”；单项目 fa2_clear_probe3 时复用带项目名的单项目永久删除弹窗；测试工程 / 临时 MCP 首选项清理，原有 2、3、ces 与置顶偏好保留，无 FATAL |
+| IDE 预览防清空数据（#269） | Android 15 真机（Debug）：安全工程 3 预览正常；临时工程 fa2_guard_static 的 `os.execute("pm clear " .. activity.getPackageName())` 在预览启动时被“IDE 预览已阻止”弹窗拦截（pages/main/main.lua 第 1 行 / 检测到 pm clear 命令 / 代码片段），项目文件保留；fa2_guard_runtime 分段构造 pm clear 被运行时拦截并记日志；分段路径 os.remove 删除 projects 下 marker.txt 被拦截、文件仍在；两个测试工程与 MCP 临时首选项清理，无 FATAL |
+| 导入模块（#270） | Android 15 真机：测试包 fa2_import_test.fam（Download，含 fa2_import_test/config.json 等）从主页溢出“导入模块”选择 → 确认框显示“测试导入模块” / 模块名 / 作者 FA2Test / 版本 1.2 / 说明 → 导入后 IDE external files/modules/fa2_import_test 生成（config.json、module.lua、_autoload.lua、README.md）；工程 3 模块页显示 3 个模块可用并新增“测试导入模块 v1.2”；测试后删除测试模块与文件，原有 2 个内置模块 / 工程 2、3、ces 与置顶状态保留，无 FATAL |
 | DEX仓库 | 真机验证：工具页第三张卡片进入，27 个 DEX 多选添加到工程 `libs`，支持覆盖确认与统计；`dexmod.zip` SHA-256 与源文件一致 |
 | 中文文件名 / APK V2 签名 | 真机打包验证：中文文件与目录名无乱码、ZIP 中央目录完整；`apksigner` 显示 v1 + v2 验证通过（v3 / v4 关闭）；logcat 输出 `APK signed: v1 + v2` |
 | 调试器 print Toast | 真机验证：`print` 同时写入调试控制台 / 运行日志并弹出 Toast；中文内容正常；`error` / `assert` 逻辑不变 |
@@ -681,6 +694,14 @@ android.enableResourceOptimizations=false
 - 图片查看（#262）：`ImageViewerActivity` + activity_image_viewer；文件树图片扩展名识别 png/jpg/jpeg/jpe/jfif/gif/webp/bmp/heic/heif；顶栏 #999999（文件名 / 修改时间 / 大小 / 像素尺寸 inJustDecodeBounds）、Glide centerInside（小图原尺寸、大图等比），白 / 黑 / 灰循环背景（导航栏同步），onSaveInstanceState 保存背景，无溢出菜单；IdeEdgeToEdge 之后 onResume post 恢复自定系统栏颜色；真机 PNG / JPG 验证
 - 文件树隐藏配置（#263）：`ProjectFileTreeController.isHiddenProjectMetadata` 只在显示层隐藏根 app.json 及 pages/<page>/control.json / view.json；其它目录同名文件不误隐藏；磁盘文件保留；真机 ces / 3 工程验证
 - versionCode 50 / versionName 2.1.11；Java 源码 428；compiled-classes.txt 512 类；ASM 补丁 0；jar 10,184 条目 / 10,757,866B；模板未改（4,993,273 / 5,713,568 / 5,273 / 44,712 / 37,119）；APK baseline.prof 6,316B / profm 200B；APK 25,915,052B
+- 左滑接缝圆角（#264）：`ProjectSwipeLayout` 记录 `MaterialCardView` 原始 `ShapeAppearanceModel`，拖动 / 打开时右侧两角 0dp，完全合上恢复 16dp；`bg_project_action_pin` 去掉蓝色“置顶 / 取消置顶”左侧 12dp 圆角，红色“删除”保留右侧 12dp 圆角；Android 15 真机验证（r140_swipe2_zoom / r140_swipe3_zoom / r140_closed_zoom）
+- 左滑操作区高度对齐（#265）：`onMeasure` 把整行 `contentHeight` 作为 actionsView 的 EXACTLY 高度传给 `measureChildWithMargins`（不再重复扣上下 margin）；真机测量卡片 / 蓝色 / 红色可见高度均 242px、y=298..539 对齐
+- 按住卡片露出红色修复（#266）：新增 `syncActionsVisibility`，仅在 open 或 translationX < -0.5px 时显示操作区；ACTION_DOWN / updateDrag / onLayout / finishMove 统一校正；关闭后操作区隐藏、长按菜单正常（按住时红色是否仍出现需用户真机复测）
+- 分组标题（#267）：`ProjectSectionDecoration`（RecyclerView.ItemDecoration）绘制“置顶 N / 全部 M”（N 为置顶数、M 为未置顶数），13sp sans-serif-medium、日间 #7a7a7a / 夜间 #9e9e9e、高 34dp；不插入假项目；`b.v()` 刷新时先 `ProjectPin.applyOrder` 再 `setProjects`；真机置顶 / 取消即时更新
+- 清空回收站（#268）：`recycle_bin.xml` 菜单换成 `action_recycle_delete_all`“清空回收站”；空回收站 Toast；1 项复用 `confirmDeletePermanently`；多项用 ConfirmDialog 汇总确认后逐个 `deletePermanently` 并 Toast 成功 / 失败数；真机 2 项 / 1 项均验证
+- IDE 预览防清空数据（#269）：新增 `core.IdePreviewGuard`，仅包名 net.fusionapp 启用；启动前扫描 .lua / .aly 拦截 pm clear / cmd package clear / clearApplicationUserData / deleteSharedPreferences / deleteDatabase 及带应用数据标记的递归 rm / 删除 API；运行时包装 os.execute / io.popen / os.remove / os.rename 拦截拼接命令与受保护路径；命中弹“IDE 预览已阻止”并列出规则，未初始化 Lua；真机静态 / 运行时 / 路径拦截通过
+- 导入模块（#270）：`main.xml` 增加 `action_import_module`；MainActivity 复用 `d.b.n` 选择器（.fam / .zip / .module / 目录）并走 `ModuleImporter`；inspect 支持目录 / zip（zip-slip 校验、BOM、模块名校验），install 用 .import / .backup 临时目录失败回滚、支持多模块与同名覆盖；确认框含显示名 / 作者 / 版本 / 说明；真机导入 fa2_import_test 并在模块页可见
+- versionCode 51 / versionName 2.1.12；Java 源码 431（新增 IdePreviewGuard / ModuleImporter / ProjectSectionDecoration）；模板未改（4,993,273 / 5,713,568 / 5,273 / 44,712 / 37,119）；APK baseline.prof 9,097B / profm 199B；APK 25,931,104B
 - versionCode 38 / versionName 2.0.9；新增 `PatchLuaDestroyGuard` ASM 补丁（累计 34 个）；Java 源码 341
 
 **构建与打包**
@@ -722,7 +743,7 @@ android.enableResourceOptimizations=false
 ## ⚠️ 已知限制
 
 - **双 ABI（arm64-v8a / armeabi-v7a）**：IDE 与模板各含 28 个 .so（每 ABI 14 个，来自新 lib.zip；已移除 libluv / libtcc / libthreads / libyaml）。真机本体为 arm64-v8a；armeabi-v7a 已通过 `adb install --abi armeabi-v7a` 强制 32 位进程实际运行验证（非纯 32 位设备）。
-- **targetSdk 34**：versionCode 50；IDE 与模板均从 targetSdk 28 升级。已适配 Android 14 的只读 DEX（`DexReadOnlyCompat` / `DexMaker.setReadOnly`）、隐藏 API（HiddenApiBypass 6.2）与 FGS 类型；隐藏 API 豁免仅 API 28+ 生效，`luajava.override` 仍只支持继承类（接口请用 `luajava.createProxy`）。
+- **targetSdk 34**：versionCode 51；IDE 与模板均从 targetSdk 28 升级。已适配 Android 14 的只读 DEX（`DexReadOnlyCompat` / `DexMaker.setReadOnly`）、隐藏 API（HiddenApiBypass 6.2）与 FGS 类型；隐藏 API 豁免仅 API 28+ 生效，`luajava.override` 仍只支持继承类（接口请用 `luajava.createProxy`）。
 - **-124 修复未在 Android 16 实机复测**：当前连接设备为 Android 15，旧故障包在该版本不被拦截；已核对最终模板与打包产物满足 targetSdk 30+ 的 `resources.arsc` STORED + 4 字节对齐要求（`zipalign` 通过）。
 - **Android 11+ 存储权限**：应用使用“所有文件访问权限”（`MANAGE_EXTERNAL_STORAGE`），首次会跳转系统授权页，需手动开启后返回；Android 10 及以下仍走旧的 READ / WRITE 运行时权限请求。
 - **DEX 迁移 / 重新划分的组合行为**：DEX 迁移开启且重新划分关闭时仍用 DexMerger，整体失败则跳过不兼容 DEX、其余继续合并，被跳过者逐个迁移；若重新划分也开启，DEX 迁移只**移动** libs DEX 到根目录 classesN.dex、不做合并（去重），随后由重新划分统一处理（65536 上限，单 DEX 跳过）；模板 `classes.dex` 不参与旧迁移。
@@ -782,6 +803,10 @@ android.enableResourceOptimizations=false
 - **图片查看 / 文件树隐藏**：图片查看为只读，无缩放 / 保存 / 溢出菜单，白 / 黑 / 灰背景循环；文件树只在显示层隐藏 app.json 与 pages/<p>/control.json、view.json，不删除磁盘文件；其他目录同名文件照常显示。
 - **设置搜索 / 主题模式 / 恢复默认**：主题模式 `night_mode_key` 1 深色 / 0 浅色 / -1 跟随系统；“恢复默认设置”按当前 PreferenceScreen 收集 key，并保留置顶 / 快捷栏 / 回收站 / 配色 / 更新跳过等；仅在设置 Activity 重建路径验证了 toolbar 兼容，未做所有系统配置变更矩阵。
 - **打包日志自动滚动**：仅在用户真实滚动后更新跟随标志；程序滚动 / 布局变化用 OnPreDraw 同步 `scrollTo` 贴底；极端高频日志仍可能因布局延迟出现一帧偏差（#254 Android 15 实测通过）。
+- **左滑操作区与分组标题（#264–#267）**：卡片滑出时右侧两角 0dp、蓝色“置顶 / 取消置顶”纯矩形、红色“删除”保留右侧 12dp 圆角，操作区与卡片同高；未左滑 / 拖回原位时操作区隐藏（修复按住卡片露红色）；“置顶 N / 全部 M”由 decoration 在列表上绘制，不写入项目数据、不影响项目索引；#266 按住时红色是否仍出现需真机复测。
+- **清空回收站（#268）**：只移除回收站中的项目，不影响正常工程；多项目确认后逐个永久删除并统计失败；回收站位置改在设置 → 回收站位置，不再在回收站溢出菜单中。
+- **IDE 预览保护（#269）**：仅在 IDE（包名 net.fusionapp）的预览启用，打包后的应用不受影响；静态扫描只覆盖 .lua / .aly（单文件 ≤8MB，跳过 .build / .git），运行时只包装 os.execute / io.popen / os.remove / os.rename；直接 Java 调用、其它字符串拼接或 native 代码不在拦截范围，属于误清空防护而不是安全沙箱。
+- **导入模块（#270）**：支持目录与 .fam / .zip / .module，zip-slip 校验、单 / 多模块、同名覆盖（临时目录 + 备份回滚）；只校验模块名字母数字下划线，不校验模块内容 / 签名；导入后复制到 IDE external files/modules，不自动启用或修改工程配置。
 
 ---
 
@@ -856,4 +881,4 @@ android.enableResourceOptimizations=false
   - 其余 AndroidX / Material / Firebase 等类来自原始 APK，版权归各自作者所有
 - **许可证**：本仓库未声明开源许可证（没有 `LICENSE` 文件）。
 - **工具**：本项目使用了 apktool、jadx、dex2jar、D8、ASM 等开源工具完成还原与校验，在此致谢。
-- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 263 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
+- **说明**：逐轮修复日志（本地 `README.old.md`，已记录到 270 节）暂未入库；早期版本（当时共 52 节）保留在 git 历史中（[396f9bf 的 README.md](https://github.com/BBQshine/FusionApp/blob/396f9bf/README.md)）；本 README 为整理重写版。
