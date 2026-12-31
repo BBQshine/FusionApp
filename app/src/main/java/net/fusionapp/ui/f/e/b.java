@@ -35,6 +35,7 @@ import net.fusionapp.project.RecycleBin;
 import net.fusionapp.project.RecycleBinActivity;
 import net.fusionapp.project.g;
 import net.fusionapp.ui.e.m;
+import net.fusionapp.ui.view.ProjectSectionDecoration;
 import net.fusionapp.ui.view.ProjectSwipeLayout;
 
 import java.io.File;
@@ -85,8 +86,13 @@ public final class b extends net.fusionapp.ui.f.a
         kotlin.z.c.i.d(projects, "projectViewModel!!.projects");
         this.e = new net.fusionapp.ui.adapter.f(R.layout.list_item_projects,
                 projects.getValue());
+        final ProjectSectionDecoration sections =
+                new ProjectSectionDecoration(requireContext());
+        sections.setProjects(projects.getValue());
+        recycler.addItemDecoration(sections);
         projects.observe(getViewLifecycleOwner(), list -> {
             ProjectPin.applyOrder(b.this, list);
+            sections.setProjects(list);
             kotlin.z.c.i.e(list, "projectInfos");
             y(list.isEmpty());
             net.fusionapp.ui.adapter.f adapter = b.this.e;

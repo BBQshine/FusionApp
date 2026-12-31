@@ -2,4 +2,5 @@
 <menu
   xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@id/action_import" android:title="@string/label_import_source_code" />
+    <item android:id="@+id/action_import_module" android:title="@string/label_import_module" />
 </menu>

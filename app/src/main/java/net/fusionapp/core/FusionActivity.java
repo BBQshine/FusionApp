@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.androlua.LuaContext;
 import com.androlua.LuaDexLoader;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.luajava.LuaException;
 import com.luajava.LuaObject;
 import com.luajava.LuaState;
@@ -361,6 +362,13 @@ public class FusionActivity extends AppCompatActivity implements FusionApp {
         // the Intent. Restoring FragmentStore here caused No instantiated fragment.
         super.onCreate(null);
         this.e = new h(this);
+        if (isDevMode()) {
+            String blocked = IdePreviewGuard.checkIntent(this, getIntent());
+            if (blocked != null) {
+                showIdePreviewBlocked(blocked);
+                return;
+            }
+        }
         this.e.c(r().getAbsolutePath());
         this.e.s(isDevMode());
         String luaFile = getIntent().getStringExtra("file_lua_key");
@@ -411,6 +419,17 @@ public class FusionActivity extends AppCompatActivity implements FusionApp {
         } catch (Exception error) {
             error.printStackTrace();
         }
+    }
+
+    private void showIdePreviewBlocked(String message) {
+        Log.w("IdePreviewGuard", message);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(IdePreviewGuard.TITLE)
+                .setMessage(message)
+                .setCancelable(true)
+                .setPositiveButton("知道了", (dialog, which) -> finish())
+                .setOnCancelListener(dialog -> finish())
+                .show();
     }
 
     @Override

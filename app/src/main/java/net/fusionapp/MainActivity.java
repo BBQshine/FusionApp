@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
@@ -37,12 +38,14 @@ import net.fusionapp.core.StorageAccessCompat;
 import net.fusionapp.core.config.AppConfig;
 import net.fusionapp.data.Model;
 import net.fusionapp.editor.ui.activity.EditorActivity;
+import net.fusionapp.project.ModuleImporter;
 
 import java.io.File;
 import java.io.FileFilter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
@@ -495,6 +498,35 @@ public final class MainActivity extends net.fusionapp.a {
                         R.string.message_not_storage_permission, this);
             }
         }
+        if (item.getItemId() == R.id.action_import_module) {
+            if (StorageAccessCompat.hasStorageAccess(this,
+                    new String[][]{com.yanzhenjie.permission.j.f.a})) {
+                File storage = Environment.getExternalStorageDirectory();
+                final net.fusionapp.d.b.n importDialog =
+                        net.fusionapp.d.b.n.G(storage.getAbsolutePath(),
+                                storage.getAbsolutePath());
+                importDialog.show(getSupportFragmentManager(), "import_module");
+                importDialog.J(file -> file != null
+                        && (file.isDirectory()
+                        || (file.isFile()
+                        && ModuleImporter.isModulePackage(file.getName()))));
+                FloatingActionButton button = this.k;
+                if (button == null) {
+                    throw new NullPointerException("mFloatingActionButton");
+                }
+                button.post(() -> importDialog.q().s(
+                        new hange.litefileloader.f.g.e() {
+                            @Override
+                            public void a(RecyclerView.Adapter adapter, View view,
+                                          hange.litefileloader.d fileBean, int position) {
+                                importModule(fileBean, importDialog);
+                            }
+                        }));
+            } else {
+                net.fusionapp.g.p.a.a(
+                        R.string.message_not_storage_permission, this);
+            }
+        }
         return super.onOptionsItemSelected(item);
     }
 
@@ -534,6 +566,120 @@ public final class MainActivity extends net.fusionapp.a {
                 runOnUiThread(() -> net.fusionapp.g.p.a.a(
                         R.string.prompt_the_project_is_not_available, this));
             }
+        }).start();
+    }
+
+    private void importModule(hange.litefileloader.d item,
+                              final net.fusionapp.d.b.n dialog) {
+        final File source = item.b();
+        if (source == null) {
+            Toast.makeText(this, "未选择模块文件", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final File tempDir = net.fusionapp.core.util.b.d(this,
+                "module_" + System.currentTimeMillis());
+        new Thread(() -> {
+            List<ModuleImporter.Module> modules;
+            try {
+                modules = ModuleImporter.inspect(this, source, tempDir);
+            } catch (Throwable error) {
+                Log.d("fa2", error.toString());
+                modules = Collections.emptyList();
+            }
+            final List<ModuleImporter.Module> found = modules;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    ModuleImporter.cleanup(tempDir);
+                    return;
+                }
+                if (found.isEmpty()) {
+                    ModuleImporter.cleanup(tempDir);
+                    Toast.makeText(this, "未找到有效的模块（需要 config.json）",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                confirmImportModules(found, tempDir, dialog);
+            });
+        }).start();
+    }
+
+    private void confirmImportModules(final List<ModuleImporter.Module> modules,
+                                      final File tempDir,
+                                      final net.fusionapp.d.b.n dialog) {
+        final File modulesDir = net.fusionapp.core.config.a.b(this);
+        StringBuilder message = new StringBuilder();
+        boolean overwrite = false;
+        if (modules.size() == 1) {
+            ModuleImporter.Module module = modules.get(0);
+            message.append("模块名：").append(module.name).append('\n');
+            if (!module.author.isEmpty()) {
+                message.append("作者：").append(module.author).append('\n');
+            }
+            if (!module.version.isEmpty()) {
+                message.append("版本：").append(module.version).append('\n');
+            }
+            if (!module.description.isEmpty()) {
+                message.append("说明：").append(module.description).append('\n');
+            }
+            message.append('\n');
+            overwrite = new File(modulesDir, module.name).exists();
+        } else {
+            message.append("发现 ").append(modules.size()).append(" 个模块：\n");
+            for (ModuleImporter.Module module : modules) {
+                message.append("· ").append(module.displayName)
+                        .append(" (").append(module.name).append(")");
+                if (!module.version.isEmpty()) {
+                    message.append(" v").append(module.version);
+                }
+                message.append('\n');
+                if (new File(modulesDir, module.name).exists()) {
+                    overwrite = true;
+                }
+            }
+            message.append('\n');
+        }
+        if (overwrite) {
+            message.append("已存在同名模块，导入后将覆盖它。\n");
+        }
+        message.append("是否导入到模块库？");
+        String title = modules.size() == 1
+                ? modules.get(0).displayName
+                : getString(R.string.label_import_module);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setMessage(message.toString())
+                .setNegativeButton(R.string.cancel,
+                        (d, which) -> ModuleImporter.cleanup(tempDir))
+                .setPositiveButton("导入",
+                        (d, which) -> installModules(modules, tempDir, dialog))
+                .setOnCancelListener(d -> ModuleImporter.cleanup(tempDir))
+                .show();
+    }
+
+    private void installModules(final List<ModuleImporter.Module> modules,
+                                final File tempDir,
+                                final net.fusionapp.d.b.n dialog) {
+        new Thread(() -> {
+            ModuleImporter.InstallResult result = ModuleImporter.install(this, modules);
+            ModuleImporter.cleanup(tempDir);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (result.imported > 0 && dialog != null) {
+                    dialog.dismiss();
+                }
+                if (result.imported > 0 && result.failed == 0) {
+                    Toast.makeText(this, "已导入 " + result.imported + " 个模块",
+                            Toast.LENGTH_LONG).show();
+                } else if (result.imported > 0) {
+                    Toast.makeText(this, "已导入 " + result.imported
+                            + " 个模块，" + result.failed + " 个失败",
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this, "模块导入失败", Toast.LENGTH_LONG).show();
+                }
+            });
         }).start();
     }
 

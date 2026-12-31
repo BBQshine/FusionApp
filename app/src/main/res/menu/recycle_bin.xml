@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@+id/action_recycle_location"
-        android:title="更改位置"
+        android:id="@+id/action_recycle_delete_all"
+        android:title="清空回收站"
         app:showAsAction="never" />
 </menu>

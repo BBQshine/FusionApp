@@ -11,6 +11,9 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.shape.ShapeAppearanceModel;
+
 import net.fusionapp.R;
 
 import java.lang.ref.WeakReference;
@@ -29,6 +32,10 @@ public final class ProjectSwipeLayout extends FrameLayout {
 
     private View actionsView;
     private View contentView;
+    private MaterialCardView cardView;
+    private ShapeAppearanceModel roundedModel;
+    private ShapeAppearanceModel openModel;
+    private boolean rightCornersSquare;
     private int actionsWidth;
     private int touchSlop;
     private float downX;
@@ -71,6 +78,45 @@ public final class ProjectSwipeLayout extends FrameLayout {
         if (contentView != null) {
             contentView.setTranslationX(0f);
         }
+        if (contentView instanceof MaterialCardView) {
+            cardView = (MaterialCardView) contentView;
+            roundedModel = cardView.getShapeAppearanceModel();
+            openModel = roundedModel.toBuilder()
+                    .setTopRightCornerSize(0f)
+                    .setBottomRightCornerSize(0f)
+                    .build();
+        }
+    }
+
+    /**
+     * While the card slides over the action drawer its right edge is an inner
+     * edge, so the two right corners must be square to join the blue pin
+     * button (whose left edge is square too). Once the card is fully closed
+     * again, restore the original rounded shape from the layout.
+     */
+    private void setRightCornersSquare(boolean square) {
+        if (cardView == null || roundedModel == null || openModel == null) {
+            return;
+        }
+        if (rightCornersSquare == square) {
+            return;
+        }
+        rightCornersSquare = square;
+        cardView.setShapeAppearanceModel(square ? openModel : roundedModel);
+    }
+
+    /**
+     * Keeps the red/blue action drawer out of sight unless the card is actually
+     * displaced or open. A MaterialCardView's press animation scales the card
+     * down, so a drawer left visible behind a resting card would peek through
+     * its rounded right corners as red slivers while the user holds it.
+     */
+    private void syncActionsVisibility() {
+        if (actionsView == null || contentView == null) {
+            return;
+        }
+        boolean visible = open || contentView.getTranslationX() < -0.5f;
+        actionsView.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
     }
 
     @Override
@@ -90,8 +136,11 @@ public final class ProjectSwipeLayout extends FrameLayout {
         int actionsHeight = 0;
         if (actionsView != null) {
             MarginLayoutParams params = (MarginLayoutParams) actionsView.getLayoutParams();
-            int exactHeight = Math.max(0,
-                    contentHeight - params.topMargin - params.bottomMargin);
+            // measureChildWithMargins already subtracts this child's own
+            // top/bottom margins from an EXACTLY height spec. Passing the full
+            // row height makes the action drawer match the card instead of
+            // subtracting the margins twice and ending up 8dp too short.
+            int exactHeight = Math.max(0, contentHeight);
             measureChildWithMargins(actionsView, widthMeasureSpec, 0,
                     MeasureSpec.makeMeasureSpec(exactHeight, MeasureSpec.EXACTLY), 0);
             actionsHeight = actionsView.getMeasuredHeight()
@@ -109,6 +158,10 @@ public final class ProjectSwipeLayout extends FrameLayout {
             if (!dragging && contentView != null) {
                 contentView.setTranslationX(open ? -actionsWidth : 0f);
             }
+            if (!dragging && contentView != null) {
+                setRightCornersSquare(open && actionsWidth > 0);
+            }
+            syncActionsVisibility();
         }
     }
 
@@ -154,17 +207,25 @@ public final class ProjectSwipeLayout extends FrameLayout {
         contentView.animate().cancel();
         if (!animate) {
             contentView.setTranslationX(translationX);
+            setRightCornersSquare(translationX < 0f);
             finishMove();
             return;
+        }
+        if (translationX < 0f) {
+            // Opening: square the right edge before the slide starts so the
+            // fading-in blue button never shows two notched corners.
+            setRightCornersSquare(true);
         }
         contentView.animate().translationX(translationX).setDuration(180L)
                 .withEndAction(this::finishMove).start();
     }
 
     private void finishMove() {
-        if (actionsView != null && !open && !dragging) {
-            actionsView.setVisibility(View.INVISIBLE);
+        if (!open && !dragging && contentView != null
+                && Math.abs(contentView.getTranslationX()) < 0.5f) {
+            setRightCornersSquare(false);
         }
+        syncActionsVisibility();
     }
 
     private void beginDrag() {
@@ -192,6 +253,8 @@ public final class ProjectSwipeLayout extends FrameLayout {
             target = -actionsWidth;
         }
         contentView.setTranslationX(target);
+        setRightCornersSquare(target < 0f);
+        syncActionsVisibility();
     }
 
     private void disallowParentIntercept(boolean disallow) {
@@ -224,6 +287,7 @@ public final class ProjectSwipeLayout extends FrameLayout {
                 downX = event.getX();
                 downY = event.getY();
                 dragging = false;
+                syncActionsVisibility();
                 // Keep the home ViewPager from turning a card swipe into a tab
                 // change. A vertical move releases this again below so the
                 // surrounding NestedScrollView can still scroll normally.
@@ -268,6 +332,7 @@ public final class ProjectSwipeLayout extends FrameLayout {
                 downX = event.getX();
                 downY = event.getY();
                 dragging = false;
+                syncActionsVisibility();
                 disallowParentIntercept(true);
                 return true;
             case MotionEvent.ACTION_MOVE:
@@ -311,6 +376,11 @@ public final class ProjectSwipeLayout extends FrameLayout {
     protected void onDetachedFromWindow() {
         if (contentView != null) {
             contentView.animate().cancel();
+            contentView.setTranslationX(0f);
+            setRightCornersSquare(false);
+        }
+        if (actionsView != null) {
+            actionsView.setVisibility(View.INVISIBLE);
         }
         WeakReference<ProjectSwipeLayout> current = sOpen;
         if (current != null && current.get() == this) {

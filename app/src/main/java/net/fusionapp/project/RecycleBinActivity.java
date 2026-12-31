@@ -1,6 +1,5 @@
 package net.fusionapp.project;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -66,8 +65,8 @@ public class RecycleBinActivity extends net.fusionapp.a {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.action_recycle_location) {
-            startActivity(new Intent(this, RecycleBinFolderPickerActivity.class));
+        if (item.getItemId() == R.id.action_recycle_delete_all) {
+            confirmClearRecycleBin();
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -106,6 +105,45 @@ public class RecycleBinActivity extends net.fusionapp.a {
                         Toast.makeText(this, "永久删除失败", Toast.LENGTH_LONG).show();
                     }
                 });
+    }
+
+    /**
+     * Overflow action: clear the whole recycle bin. With exactly one item the
+     * existing single-project permanent-delete dialog is reused verbatim; with
+     * several items the same ConfirmDialog style asks for one bulk confirmation.
+     */
+    private void confirmClearRecycleBin() {
+        final List<RecycleBin.Entry> entries = RecycleBin.list(this);
+        if (entries.isEmpty()) {
+            Toast.makeText(this, "回收站是空的", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (entries.size() == 1) {
+            confirmDeletePermanently(entries.get(0));
+            return;
+        }
+        ConfirmDialog.show(this,
+                "永久删除？",
+                "回收站中的全部 " + entries.size() + " 个项目将被永久删除，无法恢复。",
+                getString(R.string.delete),
+                R.color.confirm_dialog_positive_red,
+                () -> clearRecycleBin(entries));
+    }
+
+    private void clearRecycleBin(List<RecycleBin.Entry> entries) {
+        int failed = 0;
+        for (RecycleBin.Entry entry : entries) {
+            if (!RecycleBin.deletePermanently(entry)) {
+                failed++;
+            }
+        }
+        refresh();
+        if (failed == 0) {
+            Toast.makeText(this, "回收站已清空", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "有 " + failed + " 个项目永久删除失败",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private final class RecycleAdapter extends RecyclerView.Adapter<RecycleHolder> {

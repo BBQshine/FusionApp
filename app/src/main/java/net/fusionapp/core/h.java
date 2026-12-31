@@ -150,6 +150,98 @@ public class h implements LuaContext {
                 return 0;
             }
         }.register("call");
+        if (this.o) {
+            installIdePreviewGuards();
+        }
+    }
+
+    /**
+     * IDE preview only: wrap shell/file deletion entry points in the Lua state so
+     * dynamically built commands cannot wipe the IDE's project data. The wrapper
+     * is not installed in a packaged application (where this.o is false).
+     */
+    private void installIdePreviewGuards() {
+        if (!this.o || this.j == null) {
+            return;
+        }
+        new JavaFunction(this.j) {
+            @Override
+            public int execute() {
+                String command = this.L.toString(2);
+                String reason = IdePreviewGuard.blockedCommandReason(
+                        h.this.d, command);
+                if (reason == null) {
+                    this.L.pushNil();
+                } else {
+                    this.L.pushString(reason);
+                }
+                return 1;
+            }
+        }.register("__fa2_ide_command_block_reason");
+        new JavaFunction(this.j) {
+            @Override
+            public int execute() {
+                String path = this.L.toString(2);
+                String reason = IdePreviewGuard.blockedRemoveReason(
+                        h.this.d, path);
+                if (reason == null) {
+                    this.L.pushNil();
+                } else {
+                    this.L.pushString(reason);
+                }
+                return 1;
+            }
+        }.register("__fa2_ide_path_block_reason");
+
+        String wrapper = ""
+                + "local __fa2_os_execute = os.execute\n"
+                + "os.execute = function(cmd)\n"
+                + "  if cmd ~= nil then\n"
+                + "    local reason = __fa2_ide_command_block_reason(tostring(cmd))\n"
+                + "    if reason then error(reason, 2) end\n"
+                + "  end\n"
+                + "  return __fa2_os_execute(cmd)\n"
+                + "end\n"
+                + "local __fa2_os_remove = os.remove\n"
+                + "os.remove = function(path)\n"
+                + "  if path ~= nil then\n"
+                + "    local reason = __fa2_ide_path_block_reason(tostring(path))\n"
+                + "    if reason then error(reason, 2) end\n"
+                + "  end\n"
+                + "  return __fa2_os_remove(path)\n"
+                + "end\n"
+                + "local __fa2_os_rename = os.rename\n"
+                + "os.rename = function(oldPath, newPath)\n"
+                + "  if oldPath ~= nil then\n"
+                + "    local reason = __fa2_ide_path_block_reason(tostring(oldPath))\n"
+                + "    if reason then error(reason, 2) end\n"
+                + "  end\n"
+                + "  if newPath ~= nil then\n"
+                + "    local reason = __fa2_ide_path_block_reason(tostring(newPath))\n"
+                + "    if reason then error(reason, 2) end\n"
+                + "  end\n"
+                + "  return __fa2_os_rename(oldPath, newPath)\n"
+                + "end\n"
+                + "if io and io.popen then\n"
+                + "  local __fa2_io_popen = io.popen\n"
+                + "  io.popen = function(cmd, mode)\n"
+                + "    if cmd ~= nil then\n"
+                + "      local reason = __fa2_ide_command_block_reason(tostring(cmd))\n"
+                + "      if reason then error(reason, 2) end\n"
+                + "    end\n"
+                + "    return __fa2_io_popen(cmd, mode)\n"
+                + "  end\n"
+                + "end\n";
+        int top = this.j.getTop();
+        int status = this.j.LloadString(wrapper);
+        if (status == 0) {
+            status = this.j.pcall(0, 0, 0);
+        }
+        if (status != 0) {
+            Log.w("IdePreviewGuard", "install: " + this.j.toString(-1));
+            this.j.pop(1);
+        }
+        this.j.setTop(top);
     }
 
     private void j() {

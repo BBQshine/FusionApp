@@ -253,4 +253,5 @@
     <color name="image_viewer_background_gray">#ff808080</color>
     <color name="image_viewer_progress">#ff888888</color>
     <color name="image_viewer_error">#ff888888</color>
+    <color name="project_section_label">#ff7a7a7a</color>
 </resources>
