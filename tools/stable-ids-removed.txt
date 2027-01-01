@@ -5,3 +5,10 @@
 # Historical removals already present before the MD3 upgrade:
 string/optimized_packaging
 string/summary_optimize_apk
+#
+# Removed by r45 #290 (global bottom-sheet redesign) when merged into the MD3
+# line: dialog_base.xml and the other sheets were rewritten for the unified
+# BottomSheet layout, so these two files were deleted. No source, XML or
+# fusionapp-libs.jar bytecode reference remains.
+drawable/ic_bottom_sheet_dialog_bg
+layout/dialog_project_add_page
