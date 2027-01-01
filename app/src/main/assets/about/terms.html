@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>用户协议</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --text: #1b2027;
+    --muted: #68707c;
+    --accent: #4477e0;
+    --line: #e6eaf2;
+    --code-bg: #eef2fa;
+  }
+  html[data-theme="dark"] {
+    --bg: #12161c;
+    --card: #1b2027;
+    --text: #e7ebf2;
+    --muted: #9aa4b2;
+    --accent: #7aa2f7;
+    --line: #2a323d;
+    --code-bg: #222a35;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) {
+      --bg: #12161c;
+      --card: #1b2027;
+      --text: #e7ebf2;
+      --muted: #9aa4b2;
+      --accent: #7aa2f7;
+      --line: #2a323d;
+      --code-bg: #222a35;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 16px 40px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 4px 0 6px; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  h2 { font-size: 17px; margin: 0 0 8px; color: var(--accent); }
+  p { margin: 8px 0; }
+  ul { margin: 8px 0 8px 20px; padding: 0; }
+  li { margin: 4px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  .note { color: var(--muted); font-size: 13px; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>用户协议</h1>
+  <div class="meta">更新日期：2027年1月　适用软件：FusionApp（Android IDE）</div>
+
+  <div class="card">
+    <p>欢迎使用 FusionApp（以下简称“本软件”）。请在使用前认真阅读本协议。开始使用、复制、安装或运行本软件，即表示你已阅读并同意接受本协议的全部内容。</p>
+  </div>
+
+  <div class="card">
+    <h2>一、服务说明</h2>
+    <p>本软件是运行在 Android 设备上的 Lua 应用开发工具，提供工程管理、代码编辑、界面配置、模块管理、预览调试与 APK 打包等功能。</p>
+    <p>本软件按“现状”提供。开发者可能根据实际情况更新、调整或停止部分功能，并将尽量在软件内或项目页面说明重要变化。</p>
+  </div>
+
+  <div class="card">
+    <h2>二、使用规范</h2>
+    <ul>
+      <li>你应当遵守所在地区适用的法律法规，不得利用本软件制作、打包、传播违法违规内容或恶意程序。</li>
+      <li>你不得利用本软件侵害他人合法权益，不得绕过软件内置的安全提示从事危害设备数据或他人权益的行为。</li>
+      <li>你使用本软件创建的工程、脚本、配置、图片及打包产物，其内容与用途由你自行负责。</li>
+      <li>请自行妥善备份重要工程与签名文件；因误删除、清除应用数据、更换设备或系统升级导致的本地数据丢失，开发者不承担赔偿责任。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>三、知识产权</h2>
+    <p>本软件的界面设计、程序代码、文档等知识产权归开发者或相关权利人所有。你创建的工程源码和资源归你本人所有。</p>
+    <p>本软件集成的第三方开源组件遵循各自的开源许可协议，详见“开源相关”页面。</p>
+  </div>
+
+  <div class="card">
+    <h2>四、免责声明</h2>
+    <p>因设备兼容性、系统版本差异、第三方服务、网络环境或用户操作等原因造成的直接或间接损失，开发者不承担法律责任。你应自行评估打包应用与脚本的运行风险。</p>
+    <p>本软件涉及的文件删除、清理、打包等操作请谨慎确认；IDE 预览提供的安全拦截仅用于减少误操作，不构成完整的安全隔离或数据恢复保证。</p>
+  </div>
+
+  <div class="card">
+    <h2>五、协议更新与联系</h2>
+    <p>本协议可能随软件版本更新而调整，更新后的内容将在本页面发布。若你在更新后继续使用本软件，视为接受更新后的协议。</p>
+    <p>如对本协议有疑问，可通过 QQ 群 <strong>568348308</strong> 或作者 QQ <strong>3052673198</strong> 与我们联系。</p>
+  </div>
+</div>
+<script>
+(function () {
+  try {
+    var m = /[?&]theme=(dark|light)/.exec(location.search || "");
+    if (m) document.documentElement.setAttribute("data-theme", m[1]);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

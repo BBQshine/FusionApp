@@ -2,58 +2,56 @@ package net.fusionapp.ui.e;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.content.DialogInterface;
-import android.widget.LinearLayout;
+import android.view.LayoutInflater;
+
 import androidx.annotation.NonNull;
+
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+
 import net.fusionapp.R;
-import net.fusionapp.g.v;
 
 /* compiled from: InputDialog.java */
-/* loaded from: classes2.dex */
 public class p extends m {
     private TextInputLayout p;
     private TextInputEditText q;
 
-    /* compiled from: InputDialog.java */
     public interface a {
         void a(Dialog dialog, String str);
     }
 
-    public p(@NonNull final Activity activity) {
+    public p(@NonNull Activity activity) {
         super(activity);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        TextInputLayout textInputLayout = new TextInputLayout(activity);
-        this.p = textInputLayout;
-        textInputLayout.setLayoutParams(layoutParams);
-        int dimensionPixelSize = activity.getResources().getDimensionPixelSize(R.dimen.dialog_padding);
-        this.p.setPadding(dimensionPixelSize, 0, dimensionPixelSize, activity.getResources().getDimensionPixelOffset(R.dimen.small_padding));
-        setView(this.p);
-        TextInputEditText textInputEditText = new TextInputEditText(activity);
-        this.q = textInputEditText;
-        textInputEditText.setInputType(1);
-        this.p.addView(this.q, new LinearLayout.LayoutParams(-1, -2));
-        setOnShowListener(new DialogInterface.OnShowListener() { // from class: net.fusionapp.ui.e.h
-            @Override // android.content.DialogInterface.OnShowListener
-            public final void onShow(DialogInterface dialogInterface) {
-                p.this.N(activity, dialogInterface);
-            }
-        });
+        android.view.View root = LayoutInflater.from(activity)
+                .inflate(R.layout.dialog_sheet_input, null);
+        this.p = root.findViewById(R.id.text_input_layout);
+        this.q = root.findViewById(R.id.text_input);
+        setView(root);
         H(R.string.title_text_enter);
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    /* renamed from: M, reason: merged with bridge method [inline-methods] */
-    public /* synthetic */ void N(Activity activity, DialogInterface dialogInterface) {
-        v.e(activity, this.q);
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
-    /* renamed from: O, reason: merged with bridge method [inline-methods] */
-    public /* synthetic */ void P(a aVar, DialogInterface dialogInterface, int i2) {
-        if (aVar != null) {
-            aVar.a(this, L());
+    @Override
+    public void show() {
+        super.show();
+        if (this.q != null) {
+            this.q.requestFocus();
+            getWindow().getDecorView().postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (!isShowing() || q == null) {
+                        return;
+                    }
+                    q.requestFocus();
+                    android.view.inputmethod.InputMethodManager imm =
+                            (android.view.inputmethod.InputMethodManager)
+                                    getContext().getSystemService(
+                                            android.content.Context.INPUT_METHOD_SERVICE);
+                    if (imm != null) {
+                        imm.showSoftInput(q,
+                                android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                    }
+                }
+            }, 200L);
         }
     }
 
@@ -70,16 +68,15 @@ public class p extends m {
         return this;
     }
 
-    public p R(int i2, a aVar) {
+    public p R(int i2, final a aVar) {
         S(this.d.getString(i2), aVar);
         return this;
     }
 
     public p S(String str, final a aVar) {
-        F(str, new DialogInterface.OnClickListener() { // from class: net.fusionapp.ui.e.i
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i2) {
-                p.this.P(aVar, dialogInterface, i2);
+        F(str, (dialogInterface, i2) -> {
+            if (aVar != null) {
+                aVar.a(this, L());
             }
         });
         return this;

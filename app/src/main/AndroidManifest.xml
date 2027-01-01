@@ -102,6 +102,9 @@
             android:name="net.fusionapp.ui.fragment.manual.LuaManualActivity"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity
+            android:name="net.fusionapp.ui.fragment.about.AboutHtmlActivity"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity
             android:name="net.fusionapp.ui.fragment.tools.ProjectReplaceActivity"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity

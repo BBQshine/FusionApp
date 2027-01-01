@@ -28,6 +28,7 @@ import com.androlua.LuaGcable;
 import com.androlua.LuaPrint;
 import com.androlua.LuaThread;
 import com.androlua.LuaUtil;
+import com.bumptech.glide.Glide;
 import com.luajava.JavaFunction;
 import com.luajava.LuaException;
 import com.luajava.LuaFunction;
@@ -524,16 +525,68 @@ public class h implements LuaContext {
         context.t(name, value);
     }
 
+    private boolean destroyCleanupScheduled;
+    private boolean destroyCleanupDone;
+
     private void k(LifecycleOwner owner, Lifecycle.Event event) {
-        if (event == Lifecycle.Event.ON_DESTROY) {
-            for (LuaGcable gcable : this.p) {
-                if (!gcable.isGc()) {
-                    LuaStateGcGuard.gcGcableIfPresent(gcable);
-                }
-            }
-            System.gc();
-            LuaStateGcGuard.gcIfPresent(this.j, 2, 1);
+        if (event != Lifecycle.Event.ON_DESTROY) {
+            return;
         }
+        if (!this.o) {
+            destroyLuaRuntime();
+            return;
+        }
+        // IDE preview: Lua GC calls LuaJavaAPI.javaClose(), which recycles
+        // Bitmap / BitmapDrawable userdata. If a page handed one of those
+        // bitmaps to Glide, releasing the Glide request during Activity
+        // destroy then computes the size of an already recycled bitmap and
+        // crashes "Cannot obtain size for recycled Bitmap". Wait until the
+        // Activity's fragments and Glide requests are destroyed, then drop
+        // Glide's memory cache while bitmaps are still alive before Lua GC
+        // reclaims them.
+        if (this.destroyCleanupScheduled || this.destroyCleanupDone) {
+            return;
+        }
+        this.destroyCleanupScheduled = true;
+        Runnable cleanup = new Runnable() {
+            @Override
+            public void run() {
+                destroyCleanupScheduled = false;
+                if (destroyCleanupDone) {
+                    return;
+                }
+                destroyCleanupDone = true;
+                clearGlideBeforeLuaCleanup();
+                destroyLuaRuntime();
+            }
+        };
+        if (this.r != null) {
+            this.r.post(cleanup);
+        } else {
+            cleanup.run();
+        }
+    }
+
+    private void clearGlideBeforeLuaCleanup() {
+        try {
+            Context appContext = this.d != null
+                    ? this.d.getApplicationContext() : null;
+            if (appContext != null) {
+                Glide.get(appContext).clearMemory();
+            }
+        } catch (Throwable error) {
+            Log.w("IdePreviewGuard", "skip Glide cleanup during destroy", error);
+        }
+    }
+
+    private void destroyLuaRuntime() {
+        for (LuaGcable gcable : this.p) {
+            if (!gcable.isGc()) {
+                LuaStateGcGuard.gcGcableIfPresent(gcable);
+            }
+        }
+        System.gc();
+        LuaStateGcGuard.gcIfPresent(this.j, 2, 1);
     }
 
     private void m(String where, Exception error) {

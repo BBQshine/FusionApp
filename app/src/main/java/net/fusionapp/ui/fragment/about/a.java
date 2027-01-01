@@ -163,26 +163,14 @@ public final class a extends net.fusionapp.ui.c implements d {
             case d:
                 ProjectUrl.open(requireActivity());
                 return;
-            case f:
-                if (TextUtils.isEmpty(this.f)) {
-                    y("contact");
-                } else {
-                    z(this.f);
-                }
-                break;
             case e:
-                if (this.g.length() == 0) {
-                    y("share_content");
-                } else {
-                    net.fusionapp.g.c.a.c(requireActivity(), this.g);
-                }
+                AboutActions.shareCurrentApk(requireActivity());
+                break;
+            case f:
+                AboutActions.joinQqGroup(requireActivity());
                 break;
             case g:
-                if (this.h == null || this.h.isEmpty()) {
-                    y("contribute");
-                } else {
-                    A();
-                }
+                AboutActions.copyAuthorQq(requireActivity());
                 break;
             default:
                 break;
@@ -257,18 +245,20 @@ public final class a extends net.fusionapp.ui.c implements d {
         adapter.V(this);
         recyclerView.setAdapter(adapter);
 
+        TextView versionView = view.findViewById(R.id.about_version);
+        if (versionView != null) {
+            versionView.setText(getString(R.string.about_version_format,
+                    AboutActions.versionName(requireContext())));
+        }
         view.findViewById(R.id.open_source).setOnClickListener(clicked ->
-                GeneralActivity.e.a(requireContext(), 6));
-        view.findViewById(R.id.privacy_policy).setOnClickListener(clicked -> {
-            net.fusionapp.g.e browser = new net.fusionapp.g.e(requireContext());
-            browser.a("http://www.fusionapp.net/docs/privacy.html");
-            browser.b();
-        });
-        view.findViewById(R.id.terms).setOnClickListener(clicked -> {
-            net.fusionapp.g.e browser = new net.fusionapp.g.e(requireContext());
-            browser.a("http://www.fusionapp.net/docs/terms.html");
-            browser.b();
-        });
+                AboutHtmlActivity.open(requireContext(), "about/open_source.html",
+                        getString(R.string.label_open_source_related)));
+        view.findViewById(R.id.privacy_policy).setOnClickListener(clicked ->
+                AboutHtmlActivity.open(requireContext(), "about/privacy.html",
+                        getString(R.string.label_privacy_policy)));
+        view.findViewById(R.id.terms).setOnClickListener(clicked ->
+                AboutHtmlActivity.open(requireContext(), "about/terms.html",
+                        getString(R.string.label_user_agreement)));
     }
 
     public enum Action {

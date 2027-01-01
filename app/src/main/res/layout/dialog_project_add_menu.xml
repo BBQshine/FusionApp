@@ -1,13 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout android:orientation="vertical" android:background="?selectableItemBackground" android:paddingLeft="@dimen/dialog_padding" android:paddingRight="@dimen/dialog_padding" android:clipChildren="false" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingHorizontal="@dimen/dialog_padding" xmlns:app="http://schemas.android.com/apk/res-auto"
-  xmlns:android="http://schemas.android.com/apk/res/android">
-    <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content">
-        <com.google.android.material.textfield.TextInputEditText android:id="@id/input_edit_text" android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/menu_title" android:inputType="text" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/menu_title">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@id/input_edit_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text"
+            android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
-    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/icon_parent" android:background="@color/windowBackground" android:padding="@dimen/view_general_spacing" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:foreground="?selectableItemBackground">
-        <androidx.appcompat.widget.AppCompatImageView android:id="@id/icon" android:layout_width="@dimen/toolbar_icon_size" android:layout_height="@dimen/toolbar_icon_size" app:srcCompat="@drawable/ic_add_24dp" />
-        <androidx.appcompat.widget.AppCompatTextView android:id="@id/name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/overflow_icon" android:layout_weight="1.0" android:layout_marginStart="@dimen/item_title_padding_start" style="@style/TextAppearance.MaterialComponents.Subtitle1" />
-        <ImageView android:id="@id/remove" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_baseline_remove_circle_24" android:tint="@color/lightRed" />
+
+    <LinearLayout
+        android:id="@id/icon_parent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8.0dip"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="56.0dip"
+        android:orientation="horizontal"
+        android:paddingStart="4.0dip"
+        android:paddingEnd="4.0dip">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@id/icon"
+            android:layout_width="24.0dip"
+            android:layout_height="24.0dip"
+            app:srcCompat="@drawable/ic_add_24dp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@id/name"
+            style="@style/TextAppearance.MaterialComponents.Subtitle1"
+            android:layout_width="0.0dip"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12.0dip"
+            android:layout_weight="1.0"
+            android:text="@string/overflow_icon" />
+
+        <ImageView
+            android:id="@id/remove"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:src="@drawable/ic_baseline_remove_circle_24"
+            android:tint="@color/lightRed"
+            android:visibility="gone" />
     </LinearLayout>
-    <net.fusionapp.ui.view.AlertMessageView android:id="@id/message_view" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:layout_marginBottom="@dimen/small_padding" app:cardBackgroundColor="@color/windowLightBackground" app:message="@string/alert_message_project_menu_add" app:message_type="warning" />
+
+    <net.fusionapp.ui.view.AlertMessageView
+        android:id="@id/message_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10.0dip"
+        app:cardBackgroundColor="@color/windowLightBackground"
+        app:message="@string/alert_message_project_menu_add"
+        app:message_type="warning" />
 </LinearLayout>

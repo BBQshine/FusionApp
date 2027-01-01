@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>隐私政策</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --text: #1b2027;
+    --muted: #68707c;
+    --accent: #4477e0;
+    --line: #e6eaf2;
+    --code-bg: #eef2fa;
+  }
+  html[data-theme="dark"] {
+    --bg: #12161c;
+    --card: #1b2027;
+    --text: #e7ebf2;
+    --muted: #9aa4b2;
+    --accent: #7aa2f7;
+    --line: #2a323d;
+    --code-bg: #222a35;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) {
+      --bg: #12161c;
+      --card: #1b2027;
+      --text: #e7ebf2;
+      --muted: #9aa4b2;
+      --accent: #7aa2f7;
+      --line: #2a323d;
+      --code-bg: #222a35;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 16px 40px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 4px 0 6px; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  h2 { font-size: 17px; margin: 0 0 8px; color: var(--accent); }
+  p { margin: 8px 0; }
+  ul { margin: 8px 0 8px 20px; padding: 0; }
+  li { margin: 4px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  .note { color: var(--muted); font-size: 13px; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>隐私政策</h1>
+  <div class="meta">生效日期：2027年1月　适用软件：FusionApp（Android IDE）</div>
+
+  <div class="card">
+    <p>FusionApp 是一款本地优先的 Android 开发工具。我们重视你的隐私与数据安全，本政策说明本软件如何处理与保护你的信息。核心编辑、预览与打包功能均在你的设备本地完成，主要功能无需注册账号。</p>
+  </div>
+
+  <div class="card">
+    <h2>一、本地数据</h2>
+    <ul>
+      <li>你创建的工程、页面脚本、界面配置、主题、模块、图标及打包配置保存在设备本地应用目录中。</li>
+      <li>签名密钥库与签名配置保存在工程目录的 <code>.signing</code> 中，密码使用本机 Android Keystore 加密保存；此类信息不会进入源码备份 <code>.fap</code>，也不会被上传。</li>
+      <li>卸载本软件或在系统设置中清除应用数据会删除上述本地数据，请提前备份重要工程。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>二、权限使用</h2>
+    <ul>
+      <li><strong>存储/文件权限</strong>：用于读取、保存、导入、导出工程与备份文件，以及将打包产物写入你选择的输出目录。</li>
+      <li><strong>网络权限</strong>：用于检查版本更新、打开外部链接与帮助你访问网络资源；只有在你主动操作时才会发起对应请求。</li>
+      <li><strong>安装应用权限</strong>：用于安装你主动打包生成的 APK。</li>
+      <li>本软件声明了 Android 平台及打包模板所需的相机、录音、定位、电话状态等权限；具体授权以系统弹窗为准，你可以随时在系统设置中关闭相关权限，关闭后对应功能可能不可用。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>三、网络与第三方服务</h2>
+    <ul>
+      <li><strong>检查更新</strong>：在开启“检查更新”时，本软件会访问 GitHub 上的版本发布信息，仅用于判断是否有新版本。</li>
+      <li><strong>外部链接</strong>：点击“项目地址”、开源组件链接等会跳转到系统浏览器或第三方应用，相关页面的信息处理受该第三方隐私政策约束。</li>
+      <li><strong>QQ 群与作者联系</strong>：点击“加入QQ群”或复制作者 QQ 时，仅在已安装 QQ 的情况下调用 QQ 对应界面；本软件不会读取你的 QQ 账号资料。</li>
+      <li><strong>MCP 服务</strong>：默认关闭，仅在你在“工具/我的”中主动开启后才会监听本机或局域网地址；相关工程数据仅在局域网内由你授权的客户端访问，不会上传到开发者服务器。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>四、我们不会做的事</h2>
+    <ul>
+      <li>本软件不内置广告或第三方统计 SDK，不会出售、出租你的个人信息。</li>
+      <li>不会在后台静默收集通讯录、短信、通话记录或用于用户画像的标识信息。</li>
+      <li>打包生成的应用由你自行控制；应用模板自身不包含回传开发者服务器的代码。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>五、数据安全与未成年人保护</h2>
+    <p>请妥善保管你的设备、锁屏密码与工程备份；将设备或工程文件交给他人时，请留意其中可能包含的工程源码与配置信息。若你是未成年人，请在监护人指导下使用本软件。</p>
+  </div>
+
+  <div class="card">
+    <h2>六、政策更新与联系方式</h2>
+    <p>本政策可能随软件版本更新，更新后的内容将在本页面发布。如对本政策有疑问或建议，可通过 QQ 群 <strong>568348308</strong> 或作者 QQ <strong>3052673198</strong> 联系我们。</p>
+  </div>
+</div>
+<script>
+(function () {
+  try {
+    var m = /[?&]theme=(dark|light)/.exec(location.search || "");
+    if (m) document.documentElement.setAttribute("data-theme", m[1]);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
