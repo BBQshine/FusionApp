@@ -113,6 +113,12 @@ public final class EditorTabIndicator {
         }
         String[] titles = titlesFor((s) fragment);
         if (titles == null) {
+            // The manifest tab collapses the strip from its onCreate; a cached
+            // manifest fragment no longer runs onCreate, so collapse it here
+            // on every entry to keep the same behavior as the first visit.
+            if ("d".equals(fragment.getClass().getName())) {
+                activity.j(false);
+            }
             return;
         }
         show(activity, (s) fragment, titles);
@@ -137,6 +143,10 @@ public final class EditorTabIndicator {
             hide(activity);
             return;
         }
+        // The manifest tab collapses the strip via EditorActivity.j(false). A
+        // cached page / code tab does not run its creation code again, so the
+        // strip height has to be restored here as well, not just its visibility.
+        activity.j(true);
         // Same construction sequence as the original EditorActivity.w(String[]).
         ViewPager pager = page.getViewPager();
         Session existing = SESSIONS.get(activity);

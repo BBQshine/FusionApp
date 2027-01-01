@@ -77,6 +77,8 @@ public final class EditorActivity extends net.fusionapp.a
     private net.fusionapp.e.c.a m;
     private net.fusionapp.e.b.b.f n;
     private File o;
+    /** Running expand/collapse animation of the top tab strip, if any. */
+    private ValueAnimator indicatorAnimator;
 
     private void B(int menuItemId) {
         NavigationView navigationView = this.k;
@@ -90,10 +92,15 @@ public final class EditorActivity extends net.fusionapp.a
     }
 
     private void D(boolean expanded) {
-        if ((expanded && !z()) || (!expanded && z())) {
+        if (this.g == null) {
             return;
         }
-        if (this.g == null) {
+        ViewGroup.LayoutParams rawParams = this.g.getLayoutParams();
+        int indicatorHeight = getResources().getDimensionPixelOffset(R.dimen.indicator_height);
+        int targetHeight = expanded ? indicatorHeight : 0;
+        boolean animating = this.indicatorAnimator != null
+                && this.indicatorAnimator.isRunning();
+        if (!animating && rawParams != null && rawParams.height == targetHeight) {
             return;
         }
         d(expanded);
@@ -137,9 +144,25 @@ public final class EditorActivity extends net.fusionapp.a
                         + "com.google.android.material.appbar.AppBarLayout.LayoutParams");
         final AppBarLayout.LayoutParams layoutParams = (AppBarLayout.LayoutParams) rawParams;
         int indicatorHeight = getResources().getDimensionPixelOffset(R.dimen.indicator_height);
-        ValueAnimator animator = ValueAnimator.ofInt(
-                expanded ? 0 : indicatorHeight,
-                expanded ? indicatorHeight : 0);
+        int targetHeight = expanded ? indicatorHeight : 0;
+        // Cancel a previous animation instead of running two ValueAnimators on
+        // the same LayoutParams: switching tabs while the manifest collapse is
+        // still in flight used to let the old collapse win and leave the strip
+        // at height 0. Start from the current height so the transition is smooth.
+        if (this.indicatorAnimator != null) {
+            this.indicatorAnimator.cancel();
+            this.indicatorAnimator = null;
+        }
+        int startHeight = layoutParams.height;
+        if (startHeight == targetHeight) {
+            layoutParams.height = targetHeight;
+            MagicIndicator indicator = this.g;
+            if (indicator != null) {
+                indicator.setLayoutParams(layoutParams);
+            }
+            return;
+        }
+        ValueAnimator animator = ValueAnimator.ofInt(startHeight, targetHeight);
         animator.addUpdateListener(valueAnimator -> {
             layoutParams.height = (Integer) valueAnimator.getAnimatedValue();
             MagicIndicator indicator = this.g;
@@ -147,9 +170,23 @@ public final class EditorActivity extends net.fusionapp.a
                 indicator.setLayoutParams(layoutParams);
             }
         });
+        animator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (EditorActivity.this.indicatorAnimator == animator) {
+                    EditorActivity.this.indicatorAnimator = null;
+                    layoutParams.height = targetHeight;
+                    MagicIndicator indicator = EditorActivity.this.g;
+                    if (indicator != null) {
+                        indicator.setLayoutParams(layoutParams);
+                    }
+                }
+            }
+        });
         AnimatorSet animation = new AnimatorSet();
         animation.playTogether(animator);
         animation.setDuration(600L);
+        this.indicatorAnimator = animator;
         animation.start();
     }
 
