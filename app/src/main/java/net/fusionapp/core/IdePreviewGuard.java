@@ -2,7 +2,8 @@ package net.fusionapp.core;
 
 import android.content.Context;
 import android.content.Intent;
-import android.text.TextUtils;
+
+import androidx.preference.PreferenceManager;
 
 import net.fusionapp.core.util.FileUtil;
 
@@ -10,8 +11,10 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,10 +26,14 @@ import java.util.regex.Pattern;
  * guard is inert in a packaged app. It blocks the common data-clearing idioms
  * before Lua starts and installs runtime guards around os.execute/os.remove in
  * the preview Lua state as a second line of defence.</p>
+ *
+ * <p>The whole guard can be turned off from Settings (preference
+ * {@link #PREF_KEY}); it is enabled by default.</p>
  */
 public final class IdePreviewGuard {
 
     public static final String TITLE = "IDE 预览已阻止";
+    public static final String PREF_KEY = "ide_preview_guard";
     private static final String IDE_PACKAGE = "net.fusionapp";
     private static final int MAX_SCAN_FILE_BYTES = 8 * 1024 * 1024;
     private static final Pattern PM_CLEAR =
@@ -34,24 +41,54 @@ public final class IdePreviewGuard {
     private static final Pattern CMD_PACKAGE_CLEAR =
             Pattern.compile("\\bcmd[^a-z0-9]{0,24}package[^a-z0-9]{0,24}clear\\b");
     private static final Pattern CLEAR_API = Pattern.compile(
-            "\\b(clearApplicationUserData|deleteSharedPreferences|deleteDatabase)\\b");
+            "\\b(clearapplicationuserdata|deletesharedpreferences|deletedatabase)\\b");
     private static final Pattern RM_DIR_CALL = Pattern.compile(
             "(\\bluautil\\s*\\.\\s*rmdir\\s*\\(|\\brmdir\\s*\\()");
     private static final Pattern FILE_DELETE_CALL = Pattern.compile(
-            "(\\.delete\\s*\\(|\\bos\\.remove\\s*\\(|\\bdeleterecursively\\s*\\()");
+            "(\\.delete\\s*\\(|\\bos\\.remove\\s*\\()");
+    private static final Pattern DELETE_RECURSIVE_CALL = Pattern.compile(
+            "\\bdeleterecursively\\s*\\(");
+    private static final Pattern ASSIGNMENT = Pattern.compile(
+            "^\\s*(?:local\\s+)?([a-z_][a-z0-9_]*(?:\\s*,\\s*[a-z_][a-z0-9_]*)*)\\s*=(?!=)(.*)$");
+
+    /** Paths under the IDE's own data dir / project storage: never delete. */
     private static final String[] PROTECTED_MARKERS = {
             "getfilesdir", "getexternalfilesdir", "getdatadir", "getcachedir",
-            "getexternalcachedir", "getpackagename", "packagename",
-            "files/projects", ".recycle", "android/data", "/data/data/",
-            "/data/user/", "net.fusionapp"
+            "getexternalcachedir", "files/projects", ".recycle", "android/data",
+            "/data/data/", "/data/user/", "net.fusionapp"
+    };
+    /** Project root accessors: only whole-directory deletes are blocked for these. */
+    private static final String[] PROJECT_ROOT_MARKERS = {
+            "getprojectdir", "projectdir", "getfusiondir", "fusiondir",
+            "getluadir", "luadir"
+    };
+    /** Too common to gate a whole file: only matters on the deleting line itself. */
+    private static final String[] WEAK_MARKERS = {
+            "getpackagename", "packagename"
+    };
+    /** Source files/folders inside a project that a single-file delete must not remove. */
+    private static final String[] CRITICAL_TARGET_MARKERS = {
+            "app.json", ".signing", "androidmanifest.xml", "files/projects",
+            ".recycle", "pages/", "theme/"
     };
 
     private IdePreviewGuard() {
     }
 
-    /** True only while the IDE itself is the running application. */
+    /**
+     * True only while the IDE itself is the running application and the user
+     * has not turned the preview guard off in Settings.
+     */
     public static boolean isEnabled(Context context) {
-        return context != null && IDE_PACKAGE.equals(context.getPackageName());
+        if (context == null || !IDE_PACKAGE.equals(context.getPackageName())) {
+            return false;
+        }
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(PREF_KEY, true);
+        } catch (Throwable ignored) {
+            return true;
+        }
     }
 
     /**
@@ -65,12 +102,12 @@ public final class IdePreviewGuard {
         }
         File luaFile = null;
         String filePath = intent.getStringExtra("file_lua_key");
-        if (!TextUtils.isEmpty(filePath)) {
+        if (!isEmpty(filePath)) {
             luaFile = new File(filePath);
         }
         File projectDir = null;
         String projectKey = intent.getStringExtra("project_key");
-        if (!TextUtils.isEmpty(projectKey)) {
+        if (!isEmpty(projectKey)) {
             File specified = new File(projectKey);
             if (specified.isDirectory()) {
                 projectDir = specified;
@@ -107,7 +144,7 @@ public final class IdePreviewGuard {
         String base = projectDir.getAbsolutePath();
         for (File file : files) {
             String source = readSource(file);
-            if (TextUtils.isEmpty(source)) {
+            if (isEmpty(source)) {
                 continue;
             }
             String path = file.getAbsolutePath();
@@ -126,7 +163,7 @@ public final class IdePreviewGuard {
             return null;
         }
         String source = readSource(file);
-        if (TextUtils.isEmpty(source)) {
+        if (isEmpty(source)) {
             return null;
         }
         return checkSource(source, file.getName());
@@ -183,40 +220,251 @@ public final class IdePreviewGuard {
         return null;
     }
 
-    private static String checkSource(String source, String label) {
-        String lower = source.toLowerCase(Locale.ROOT);
-        String violation = findPatternViolation(source, lower, label, PM_CLEAR,
+    /**
+     * Static scan used before a preview starts. Unambiguous destructive calls
+     * (pm clear / cmd package clear / clear-data APIs) are blocked anywhere in
+     * the code. File and directory deletes are only blocked when the deleting
+     * statement (or a simple variable assignment feeding it) actually refers
+     * to app data / project source; an ordinary {@code file.delete()} on a
+     * temporary file is allowed instead of failing the whole file because some
+     * unrelated line mentions {@code packageName}.
+     */
+    static String checkSource(String source, String label) {
+        if (source == null) {
+            return null;
+        }
+        // Comments are ignored so documentation or commented-out examples do
+        // not trigger the guard; string literals are preserved for pm/rm checks.
+        String code = stripLuaComments(source);
+        String lower = code.toLowerCase(Locale.ROOT);
+        String violation = findPatternViolation(code, lower, label, PM_CLEAR,
                 "检测到 pm clear 命令");
         if (violation != null) {
             return violation;
         }
-        violation = findPatternViolation(source, lower, label, CMD_PACKAGE_CLEAR,
+        violation = findPatternViolation(code, lower, label, CMD_PACKAGE_CLEAR,
                 "检测到 cmd package clear 命令");
         if (violation != null) {
             return violation;
         }
-        violation = findPatternViolation(source, lower, label, CLEAR_API,
+        violation = findPatternViolation(code, lower, label, CLEAR_API,
                 "检测到清空应用数据的 API");
         if (violation != null) {
             return violation;
         }
-        if (!containsProtectedMarker(lower)) {
-            return null;
-        }
-        String[] lines = source.split("\\r?\\n", -1);
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i].toLowerCase(Locale.ROOT);
-            if (containsRecursiveRm(line)) {
-                return describe(label, i + 1, "检测到递归删除 rm 命令", lines[i]);
+        String[] codeLines = code.split("\\r?\\n", -1);
+        String[] sourceLines = source.split("\\r?\\n", -1);
+        Set<String> protectedVars = new HashSet<>();
+        Set<String> projectVars = new HashSet<>();
+        for (int i = 0; i < codeLines.length; i++) {
+            String line = codeLines[i].toLowerCase(Locale.ROOT);
+            if (line.trim().isEmpty()) {
+                continue;
             }
-            if (RM_DIR_CALL.matcher(line).find()) {
-                return describe(label, i + 1, "检测到 rmDir 删除目录", lines[i]);
+            boolean strong = containsAny(line, PROTECTED_MARKERS);
+            boolean projectRoot = containsAny(line, PROJECT_ROOT_MARKERS);
+            boolean protectedVar = containsAnyVar(line, protectedVars);
+            boolean projectVar = containsAnyVar(line, projectVars);
+            boolean weak = containsAny(line, WEAK_MARKERS);
+            boolean critical = containsAny(line, CRITICAL_TARGET_MARKERS);
+            boolean protectedContext = strong || protectedVar;
+            boolean projectContext = projectRoot || projectVar;
+            boolean recursiveRm = containsRecursiveRm(line);
+            boolean rmDirCall = RM_DIR_CALL.matcher(line).find();
+            boolean recursiveDelete = DELETE_RECURSIVE_CALL.matcher(line).find();
+            boolean fileDelete = FILE_DELETE_CALL.matcher(line).find();
+            String originalLine = i < sourceLines.length ? sourceLines[i] : codeLines[i];
+            if (recursiveRm && (protectedContext || projectContext || critical || weak)) {
+                return describe(label, i + 1, "检测到递归删除 rm 命令", originalLine);
             }
-            if (FILE_DELETE_CALL.matcher(line).find()) {
-                return describe(label, i + 1, "检测到删除文件操作", lines[i]);
+            if (rmDirCall && (protectedContext || projectContext || critical || weak)) {
+                return describe(label, i + 1, "检测到 rmDir 删除目录", originalLine);
             }
+            if (recursiveDelete && (protectedContext || projectContext || critical || weak)) {
+                return describe(label, i + 1, "检测到递归删除目录", originalLine);
+            }
+            // Single-file delete: project root temp files are allowed; app data
+            // roots and project source files/folders stay protected.
+            if (fileDelete && (protectedContext || critical || weak)) {
+                return describe(label, i + 1, "检测到删除文件操作", originalLine);
+            }
+            propagateTaint(line, protectedContext, projectContext,
+                    protectedVars, projectVars);
         }
         return null;
+    }
+
+    private static void propagateTaint(String line, boolean protectedSource,
+            boolean projectSource, Set<String> protectedVars, Set<String> projectVars) {
+        if (!protectedSource && !projectSource) {
+            return;
+        }
+        Matcher matcher = ASSIGNMENT.matcher(line);
+        if (!matcher.find()) {
+            return;
+        }
+        String[] names = matcher.group(1).split(",");
+        for (String raw : names) {
+            String name = raw.trim();
+            if (name.isEmpty()) {
+                continue;
+            }
+            if (protectedSource) {
+                protectedVars.add(name);
+            }
+            if (projectSource) {
+                projectVars.add(name);
+            }
+        }
+    }
+
+    private static boolean containsAny(String line, String[] markers) {
+        for (String marker : markers) {
+            if (line.contains(marker)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsAnyVar(String line, Set<String> names) {
+        if (names.isEmpty()) {
+            return false;
+        }
+        for (String name : names) {
+            if (containsIdentifier(line, name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsIdentifier(String text, String identifier) {
+        int from = 0;
+        while (true) {
+            int index = text.indexOf(identifier, from);
+            if (index < 0) {
+                return false;
+            }
+            boolean startOk = index == 0 || !isIdentChar(text.charAt(index - 1));
+            int end = index + identifier.length();
+            boolean endOk = end >= text.length() || !isIdentChar(text.charAt(end));
+            if (startOk && endOk) {
+                return true;
+            }
+            from = index + 1;
+        }
+    }
+
+    private static boolean isIdentChar(char c) {
+        return c == '_' || Character.isLetterOrDigit(c);
+    }
+
+    /**
+     * Removes Lua line and block comments while keeping newlines and string
+     * literals intact, so line numbers stay accurate and strings used in shell
+     * commands are still scanned.
+     */
+    static String stripLuaComments(String source) {
+        StringBuilder out = new StringBuilder(source.length());
+        int length = source.length();
+        int i = 0;
+        while (i < length) {
+            char c = source.charAt(i);
+            if (c == '\'' || c == '"') {
+                out.append(c);
+                i++;
+                while (i < length) {
+                    char ch = source.charAt(i);
+                    out.append(ch);
+                    i++;
+                    if (ch == '\\' && i < length) {
+                        out.append(source.charAt(i));
+                        i++;
+                        continue;
+                    }
+                    if (ch == c || ch == '\n') {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if (c == '-' && i + 1 < length && source.charAt(i + 1) == '-') {
+                int level = longBracketLevel(source, i + 2);
+                if (level >= 0) {
+                    int contentStart = i + 2 + level + 2;
+                    int end = findLongBracketEnd(source, contentStart, level);
+                    int stop = end < 0 ? length : end;
+                    appendNewlines(out, source, i, stop);
+                    i = stop;
+                } else {
+                    while (i < length && source.charAt(i) != '\n') {
+                        i++;
+                    }
+                }
+                continue;
+            }
+            if (c == '[') {
+                int level = longBracketLevel(source, i);
+                if (level >= 0) {
+                    int contentStart = i + level + 2;
+                    int end = findLongBracketEnd(source, contentStart, level);
+                    if (end >= 0) {
+                        out.append(source, i, end);
+                        i = end;
+                        continue;
+                    }
+                }
+            }
+            out.append(c);
+            i++;
+        }
+        return out.toString();
+    }
+
+    private static void appendNewlines(StringBuilder out, String source, int start, int end) {
+        for (int i = start; i < end; i++) {
+            if (source.charAt(i) == '\n') {
+                out.append('\n');
+            }
+        }
+    }
+
+    private static int longBracketLevel(String source, int pos) {
+        if (pos >= source.length() || source.charAt(pos) != '[') {
+            return -1;
+        }
+        int i = pos + 1;
+        int level = 0;
+        while (i < source.length() && source.charAt(i) == '=') {
+            level++;
+            i++;
+        }
+        return i < source.length() && source.charAt(i) == '[' ? level : -1;
+    }
+
+    private static int findLongBracketEnd(String source, int from, int level) {
+        int i = from;
+        while (true) {
+            int close = source.indexOf(']', i);
+            if (close < 0) {
+                return -1;
+            }
+            int j = close + 1;
+            int equals = 0;
+            while (j < source.length() && equals < level && source.charAt(j) == '=') {
+                equals++;
+                j++;
+            }
+            if (equals == level && j < source.length() && source.charAt(j) == ']') {
+                return j + 1;
+            }
+            i = close + 1;
+        }
+    }
+
+    private static boolean isEmpty(CharSequence value) {
+        return value == null || value.length() == 0;
     }
 
     private static String findPatternViolation(String source, String lower, String label,
@@ -227,15 +475,6 @@ public final class IdePreviewGuard {
         }
         return describe(label, lineNumber(source, matcher.start()), rule,
                 lineText(source, matcher.start()));
-    }
-
-    private static boolean containsProtectedMarker(String lower) {
-        for (String marker : PROTECTED_MARKERS) {
-            if (lower.contains(marker)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
@@ -331,7 +570,7 @@ public final class IdePreviewGuard {
         out.append("文件：").append(label).append('\n');
         out.append("行号：").append(line).append('\n');
         out.append("规则：").append(rule).append('\n');
-        if (!TextUtils.isEmpty(code)) {
+        if (!isEmpty(code)) {
             out.append("代码：").append(code).append('\n');
         }
         out.append("\n打包后的应用不受此限制。");
@@ -343,7 +582,7 @@ public final class IdePreviewGuard {
      * construction that bypasses the source scan is still stopped here.
      */
     public static String blockedCommandReason(Context context, String command) {
-        if (command == null) {
+        if (command == null || !isEnabled(context)) {
             return null;
         }
         String lower = command.toLowerCase(Locale.ROOT);
@@ -365,7 +604,7 @@ public final class IdePreviewGuard {
 
     /** Runtime guard for os.remove/os.rename in the IDE preview. */
     public static String blockedRemoveReason(Context context, String path) {
-        if (context == null || TextUtils.isEmpty(path)) {
+        if (context == null || isEmpty(path) || !isEnabled(context)) {
             return null;
         }
         if (isProtectedPath(context, path)) {

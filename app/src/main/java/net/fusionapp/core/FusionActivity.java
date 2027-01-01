@@ -82,6 +82,19 @@ public class FusionActivity extends AppCompatActivity implements FusionApp {
         return intent;
     }
 
+    /**
+     * Single-file preview that still belongs to an open project. Carries the
+     * project directory so the Lua runtime loads the project's {@code libs}
+     * DEX/jar/so just like a project page preview does.
+     */
+    public static Intent getLuaIntent(Context context, File file, String projectDir, Object... args) {
+        Intent intent = getLuaIntent(context, file, args);
+        if (projectDir != null && !projectDir.isEmpty()) {
+            intent.putExtra("project_dir_key", projectDir);
+        }
+        return intent;
+    }
+
     private void q() {
         h support = this.e;
         if (support == null) {
@@ -326,7 +339,13 @@ public class FusionActivity extends AppCompatActivity implements FusionApp {
     public void newActivity(String page, Object... args) {
         if (page.endsWith(".lua")) {
             String path = this.l.getAbsolutePath() + File.separatorChar + page;
-            startActivity(FusionActivity.getLuaIntent(this, new File(path), args));
+            Intent luaIntent = FusionActivity.getLuaIntent(this, new File(path), args);
+            Loader currentLoader = getLoader();
+            if (currentLoader != null && currentLoader.getProjectDir() != null) {
+                luaIntent.putExtra("project_dir_key",
+                        currentLoader.getProjectDir().getAbsolutePath());
+            }
+            startActivity(luaIntent);
             return;
         }
         Intent intent = FusionActivity.getIntent(this,
@@ -378,6 +397,10 @@ public class FusionActivity extends AppCompatActivity implements FusionApp {
         if (!TextUtils.isEmpty(luaFile)) {
             this.l = new File(luaFile).getParentFile();
             this.e.c(this.l.getAbsolutePath());
+            String projectDir = getIntent().getStringExtra("project_dir_key");
+            if (!TextUtils.isEmpty(projectDir)) {
+                this.e.v(projectDir);
+            }
             this.e.i();
             Object[] args = this.m;
             if (args != null) {

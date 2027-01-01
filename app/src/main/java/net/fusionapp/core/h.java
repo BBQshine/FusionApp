@@ -164,6 +164,9 @@ public class h implements LuaContext {
         if (!this.o || this.j == null) {
             return;
         }
+        if (!IdePreviewGuard.isEnabled(this.d)) {
+            return;
+        }
         new JavaFunction(this.j) {
             @Override
             public int execute() {

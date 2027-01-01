@@ -27,12 +27,15 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 $compileCp = "$androidJar;$libs\fusionapp-libs.jar;$libs\smali-dexlib2-3.0.9.jar;$libs\guava-31.1-android.jar"
 $sources = @(
+    (Join-Path $srcJava 'net\fusionapp\core\IdePreviewGuard.java'),
+    (Join-Path $srcJava 'net\fusionapp\core\util\FileUtil.java'),
     (Join-Path $srcJava 'net\fusionapp\project\DexRepartitioner.java'),
     (Join-Path $srcJava 'net\fusionapp\project\ProjectBuildConfig.java'),
     (Join-Path $srcJava 'net\fusionapp\project\ProjectPinOrder.java'),
     (Join-Path $srcJava 'net\fusionapp\project\PageGuardScript.java'),
     (Join-Path $PSScriptRoot 'ProjectPinOrderTest.java'),
     (Join-Path $PSScriptRoot 'PageGuardScriptTest.java'),
+    (Join-Path $PSScriptRoot 'IdePreviewGuardTest.java'),
     (Join-Path $PSScriptRoot 'ProjectBuildConfigTest.java'),
     (Join-Path $PSScriptRoot 'SingleDexSkipTest.java'),
     (Join-Path $PSScriptRoot 'LibsRepartitionTest.java')
@@ -45,6 +48,7 @@ $failed = $false
 foreach ($test in @(
         'ProjectPinOrderTest',
         'PageGuardScriptTest',
+        'net.fusionapp.core.IdePreviewGuardTest',
         'net.fusionapp.project.ProjectBuildConfigTest')) {
     Write-Host "=== $test"
     & $java -cp $runCp $test

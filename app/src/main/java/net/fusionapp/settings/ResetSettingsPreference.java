@@ -70,7 +70,7 @@ public final class ResetSettingsPreference extends Preference {
         }
         new MaterialAlertDialogBuilder(context)
                 .setTitle("恢复默认设置")
-                .setMessage("将重置编辑器、代码回溯、构建（APK 输出文件夹）和更新等设置，"
+                .setMessage("将重置编辑器、代码回溯、构建（APK 输出文件夹）、更新和 IDE 预览安全拦截等设置，"
                         + "主题恢复为跟随系统。\n\n不会清除：工程置顶状态、快捷功能栏内容、"
                         + "编辑器配色和代码回溯数据。")
                 .setNegativeButton(net.fusionapp.R.string.cancel, null)

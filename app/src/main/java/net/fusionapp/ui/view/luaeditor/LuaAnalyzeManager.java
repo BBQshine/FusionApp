@@ -88,7 +88,8 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                 continue;
             }
 
-            // 注释
+            // 注释：`--` 后紧跟 [=*[ 时是块注释，需要匹配相同等号数量的 ]=*] 结束；
+            // 否则是到行尾的单行注释。
             if (c == '-' && i + 1 < n && src.charAt(i + 1) == '-') {
                 int startLine = line;
                 int startCol = col;
@@ -96,17 +97,21 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                 col += 2;
                 int endLine = line;
                 int endCol = col;
-                if (i + 1 < n && src.charAt(i) == '[' && src.charAt(i + 1) == '[') {
-                    i += 2;
-                    col += 2;
+                int commentLevel = longBracketLevel(src, i, n);
+                if (commentLevel >= 0) {
+                    int openLength = commentLevel + 2;
+                    i += openLength;
+                    col += openLength;
                     while (i < n) {
                         if (src.charAt(i) == '\n') {
                             line++;
                             col = 0;
                             i++;
-                        } else if (src.charAt(i) == ']' && i + 1 < n && src.charAt(i + 1) == ']') {
-                            i += 2;
-                            col += 2;
+                        } else if (src.charAt(i) == ']'
+                                && matchesLongBracketClose(src, i, commentLevel, n)) {
+                            int closeLength = commentLevel + 2;
+                            i += closeLength;
+                            col += closeLength;
                             break;
                         } else {
                             i++;
@@ -127,28 +132,34 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                 continue;
             }
 
-            // 长字符串 [[ ... ]]
-            if (c == '[' && i + 1 < n && src.charAt(i + 1) == '[') {
-                int startLine = line;
-                int startCol = col;
-                i += 2;
-                col += 2;
-                while (i < n) {
-                    if (src.charAt(i) == '\n') {
-                        line++;
-                        col = 0;
-                        i++;
-                    } else if (src.charAt(i) == ']' && i + 1 < n && src.charAt(i + 1) == ']') {
-                        i += 2;
-                        col += 2;
-                        break;
-                    } else {
-                        i++;
-                        col++;
+            // 长字符串 [=*[ ... ]=*]，开闭等号数量一致，规则与块注释相同。
+            if (c == '[') {
+                int stringLevel = longBracketLevel(src, i, n);
+                if (stringLevel >= 0) {
+                    int startLine = line;
+                    int startCol = col;
+                    int openLength = stringLevel + 2;
+                    i += openLength;
+                    col += openLength;
+                    while (i < n) {
+                        if (src.charAt(i) == '\n') {
+                            line++;
+                            col = 0;
+                            i++;
+                        } else if (src.charAt(i) == ']'
+                                && matchesLongBracketClose(src, i, stringLevel, n)) {
+                            int closeLength = stringLevel + 2;
+                            i += closeLength;
+                            col += closeLength;
+                            break;
+                        } else {
+                            i++;
+                            col++;
+                        }
                     }
+                    addBlockSpan(lines, startLine, startCol, line, col, STYLE_LITERAL);
+                    continue;
                 }
-                addBlockSpan(lines, startLine, startCol, line, col, STYLE_LITERAL);
-                continue;
             }
 
             // 单/双引号字符串
@@ -327,6 +338,40 @@ public class LuaAnalyzeManager extends SimpleAnalyzeManager<Void> {
                 spans.add(0, SpanFactory.obtainNoExt(0, defaultStyle));
             }
         }
+    }
+
+    /**
+     * 判断 start 处是否为 Lua 长括号起始 [=*[；是则返回等号数量（0 个或多个），
+     * 否则返回 -1。`[` 之后必须紧接任意数量 `=` 再以 `[` 结束。
+     */
+    private static int longBracketLevel(String src, int start, int n) {
+        if (start >= n || src.charAt(start) != '[') {
+            return -1;
+        }
+        int k = start + 1;
+        int level = 0;
+        while (k < n && src.charAt(k) == '=') {
+            level++;
+            k++;
+        }
+        return k < n && src.charAt(k) == '[' ? level : -1;
+    }
+
+    /**
+     * 判断 pos 处是否为与 level 个等号匹配的长括号结束标记 ]=*]。
+     * 等号数量必须与起始完全一致。
+     */
+    private static boolean matchesLongBracketClose(String src, int pos, int level, int n) {
+        if (pos >= n || src.charAt(pos) != ']') {
+            return false;
+        }
+        int k = pos + 1;
+        int equals = 0;
+        while (k < n && equals < level && src.charAt(k) == '=') {
+            equals++;
+            k++;
+        }
+        return equals == level && k < n && src.charAt(k) == ']';
     }
 
     private static void addSpan(ArrayList<List<Span>> lines, int line, int col, long style) {

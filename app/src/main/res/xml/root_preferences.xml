@@ -7,6 +7,12 @@
             app:persistent="false"
             app:title="搜索设置"
             app:summary="快速查找并跳转到设置项" />
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:icon="@drawable/ic_baseline_warning_24"
+            app:key="ide_preview_guard"
+            app:summary="预览时拦截可能清空应用数据的代码（pm clear、rm -rf、递归删除、删除工程或应用数据目录等）；关闭后预览不再检查"
+            app:title="IDE 预览安全拦截" />
         <net.fusionapp.settings.ThemeModePreference
             app:icon="@drawable/ic_baseline_palette_24"
             app:key="theme_mode"

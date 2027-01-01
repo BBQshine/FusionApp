@@ -218,7 +218,8 @@ public final class EditorActivity extends net.fusionapp.a
         File target = net.fusionapp.c.f.e.h(path);
         String name = Objects.requireNonNull(target, "file") .getName();
         if (name.endsWith(".lua") && !"main.lua".equals(name)) {
-            startActivity(FusionActivity.getLuaIntent(this, target));
+            startActivity(FusionActivity.getLuaIntent(this, target,
+                    projectInfo.j().getAbsolutePath()));
             return;
         }
 
@@ -237,7 +238,8 @@ public final class EditorActivity extends net.fusionapp.a
             openedPage = true;
         }
         if (!openedPage) {
-            startActivity(FusionActivity.getLuaIntent(this, target));
+            startActivity(FusionActivity.getLuaIntent(this, target,
+                    projectInfo.j().getAbsolutePath()));
         }
     }
 
