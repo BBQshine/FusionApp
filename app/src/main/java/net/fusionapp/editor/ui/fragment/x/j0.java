@@ -94,8 +94,8 @@ public class j0 extends net.fusionapp.editor.ui.fragment.s {
         dialog.B(R.string.cancel, null);
         dialog.show();
         MaterialButton button = dialog.h();
-        button.getBackground().setTint(
-                ContextCompat.getColor(requireActivity(), R.color.lightRed));
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(requireActivity(), R.color.lightRed)));
         button.setOnClickListener(view -> w(dialog, view));
         View row = LayoutInflater.from(requireActivity())
                 .inflate(R.layout.list_item_text_check, (ViewGroup) null);

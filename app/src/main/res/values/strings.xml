@@ -182,8 +182,8 @@ MD5：%s"</string>
     <string name="label_agree">同意</string>
     <string name="label_all">全部</string>
     <string name="label_backstage">后台</string>
-    <string name="label_contact">联系</string>
-    <string name="label_contribute">贡献</string>
+    <string name="label_contact">加入QQ群：568348308</string>
+    <string name="label_contribute">联系作者：3052673198</string>
     <string name="label_doc"><u>文档</u></string>
     <string name="label_exit">退出</string>
     <string name="label_exit_login">退出登录</string>
@@ -210,7 +210,7 @@ MD5：%s"</string>
     <string name="label_set_icon">设置内容图标</string>
     <string name="label_shadow_direction">阴影方向</string>
     <string name="label_share">分享</string>
-    <string name="label_share_fusion_app">分享FusionApp</string>
+    <string name="label_share_fusion_app">分享当前安装包</string>
     <string name="label_user_agreement">用户协议</string>
     <string name="list_item_icon">设置列表项图标</string>
     <string name="list_item_type">列表项类型</string>
@@ -351,7 +351,7 @@ MD5：%s"</string>
     <string name="resource_initing">初始化资源</string>
     <string name="retry">重试</string>
     <string name="run">运行</string>
-    <string name="sakuraft_tech_all_rights_resreved">Copyright © 2021 花筏科技 版权所有</string>
+    <string name="sakuraft_tech_all_rights_resreved"></string>
     <string name="save">保存</string>
     <string name="save_success">保存成功</string>
     <string name="search">搜索</string>
@@ -751,4 +751,15 @@ MD5：%s"</string>
     <string name="recycle_bin_moved">已移到回收站</string>
     <string name="project_section_pinned">置顶</string>
     <string name="project_section_all">全部</string>
+    <string name="browser_page_subtitle_add">添加新的浏览页</string>
+    <string name="browser_page_subtitle_edit">修改浏览页设置</string>
+    <string name="browser_page_section_title">浏览页设置</string>
+    <string name="browser_page_scope_hint">仅对当前项目生效</string>
+    <string name="browser_page_footer_hint">完成后立即生效，可随时再次点击浏览页进行修改。</string>
+    <string name="browser_page_close">关闭浏览页弹窗</string>
+    <string name="about_version_format">FusionApp %s</string>
+    <string name="qq_not_installed">未检测到QQ，请先安装QQ后再加入QQ群：568348308</string>
+    <string name="qq_join_failed">未能调用QQ加群，请打开QQ手动搜索群号：568348308</string>
+    <string name="author_qq_copied">已复制作者QQ号：3052673198</string>
+    <string name="author_qq_format">作者QQ号：3052673198</string>
 </resources>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>开源相关</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --text: #1b2027;
+    --muted: #68707c;
+    --accent: #4477e0;
+    --line: #e6eaf2;
+    --badge: #eef2fa;
+  }
+  html[data-theme="dark"] {
+    --bg: #12161c;
+    --card: #1b2027;
+    --text: #e7ebf2;
+    --muted: #9aa4b2;
+    --accent: #7aa2f7;
+    --line: #2a323d;
+    --badge: #222a35;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) {
+      --bg: #12161c;
+      --card: #1b2027;
+      --text: #e7ebf2;
+      --muted: #9aa4b2;
+      --accent: #7aa2f7;
+      --line: #2a323d;
+      --badge: #222a35;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 16px 40px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 4px 0 6px; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .name { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
+  .desc { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tag {
+    display: inline-block;
+    background: var(--badge);
+    color: var(--accent);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+  }
+  a { color: var(--accent); text-decoration: none; font-size: 13px; }
+  info { display: block; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>开源相关</h1>
+  <div class="meta">FusionApp 使用或集成了以下开源项目，在此向原作者与贡献者致谢</div>
+
+  <div class="card">
+    <p class="name">AndroLua_pro</p>
+    <p class="desc">Lua 与 LuaJava 的 Android 移植，FusionApp 运行 Lua 脚本的基础引擎。</p>
+    <div class="tags"><span class="tag">MIT / Androlua License</span><a href="https://github.com/nirenr/AndroLua_pro">github.com/nirenr/AndroLua_pro</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">sora Editor</p>
+    <p class="desc">高性能 Android 代码编辑器组件，用于 Lua 代码编辑与语法高亮。</p>
+    <div class="tags"><span class="tag">LGPL-2.1</span><a href="https://github.com/Rosemoe/sora-editor">github.com/Rosemoe/sora-editor</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">AndroidX / Material Components</p>
+    <p class="desc">Android 官方支持库与 Material Design 界面组件。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://developer.android.com/jetpack/androidx">developer.android.com/jetpack/androidx</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">OkHttp</p>
+    <p class="desc">Square 开发的 HTTP 客户端。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/square/okhttp">github.com/square/okhttp</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">Glide</p>
+    <p class="desc">Android 图片加载与缓存库。</p>
+    <div class="tags"><span class="tag">BSD / MIT</span><a href="https://github.com/bumptech/glide">github.com/bumptech/glide</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">Gson</p>
+    <p class="desc">Java 对象与 JSON 相互转换的序列化库。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/google/gson">github.com/google/gson</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">BaseRecyclerViewAdapterHelper (BRVAH)</p>
+    <p class="desc">RecyclerView 适配器辅助库。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/CymChad/BaseRecyclerViewAdapterHelper">github.com/CymChad/BaseRecyclerViewAdapterHelper</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">AgentWeb</p>
+    <p class="desc">基于 Android WebView 的封装库。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/Justson/AgentWeb">github.com/Justson/AgentWeb</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">MaterialProgressBar</p>
+    <p class="desc">外观一致的 Material 进度条组件。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/zhanghai/MaterialProgressBar">github.com/zhanghai/MaterialProgressBar</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">AndroidSVG</p>
+    <p class="desc">Android 平台 SVG 矢量图渲染库。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/BigBadaboom/androidsvg">github.com/BigBadaboom/androidsvg</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">Matisse</p>
+    <p class="desc">Android 本地图片与视频选择器。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/zhihu/Matisse">github.com/zhihu/Matisse</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">uCrop</p>
+    <p class="desc">Android 图片裁剪库。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/Yalantis/uCrop">github.com/Yalantis/uCrop</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">Markwon / Prism4j</p>
+    <p class="desc">Android Markdown 渲染库与语法高亮支持。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/noties/Markwon">github.com/noties/Markwon</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">kotlinx.coroutines</p>
+    <p class="desc">Kotlin 协程支持库。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/Kotlin/kotlinx.coroutines">github.com/Kotlin/kotlinx.coroutines</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">AndPermission</p>
+    <p class="desc">Android 平台权限管理组件。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/yanzhenjie/AndPermission">github.com/yanzhenjie/AndPermission</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">Apache Commons IO / Lang</p>
+    <p class="desc">Java 常用工具库。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://commons.apache.org/">commons.apache.org</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">MagicIndicator</p>
+    <p class="desc">可定制、可扩展的 ViewPager 指示器框架。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/hackware1993/MagicIndicator">github.com/hackware1993/MagicIndicator</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">TinyPinyin</p>
+    <p class="desc">适用于 Java 和 Android 的快速、低内存汉字转拼音库。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/promeG/TinyPinyin">github.com/promeG/TinyPinyin</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">ColorPicker</p>
+    <p class="desc">Android 颜色选择器组件。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/QuadFlask/colorpicker">github.com/QuadFlask/colorpicker</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">ImageZoom</p>
+    <p class="desc">Android 图片缩放组件。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/okaybroda/ImageZoom">github.com/okaybroda/ImageZoom</a></div>
+  </div>
+
+  <div class="card">
+    <p class="name">rxkprefs / PersistentCookieJar</p>
+    <p class="desc">SharedPreferences 与 OkHttp Cookie 持久化辅助库。</p>
+    <div class="tags"><span class="tag">Apache 2.0</span><a href="https://github.com/franmontiel/PersistentCookieJar">github.com/franmontiel/PersistentCookieJar</a></div>
+  </div>
+
+  <p class="note">以上开源组件分别遵循其项目所附带的许可协议，完整许可文本可在对应项目页面或软件源码中查看。点击链接将使用系统浏览器打开。</p>
+</div>
+<script>
+(function () {
+  try {
+    var m = /[?&]theme=(dark|light)/.exec(location.search || "");
+    if (m) document.documentElement.setAttribute("data-theme", m[1]);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

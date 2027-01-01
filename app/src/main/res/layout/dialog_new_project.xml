@@ -1,15 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout android:orientation="vertical" android:paddingLeft="@dimen/dialog_padding" android:paddingTop="@dimen/small_padding" android:paddingRight="@dimen/dialog_padding" android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingHorizontal="@dimen/dialog_padding"
-  xmlns:android="http://schemas.android.com/apk/res/android">
-    <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/hint_app_name">
-        <com.google.android.material.textfield.TextInputEditText android:id="@id/edit_text" android:layout_width="fill_parent" android:layout_height="wrap_content" android:singleLine="true" android:maxLength="20" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/hint_app_name">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@id/edit_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionNext"
+            android:maxLength="20"
+            android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
-    <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:hint="@string/hint_app_package">
-        <com.google.android.material.textfield.TextInputEditText android:id="@id/package_edit_text" android:layout_width="fill_parent" android:layout_height="wrap_content" android:maxLines="2" android:digits="@string/english_digits" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10.0dip"
+        android:hint="@string/hint_app_package">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@id/package_edit_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:digits="@string/english_digits"
+            android:imeOptions="actionDone"
+            android:maxLines="2" />
     </com.google.android.material.textfield.TextInputLayout>
-    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/ui_template_select" android:paddingTop="@dimen/item_padding" android:paddingBottom="@dimen/item_padding" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:foreground="?selectableItemBackground" android:paddingVertical="@dimen/item_padding">
-        <TextView android:textSize="@dimen/project_item_title_text_size" android:textColor="@color/textColorPrimary" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/title_launch_page_ui_config_template" android:layout_weight="1.0" android:layout_marginStart="@dimen/small_padding" />
-        <TextView android:id="@id/template" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="基础" />
-        <androidx.appcompat.widget.AppCompatImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ic_arrow_forward_24" />
+
+    <LinearLayout
+        android:id="@id/ui_template_select"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8.0dip"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="56.0dip"
+        android:orientation="horizontal"
+        android:paddingStart="4.0dip"
+        android:paddingTop="10.0dip"
+        android:paddingEnd="4.0dip"
+        android:paddingBottom="10.0dip">
+
+        <LinearLayout
+            android:layout_width="0.0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.0"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/title_launch_page_ui_config_template"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="15.0sp" />
+
+            <TextView
+                android:id="@id/template"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2.0dip"
+                android:text="基础"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="13.0sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="›"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="26.0sp" />
     </LinearLayout>
 </LinearLayout>

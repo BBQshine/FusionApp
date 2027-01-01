@@ -3,23 +3,41 @@ package net.fusionapp.editor.ui.fragment.x;
 import android.annotation.SuppressLint;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.widget.CompoundButton;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButton;
 
 import net.fusionapp.R;
 import net.fusionapp.core.config.ViewConfig;
@@ -118,20 +136,24 @@ public class h0 extends e0 {
         final ViewConfig config = this.e.b().getValue();
         Objects.requireNonNull(config);
         final ViewConfig.ViewPagerBean pager = config.getViewPager();
-        final net.fusionapp.ui.e.m dialog =
-                new net.fusionapp.ui.e.m(requireActivity());
-        dialog.H(R.string.project_item_browser_page_add);
-        dialog.I(R.layout.dialog_project_add_page);
-        dialog.x(R.drawable.ic_public_24dp);
-        final EditText urlInput = dialog.findViewById(R.id.url_input);
-        final EditText nameInput = dialog.findViewById(R.id.name_input);
-        LinearLayout iconParent = dialog.findViewById(R.id.icon_parent);
+        final BottomSheetDialog dialog = new BottomSheetDialog(requireActivity());
+        View root = LayoutInflater.from(requireActivity())
+                .inflate(R.layout.dialog_project_browser_page, null);
+        styleBrowserPageSheet(dialog, root);
+        ((TextView) root.findViewById(R.id.browser_page_subtitle))
+                .setText(page == null ? R.string.browser_page_subtitle_add
+                        : R.string.browser_page_subtitle_edit);
+        final EditText urlInput = root.findViewById(R.id.url_input);
+        final EditText nameInput = root.findViewById(R.id.name_input);
+        LinearLayout iconParent = root.findViewById(R.id.icon_parent);
         this.j = iconParent.findViewById(R.id.icon);
         this.m = iconParent.findViewById(R.id.name);
-        dialog.E(R.string.complete, null);
-        dialog.h().setOnClickListener(view ->
+        root.findViewById(R.id.browser_page_close)
+                .setOnClickListener(view -> dialog.dismiss());
+        MaterialButton secondary = root.findViewById(R.id.browser_page_secondary);
+        MaterialButton primary = root.findViewById(R.id.browser_page_primary);
+        primary.setOnClickListener(view ->
                 z(page, urlInput, pager, nameInput, config, dialog, view));
-        dialog.show();
         if (page != null) {
             urlInput.setText(page.getUrl());
             nameInput.setText(page.getIndTitle());
@@ -141,9 +163,11 @@ public class h0 extends e0 {
                 this.k = file;
                 M(file);
             }
-            net.fusionapp.g.k.b(requireActivity(), dialog)
-                    .setOnClickListener(view ->
-                            B(pager, page, config, dialog, view));
+            styleDeleteButton(secondary);
+            secondary.setOnClickListener(view ->
+                    B(pager, page, config, dialog, view));
+        } else {
+            secondary.setOnClickListener(view -> dialog.dismiss());
         }
         if (net.fusionapp.project.h.a(
                 this.e.b().getValue().getViewPager().getIndStyle())) {
@@ -152,6 +176,182 @@ public class h0 extends e0 {
             Objects.requireNonNull(iconParent);
             iconParent.setVisibility(View.GONE);
         }
+        dialog.show();
+    }
+
+    /** Provides the same sheet chrome and palette as the project build-config sheet. */
+    private void styleBrowserPageSheet(BottomSheetDialog dialog, View root) {
+        loadSheetColors(root);
+        View card = root.findViewById(R.id.browser_page_card);
+        card.setBackground(sheetRounded(sheetCard, 18));
+        card.setClipToOutline(true);
+        ((TextView) root.findViewById(R.id.browser_page_heading))
+                .setTextColor(sheetAccent);
+        sheetStyleButton(root.findViewById(R.id.browser_page_secondary),
+                sheetCard, sheetTextPrimary);
+        sheetStyleButton(root.findViewById(R.id.browser_page_primary),
+                sheetAccent, sheetOnAccent());
+        dialog.setContentView(root);
+        dialog.setOnShowListener(ignored -> {
+            applySheetNavigationBar(dialog, root);
+            expandSheet(dialog);
+        });
+    }
+
+    private void styleDeleteButton(MaterialButton button) {
+        int danger = ContextCompat.getColor(requireActivity(), R.color.lightRed);
+        button.setText(R.string.delete);
+        button.setBackgroundTintList(ColorStateList.valueOf(
+                ColorUtils.setAlphaComponent(danger, 0x26)));
+        button.setTextColor(danger);
+        button.setIconResource(R.drawable.ic_delete_24dp);
+        button.setIconTint(ColorStateList.valueOf(danger));
+        button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        button.setIconPadding(sheetDp(6));
+    }
+
+    private int sheetTextPrimary;
+    private int sheetTextSecondary;
+    private int sheetAccent;
+    private int sheetCard;
+
+    private void loadSheetColors(View root) {
+        sheetTextPrimary = sheetResolveColor(android.R.attr.textColorPrimary, Color.DKGRAY);
+        sheetTextSecondary = sheetResolveColor(android.R.attr.textColorSecondary, Color.GRAY);
+        sheetAccent = ContextCompat.getColor(requireActivity(), R.color.colorAccent);
+        int surface = sheetResolveColor(android.R.attr.colorBackground, Color.WHITE);
+        if (root.getBackground() instanceof ColorDrawable) {
+            surface = ((ColorDrawable) root.getBackground()).getColor();
+        }
+        sheetCard = ColorUtils.blendARGB(surface, sheetTextPrimary,
+                ColorUtils.calculateLuminance(surface) > 0.5 ? 0.055f : 0.075f);
+    }
+
+    private int sheetResolveColor(int attr, int fallback) {
+        TypedValue value = new TypedValue();
+        if (requireActivity().getTheme().resolveAttribute(attr, value, true)) {
+            if (value.resourceId != 0) {
+                return ContextCompat.getColor(requireActivity(), value.resourceId);
+            }
+            return value.data;
+        }
+        return fallback;
+    }
+
+    private int sheetDp(float value) {
+        return Math.round(value * requireActivity().getResources()
+                .getDisplayMetrics().density);
+    }
+
+    private GradientDrawable sheetRounded(int color, int radiusDp) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(sheetDp(radiusDp));
+        return drawable;
+    }
+
+    private int sheetOnAccent() {
+        return ColorUtils.calculateLuminance(sheetAccent) > 0.5 ? Color.BLACK : Color.WHITE;
+    }
+
+    private void sheetStyleButton(MaterialButton button, int background, int foreground) {
+        button.setBackgroundTintList(ColorStateList.valueOf(background));
+        button.setTextColor(foreground);
+    }
+
+    private void expandSheet(BottomSheetDialog dialog) {
+        View sheet = dialog.findViewById(
+                com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet != null) {
+            BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(sheet);
+            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            behavior.setSkipCollapsed(true);
+        }
+    }
+
+    /**
+     * BottomSheetDialog is a separate window, so the editor's edge-to-edge
+     * helper does not reach it. Match its navigation-bar color to the sheet and
+     * keep the gesture strip painted like the project build sheet.
+     */
+    private void applySheetNavigationBar(final BottomSheetDialog dialog, final View root) {
+        if (dialog == null || root == null) {
+            return;
+        }
+        Window window = dialog.getWindow();
+        if (window == null) {
+            return;
+        }
+        int navigationBarColor = sheetCard;
+        android.graphics.drawable.Drawable background = root.getBackground();
+        if (background instanceof ColorDrawable) {
+            navigationBarColor = ((ColorDrawable) background).getColor();
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                | WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR
+                | WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowManager.LayoutParams windowParams = window.getAttributes();
+            windowParams.setFitInsetsTypes(0);
+            windowParams.setFitInsetsSides(0);
+            window.setAttributes(windowParams);
+        }
+        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+        window.setNavigationBarColor(navigationBarColor);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setNavigationBarContrastEnforced(false);
+        }
+        View decor = window.getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        flags &= ~View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+        flags |= View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        boolean night = (requireActivity().getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (night) {
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            } else {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+        }
+        decor.setSystemUiVisibility(flags);
+        installSheetGestureBackdrop(decor, navigationBarColor);
+    }
+
+    private void installSheetGestureBackdrop(final View decor, final int color) {
+        final String tag = "fa_browser_page_gesture_backdrop";
+        if (decor.findViewWithTag(tag) != null) {
+            return;
+        }
+        decor.post(new Runnable() {
+            @Override
+            public void run() {
+                if (decor.findViewWithTag(tag) != null) {
+                    return;
+                }
+                WindowInsets insets = decor.getRootWindowInsets();
+                int height;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    height = insets == null ? 0 : insets.getInsetsIgnoringVisibility(
+                            WindowInsets.Type.navigationBars()).bottom;
+                } else {
+                    height = insets == null ? 0 : insets.getStableInsetBottom();
+                }
+                if (height <= 0) {
+                    return;
+                }
+                View backdrop = new View(decor.getContext());
+                backdrop.setTag(tag);
+                backdrop.setBackgroundColor(color);
+                backdrop.setImportantForAccessibility(
+                        View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                if (decor instanceof ViewGroup) {
+                    ((ViewGroup) decor).addView(backdrop, new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, height, Gravity.BOTTOM));
+                }
+            }
+        });
     }
 
     private ViewConfig n() {
@@ -262,7 +462,7 @@ public class h0 extends e0 {
 
     public void z(ViewConfig.ViewPagerBean.PagesBean page, EditText urlInput,
                   ViewConfig.ViewPagerBean pager, EditText nameInput,
-                  ViewConfig config, net.fusionapp.ui.e.m dialog, View view) {
+                  ViewConfig config, BottomSheetDialog dialog, View view) {
         if (page == null) {
             page = new ViewConfig.ViewPagerBean.PagesBean();
         }
@@ -312,7 +512,7 @@ public class h0 extends e0 {
 
     public void B(ViewConfig.ViewPagerBean pager,
                   ViewConfig.ViewPagerBean.PagesBean page, ViewConfig config,
-                  net.fusionapp.ui.e.m dialog, View view) {
+                  BottomSheetDialog dialog, View view) {
         net.fusionapp.g.p.c(requireActivity(), R.string.delete_success);
         int index = pager.getPages().indexOf(page);
         if (index != -1) {

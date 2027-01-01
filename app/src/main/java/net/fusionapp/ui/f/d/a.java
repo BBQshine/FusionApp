@@ -20,7 +20,6 @@ import net.fusionapp.R;
 import net.fusionapp.devutil.design.IconDesignerActivity;
 import net.fusionapp.devutil.library.IconsLibraryActivity;
 import net.fusionapp.g.j;
-import net.fusionapp.mcp.McpEntry;
 import net.fusionapp.settings.MineNightModeSync;
 import net.fusionapp.ui.GeneralActivity;
 import net.fusionapp.ui.adapter.bean.ListItemBean;
@@ -86,7 +85,7 @@ public final class a extends net.fusionapp.ui.f.a
     @Override
     public void h(com.chad.library.a.a.b<?, ?> adapter, View view, int position) {
         if (position == 6) {
-            McpEntry.openFromMine(view);
+            GeneralActivity.t(requireActivity(), 2);
             return;
         }
         kotlin.z.c.i.e(adapter, "adapter");

@@ -1,16 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout android:orientation="vertical" android:paddingLeft="@dimen/dialog_padding" android:paddingRight="@dimen/dialog_padding" android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingHorizontal="@dimen/dialog_padding"
-  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
-    <com.google.android.material.textfield.TextInputLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/title">
-        <com.google.android.material.textfield.TextInputEditText android:id="@id/input_edit_text" android:layout_width="fill_parent" android:layout_height="wrap_content" android:inputType="text" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/title">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@id/input_edit_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text"
+            android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
-    <TextView android:paddingTop="@dimen/small_padding" android:paddingBottom="@dimen/small_padding" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:text="@string/list_item_type" android:paddingVertical="@dimen/small_padding" />
-    <RadioGroup android:orientation="horizontal" android:id="@id/radio_group" android:layout_width="fill_parent" android:layout_height="wrap_content">
-        <androidx.appcompat.widget.AppCompatRadioButton android:id="@id/normal_radio" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/list_item_type_normal" android:paddingEnd="@dimen/view_general_spacing" />
-        <androidx.appcompat.widget.AppCompatRadioButton android:id="@id/switch_radio" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/list_item_type_switch" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10.0dip"
+        android:layout_marginStart="4.0dip"
+        android:text="@string/list_item_type"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="13.0sp" />
+
+    <RadioGroup
+        android:id="@id/radio_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2.0dip"
+        android:orientation="horizontal">
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@id/normal_radio"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingEnd="@dimen/view_general_spacing"
+            android:text="@string/list_item_type_normal"
+            android:textColor="?android:attr/textColorPrimary" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@id/switch_radio"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/list_item_type_switch"
+            android:textColor="?android:attr/textColorPrimary" />
     </RadioGroup>
-    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/icon_parent" android:background="@color/windowBackground" android:padding="@dimen/view_general_spacing" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/view_general_spacing" android:foreground="?selectableItemBackground">
-        <androidx.appcompat.widget.AppCompatImageView android:id="@id/icon" android:layout_width="@dimen/toolbar_icon_size" android:layout_height="@dimen/toolbar_icon_size" app:srcCompat="@drawable/ic_add_24dp" />
-        <androidx.appcompat.widget.AppCompatTextView android:id="@id/name" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/list_item_icon" android:layout_weight="1.0" android:layout_marginStart="@dimen/item_title_padding_start" style="@style/TextAppearance.Material3.TitleMedium" />
+
+    <LinearLayout
+        android:id="@id/icon_parent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8.0dip"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="56.0dip"
+        android:orientation="horizontal"
+        android:paddingStart="4.0dip"
+        android:paddingEnd="4.0dip">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@id/icon"
+            android:layout_width="24.0dip"
+            android:layout_height="24.0dip"
+            app:srcCompat="@drawable/ic_add_24dp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@id/name"
+            style="@style/TextAppearance.Material3.TitleMedium"
+            android:layout_width="0.0dip"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12.0dip"
+            android:layout_weight="1.0"
+            android:text="@string/list_item_icon" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="›"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="26.0sp" />
     </LinearLayout>
 </LinearLayout>

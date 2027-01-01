@@ -70,7 +70,4 @@
     <PreferenceCategory app:title="更新">
         <SwitchPreferenceCompat app:defaultValue="true" app:icon="@drawable/ic_setting_system_update" app:key="check_updates" app:summary="打开 IDE 主页时通过 GitHub 检查最新版本并提示更新；关闭后不再自动检查" app:title="检查更新" />
     </PreferenceCategory>
-    <PreferenceCategory app:title="@string/other_header">
-        <Preference app:icon="@drawable/ic_setting_info" app:key="about" app:title="@string/title_about" />
-    </PreferenceCategory>
 </PreferenceScreen>

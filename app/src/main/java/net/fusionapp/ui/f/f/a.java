@@ -4,12 +4,10 @@ import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 
 import net.fusionapp.R;
 import net.fusionapp.settings.SettingsToolbarCompat;
-import net.fusionapp.ui.GeneralActivity;
 
 /**
  * Settings page fragment, restored from the prebuilt fusionapp-libs.jar
@@ -31,18 +29,5 @@ public final class a extends PreferenceFragmentCompat {
         // the toolbar is still null here. SettingsToolbarCompat skips it in that
         // case; GeneralActivity applies the toolbar after its content view exists.
         SettingsToolbarCompat.apply(activity, toolbar, R.string.title_settings);
-        Preference about = findPreference("about");
-        if (about != null) {
-            about.setOnPreferenceClickListener(new AboutClickListener());
-        }
-    }
-
-    /** Former net.fusionapp.ui.f.f.a$a: opens the About page from GeneralActivity. */
-    private final class AboutClickListener implements Preference.OnPreferenceClickListener {
-        @Override
-        public boolean onPreferenceClick(Preference preference) {
-            GeneralActivity.t(requireActivity(), 2);
-            return true;
-        }
     }
 }
