@@ -792,7 +792,7 @@ MD5：%s"</string>
     <string name="code_editor_indent">缩进</string>
     <string name="tool_source_backup">备份源码</string>
     <string name="source_backup_heading">选择要备份的工程</string>
-    <string name="source_backup_hint">勾选工程后，每个工程会把工程文件夹内部的所有内容（含子文件夹）压缩成 .fap，不会把工程文件夹本身作为压缩包根目录；再把这些 .fap 合并压缩为一个 ZIP 保存。保存时会打开系统文件选择器，默认定位 Download 文件夹。</string>
+    <string name="source_backup_hint">勾选工程后，每个工程会把工程文件夹内部的所有内容（含子文件夹）压缩成 .fap，不会把工程文件夹本身作为压缩包根目录；再把这些 .fap 合并压缩为一个 ZIP 保存。.signing 目录（签名密钥与密码）不会进入备份。保存时会打开系统文件选择器，默认定位 Download 文件夹。</string>
     <string name="source_backup_summary">已选 %1$d / %2$d 个工程</string>
     <string name="source_backup_select_all">全选</string>
     <string name="source_backup_clear_all">取消全选</string>

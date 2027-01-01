@@ -4,11 +4,15 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Rect;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -96,6 +100,7 @@ public final class SigningKeyActivity extends net.fusionapp.a {
         }
 
         setContentView(R.layout.activity_signing_key);
+        installInsetHandling();
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         ActionBar actionBar = getSupportActionBar();
@@ -142,6 +147,74 @@ public final class SigningKeyActivity extends net.fusionapp.a {
         // Mask passwords on screen but keep their values available to the signer.
         storePassword.setSelection(storePassword.getText().length());
         keyPassword.setSelection(keyPassword.getText().length());
+    }
+
+    /**
+     * Keeps the bottom "save" bar above the gesture bar on every device and
+     * above the soft keyboard while typing, so neither the save button nor the
+     * password fields can be covered. The page itself draws edge-to-edge under
+     * the transparent navigation bar (IdeEdgeToEdge), so the bottom inset has
+     * to be reserved here: the bar's background still extends to the physical
+     * bottom edge while its padding grows by the system-bars/IME inset, which
+     * also shrinks the weighted ScrollView above it.
+     */
+    private void installInsetHandling() {
+        final View bottomBar = findViewById(R.id.signing_bottom_bar);
+        if (bottomBar == null) {
+            return;
+        }
+        final int basePaddingBottom = bottomBar.getPaddingBottom();
+        bottomBar.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
+                int bottomInset;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    bottomInset = insets.getInsets(
+                            WindowInsets.Type.systemBars() | WindowInsets.Type.ime()).bottom;
+                } else {
+                    bottomInset = insets.getSystemWindowInsetBottom();
+                }
+                int targetPadding = basePaddingBottom + Math.max(0, bottomInset);
+                if (view.getPaddingBottom() != targetPadding) {
+                    view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
+                            view.getPaddingRight(), targetPadding);
+                }
+                return insets;
+            }
+        });
+        // The bottom bar grew by the IME inset, so the weighted ScrollView above
+        // gets shorter on the next layout pass. Wait for that new height before
+        // scrolling the focused field into view; scrolling before layout would
+        // still use the old (full-screen) height and leave the field hidden
+        // behind the keyboard.
+        final View scroll = findViewById(R.id.signing_scroll);
+        if (scroll != null) {
+            scroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                        int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    if (bottom - top != oldBottom - oldTop) {
+                        scrollFocusedFieldIntoView();
+                    }
+                }
+            });
+        }
+        bottomBar.requestApplyInsets();
+    }
+
+    /** Bring the focused input back into view after the keyboard resized the page. */
+    private void scrollFocusedFieldIntoView() {
+        final View scroll = findViewById(R.id.signing_scroll);
+        if (!(scroll instanceof ScrollView)) {
+            return;
+        }
+        final ScrollView scrollView = (ScrollView) scroll;
+        final View focused = getCurrentFocus();
+        if (focused == null) {
+            return;
+        }
+        Rect rect = new Rect(0, 0, focused.getWidth(), focused.getHeight());
+        scrollView.requestChildRectangleOnScreen(focused, rect, true);
     }
 
     private void updateModePanel() {

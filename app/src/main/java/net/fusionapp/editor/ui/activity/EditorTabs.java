@@ -13,7 +13,11 @@ import net.fusionapp.editor.ui.fragment.s;
 import net.fusionapp.editor.ui.fragment.x.j0;
 import net.fusionapp.project.ProjectPageInfo;
 
+import android.content.ComponentCallbacks2;
+
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -32,6 +36,13 @@ import java.util.WeakHashMap;
 public final class EditorTabs {
 
     private static final String TAG_PREFIX = "fa2_tab:";
+    /**
+     * Upper bound for cached top-level tabs per editor activity (including the
+     * visible one). Projects with many pages used to keep every opened page
+     * fragment (and its whole view hierarchy) alive for the whole session;
+     * least-recently-used hidden tabs are now removed once the cap is exceeded.
+     */
+    private static final int MAX_CACHED_TABS = 6;
     private static final WeakHashMap<EditorActivity, State> STATES = new WeakHashMap<>();
 
     // The original nav_code branch creates a disposable candidate and posts
@@ -44,7 +55,10 @@ public final class EditorTabs {
     }
 
     private static final class State {
-        final Map<String, Fragment> cached = new HashMap<>();
+        // accessOrder = true: get()/put() refresh recency so eviction drops
+        // the least recently shown hidden tabs first.
+        final Map<String, Fragment> cached =
+                new LinkedHashMap<>(16, 0.75f, true);
         final Map<Fragment, Header> headers = new HashMap<>();
         Fragment current;
         boolean adopted;
@@ -172,6 +186,96 @@ public final class EditorTabs {
         // labels (project page -> code -> project page left "main.lua" selected
         // while the project page was visible). Rebuild it for the visible tab.
         EditorTabIndicator.sync(activity, target);
+        evictOverflow(activity, state);
+    }
+
+    /** Removes least-recently-used hidden tabs once the cache exceeds its cap. */
+    private static void evictOverflow(EditorActivity activity, State state) {
+        if (state.cached.size() <= MAX_CACHED_TABS) {
+            return;
+        }
+        List<Map.Entry<String, Fragment>> candidates = new ArrayList<>();
+        int needToRemove = state.cached.size() - MAX_CACHED_TABS;
+        for (Map.Entry<String, Fragment> entry : state.cached.entrySet()) {
+            if (needToRemove <= 0) {
+                break;
+            }
+            Fragment candidate = entry.getValue();
+            if (candidate == null || candidate == state.current) {
+                continue;
+            }
+            candidates.add(entry);
+            needToRemove--;
+        }
+        dropEntries(activity, state, candidates);
+    }
+
+    /**
+     * Removes the fragments in {@code entries} first and only then forgets
+     * them in the cache. If commitNowAllowingStateLoss throws, the fragments
+     * are still attached, so removing their map entries up front would let a
+     * later show() add a duplicate fragment with the same tag.
+     */
+    private static void dropEntries(EditorActivity activity, State state,
+            List<Map.Entry<String, Fragment>> entries) {
+        if (entries.isEmpty()) {
+            return;
+        }
+        try {
+            FragmentTransaction transaction = null;
+            for (Map.Entry<String, Fragment> entry : entries) {
+                Fragment victim = entry.getValue();
+                if (victim != null && victim.isAdded()) {
+                    if (transaction == null) {
+                        transaction =
+                                activity.getSupportFragmentManager().beginTransaction();
+                    }
+                    transaction.remove(victim);
+                }
+            }
+            if (transaction != null) {
+                transaction.commitNowAllowingStateLoss();
+            }
+        } catch (Throwable error) {
+            // Keep cache and headers intact: the fragments stay attached and
+            // tracked when the transaction did not commit.
+            return;
+        }
+        for (Map.Entry<String, Fragment> entry : entries) {
+            Fragment victim = entry.getValue();
+            if (victim == null) {
+                continue;
+            }
+            if (state.cached.get(entry.getKey()) == victim) {
+                state.cached.remove(entry.getKey());
+            }
+            state.headers.remove(victim);
+            CODE_ALIASES.values().removeAll(java.util.Collections.singleton(victim));
+            EditorTabIndicator.forget(activity, victim);
+        }
+    }
+
+    /**
+     * Called from EditorActivity.onTrimMemory: under memory pressure release
+     * hidden cached tabs so only the visible tab keeps its view hierarchy.
+     */
+    public static void trimMemory(EditorActivity activity, int level) {
+        if (activity == null || level < ComponentCallbacks2.TRIM_MEMORY_MODERATE) {
+            return;
+        }
+        State state = STATES.get(activity);
+        if (state == null || state.cached.size() <= 1) {
+            return;
+        }
+        List<Map.Entry<String, Fragment>> candidates = new ArrayList<>();
+        for (Map.Entry<String, Fragment> entry : state.cached.entrySet()) {
+            Fragment candidate = entry.getValue();
+            if (candidate == null || candidate == state.current) {
+                continue;
+            }
+            candidates.add(entry);
+        }
+        dropEntries(activity, state, candidates);
     }
 
     /**
@@ -210,6 +314,7 @@ public final class EditorTabs {
             return;
         }
         State state = STATES.remove(activity);
+        EditorTabIndicator.clear(activity);
         if (state != null) {
             for (Fragment fragment : state.cached.values()) {
                 if (fragment instanceof LuaEditorFragmentEditor) {

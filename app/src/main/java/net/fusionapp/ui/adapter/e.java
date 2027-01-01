@@ -14,6 +14,12 @@ import java.util.List;
 public class e extends FragmentPagerAdapter {
     private List<Fragment> a;
     private FragmentManager b;
+    /**
+     * When >= 0, getCount() is capped to this many items. DeferredLoadViewPager
+     * uses it to instantiate only the visible page during startup and inflate
+     * the adjacent page only when the user actually swipes or switches pages.
+     */
+    private int stagedCount = -1;
 
     public e(@NonNull FragmentManager fragmentManager, List<Fragment> list) {
         super(fragmentManager);
@@ -22,6 +28,7 @@ public class e extends FragmentPagerAdapter {
     }
 
     public void a() {
+        this.stagedCount = -1;
         FragmentTransaction beginTransaction = this.b.beginTransaction();
         Iterator<Fragment> it2 = this.a.iterator();
         while (it2.hasNext()) {
@@ -47,9 +54,22 @@ public class e extends FragmentPagerAdapter {
         super.destroyItem(viewGroup, i2, obj);
     }
 
+    /** Caps getCount() while >= 0 so ViewPager can populate pages in stages. */
+    public void setStagedCount(int count) {
+        if (this.stagedCount == count) {
+            return;
+        }
+        this.stagedCount = count;
+        notifyDataSetChanged();
+    }
+
     @Override // androidx.viewpager.widget.PagerAdapter
     public int getCount() {
-        return this.a.size();
+        int size = this.a.size();
+        if (this.stagedCount >= 0 && this.stagedCount < size) {
+            return this.stagedCount;
+        }
+        return size;
     }
 
     @Override // androidx.fragment.app.FragmentPagerAdapter

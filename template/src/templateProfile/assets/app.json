@@ -1,0 +1,11 @@
+{
+  "name": "ProfileSample",
+  "packageName": "com.example.profilesample",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "userPermission": [
+    "INTERNET",
+    "ACCESS_NETWORK_STATE"
+  ],
+  "theme": "Default_Light.json"
+}

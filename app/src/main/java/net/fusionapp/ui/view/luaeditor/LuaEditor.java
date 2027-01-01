@@ -155,10 +155,11 @@ public class LuaEditor extends FrameLayout {
             editor.setCursorAnimationEnabled(false);
             editor.setCursorBlinkPeriod(io.github.rosemoe.sora.widget.CodeEditor
                     .DEFAULT_CURSOR_BLINK_PERIOD);
-            // sora defaults to reserving half a viewport of scrollable empty space
-            // below the final line. At the bottom of a short file that looks like a
-            // large broken blank area, so keep the end of the document at the viewport end.
-            editor.setVerticalExtraSpaceFactor(0f);
+            // Keep a generous blank area below the last code line (same half-viewport
+            // extra scrollable space as the standalone editor / reference look), so
+            // short files still show clear bottom whitespace and the last line does
+            // not sit flush against the bottom bar.
+            editor.setVerticalExtraSpaceFactor(0.5f);
         }
         if (EditorColorStore.isIndentGuideColored(context, dark)) {
             editor.setIndentGuideColors(EditorColorStore.indentGuideColors(context, dark));

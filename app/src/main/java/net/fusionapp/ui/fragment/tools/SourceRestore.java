@@ -15,6 +15,8 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import net.fusionapp.project.ProjectSigningConfig;
+
 /**
  * Restores source backups written by {@link SourceBackup}.
  *
@@ -192,7 +194,28 @@ final class SourceRestore {
                 oldDirs.add(old);
                 appliedCount.add(i);
             }
-            // All swaps succeeded. Old same-name projects are no longer needed.
+            // All swaps succeeded. Carry an existing project's own .signing
+            // directory over to the restored project before deleting the old
+            // one: backups intentionally exclude signing credentials, but
+            // restoring source must not wipe the project's signing setup.
+            for (int i = 0; i < oldDirs.size(); i++) {
+                File old = oldDirs.get(i);
+                if (old == null) {
+                    continue;
+                }
+                File oldSigning = new File(old, ProjectSigningConfig.SIGNING_DIR);
+                File destination = destinations.get(i);
+                File newSigning = new File(destination, ProjectSigningConfig.SIGNING_DIR);
+                if (oldSigning.isDirectory() && !newSigning.exists()) {
+                    // Copy (not move) so a rollback can still delete the new
+                    // project and restore the old directory including .signing.
+                    if (!copyTree(oldSigning, newSigning)) {
+                        throw new IOException("无法保留工程签名配置："
+                                + destination.getName());
+                    }
+                }
+            }
+            // Old same-name projects are no longer needed.
             for (File old : oldDirs) {
                 if (old != null) {
                     deleteTree(old);
@@ -273,6 +296,12 @@ final class SourceRestore {
                     clean.append(part);
                 }
                 String relative = clean.toString();
+                // Old backups may still contain .signing; never restore signing
+                // keys or password files from an archive into a project.
+                if (relative.equals(ProjectSigningConfig.SIGNING_DIR)
+                        || relative.startsWith(ProjectSigningConfig.SIGNING_DIR + "/")) {
+                    continue;
+                }
                 File target = new File(stage, relative);
                 String targetPath = target.getCanonicalPath();
                 if (!targetPath.startsWith(stagePath + File.separator)) {
@@ -366,6 +395,46 @@ final class SourceRestore {
             out.write(buffer, 0, read);
         }
         out.flush();
+    }
+
+    private static boolean copyTree(File source, File target) {
+        if (source == null || !source.exists()) {
+            return false;
+        }
+        if (source.isDirectory()) {
+            if (!target.isDirectory() && !target.mkdirs() && !target.isDirectory()) {
+                return false;
+            }
+            File[] children = source.listFiles();
+            if (children == null) {
+                return true;
+            }
+            for (File child : children) {
+                if (!copyTree(child, new File(target, child.getName()))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (!source.isFile()) {
+            return true;
+        }
+        File parent = target.getParentFile();
+        if (parent != null && !parent.isDirectory()
+                && !parent.mkdirs() && !parent.isDirectory()) {
+            return false;
+        }
+        try (InputStream in = new java.io.FileInputStream(source);
+             OutputStream out = new BufferedOutputStream(new FileOutputStream(target))) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static void deleteTree(File file) {

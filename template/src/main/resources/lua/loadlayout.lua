@@ -450,6 +450,23 @@ local function setBackground(view, bg)
 end
 
 local function setattribute(root, view, params, k, v, ids)
+    -- Fast paths for the most common TextView properties: skip the long
+    -- layout_*/special-key comparison chain below. Semantics match the generic
+    -- branch at the bottom of this function (text/title/subtitle are not run
+    -- through checkValue; textColor uses checkValue like the generic setter).
+    if k == "text" then
+        view.setText(v)
+        return
+    elseif k == "textColor" then
+        view.setTextColor(checkValue(v))
+        return
+    elseif k == "title" then
+        view.setTitle(v)
+        return
+    elseif k == "subtitle" then
+        view.setSubtitle(v)
+        return
+    end
     if k == "layout_x" then
         params.x = checkValue(v)
     elseif k == "layout_scrollFlags" then
@@ -595,7 +612,7 @@ local function setattribute(root, view, params, k, v, ids)
         view.setOnClickListener(listener)
     elseif k == "password" and (v == "true" or v == true) then
         view.setInputType(0x81)
-    elseif type(k) == "string" and not (k:find("layout_")) and not (k:find("padding")) and k ~= "style" then --设置属性
+    elseif type(k) == "string" and not k:find("layout_", 1, true) and not k:find("padding", 1, true) and k ~= "style" then --设置属性
         local rawKey = k
         k = setterNameCache[rawKey]
         if not k then
@@ -725,7 +742,7 @@ local function loadlayout(t, root, group)
             view.setId(id)
             ids[v] = id
 
-        else
+        elseif k ~= "layout_width" and k ~= "layout_height" and k ~= "style" then
             local e, s = pcall(setattribute, root, view, params, k, v, ids)
             if not e then
                 local _, i = s:find(":%d+:")

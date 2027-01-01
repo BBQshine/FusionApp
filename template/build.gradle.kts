@@ -35,7 +35,12 @@ android {
 
     // 模板里的资源要按原模板 public.xml 的 ID 重新生成，保证运行期按 ID 找资源不串。
     androidResources {
-        noCompress += listOf("lua", "luac", "zip", "apk", "so")
+        // 只保留默认（英文）、英文与中文资源；其余 locale 的 values-* 不再进入模板 APK，
+        // 减少 resources.arsc 体积（该表必须 STORED，是 APK 中最大的不可压缩项）。
+        localeFilters += listOf("en", "zh", "zh-rCN", "zh-rHK", "zh-rTW")
+        // native 库不再强制 STORED：配合下方 useLegacyPackaging=true 压缩打包并在安装时解压，
+        // 模板 APK 体积可减少约 0.8MB；assets 中项目自带的 zip/apk 等仍保持不压缩。
+        noCompress += listOf("lua", "luac", "zip", "apk")
         additionalParameters += listOf(
             "--stable-ids",
             file("stable-ids.txt").absolutePath
@@ -44,6 +49,8 @@ android {
 
     packaging {
         jniLibs {
+            // 压缩后的 .so 在安装时解压（Manifest 已有 extractNativeLibs=true），
+            // 不依赖运行时 mmap 未压缩库，保持与原有 Android 6+ / 16KB 设备兼容。
             useLegacyPackaging = true
         }
     }
@@ -421,3 +428,11 @@ baselineProfile {
 // Make the shared generated profile visible to every template variant as well.
 android.sourceSets.getByName("main").baselineProfiles
     .srcDir("src/main/generated/baselineProfiles")
+
+// Only the Baseline Profile capture variant carries a representative sample
+// project (app.json / theme / pages/main/main.lua). Without it FusionActivity
+// stops right after WelcomeActivity and the generated profile never covers the
+// real Lua startup path (ConfigJsonBase64, StorageLoader, LuaState, loadlayout
+// and the view tree). The release template stays project-less.
+android.sourceSets.maybeCreate("nonMinifiedRelease").assets
+    .srcDir(layout.projectDirectory.dir("src/templateProfile/assets"))

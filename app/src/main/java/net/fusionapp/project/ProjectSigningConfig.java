@@ -13,8 +13,12 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Per-project signing selection. Stored in the project directory only:
- *   .signing/signing.json   mode, key password, alias, scheme
+ *   .signing/signing.json   mode, encrypted passwords, alias, scheme
  *   .signing/key.jks        imported keystore (kept inside the project root)
+ *
+ * The store / key passwords are never written in plain text: they are sealed
+ * with an app-scoped Android Keystore AES-GCM key (see {@link SigningSecretCipher}).
+ * Legacy plaintext configs are still accepted and are re-written encrypted on load.
  *
  * These files are intentionally NOT part of app.json and the packaging patch removes
  * the whole .signing directory from the temporary assets copy, so neither the key nor
@@ -26,7 +30,7 @@ public final class ProjectSigningConfig {
     public static final String CONFIG_FILE = "signing.json";
     public static final String KEY_FILE = "key.jks";
     private static final String TAG = "FusionBuild";
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     public static final String MODE_DEFAULT = "default";
     public static final String MODE_JKS = "jks";
 
@@ -107,24 +111,61 @@ public final class ProjectSigningConfig {
         if (!file.isFile()) {
             return data;
         }
+        JSONObject json;
         try {
-            JSONObject json = new JSONObject(readText(file));
-            String mode = json.optString("mode", MODE_DEFAULT);
-            data.mode = MODE_JKS.equals(mode) ? MODE_JKS : MODE_DEFAULT;
-            data.scheme = Scheme.fromId(json.optString("scheme", data.scheme)).id;
-            data.originalName = json.optString("originalName", "");
-            data.storePassword = json.optString("storePassword", "");
-            data.keyAlias = json.optString("alias", "");
-            data.keyPassword = json.optString("keyPassword", "");
-            return data;
+            json = new JSONObject(readText(file));
         } catch (Throwable t) {
             throw new IOException("项目签名配置损坏: " + t.getMessage(), t);
         }
+        String mode = json.optString("mode", MODE_DEFAULT);
+        data.mode = MODE_JKS.equals(mode) ? MODE_JKS : MODE_DEFAULT;
+        data.scheme = Scheme.fromId(json.optString("scheme", data.scheme)).id;
+        data.originalName = json.optString("originalName", "");
+        data.keyAlias = json.optString("alias", "");
+        String rawStorePassword = json.optString("storePassword", "");
+        String rawKeyPassword = json.optString("keyPassword", "");
+        boolean legacyPlaintext = false;
+        try {
+            if (SigningSecretCipher.isEncrypted(rawStorePassword)) {
+                data.storePassword = SigningSecretCipher.decrypt(rawStorePassword);
+            } else {
+                data.storePassword = rawStorePassword;
+                legacyPlaintext = !rawStorePassword.isEmpty();
+            }
+            if (SigningSecretCipher.isEncrypted(rawKeyPassword)) {
+                data.keyPassword = SigningSecretCipher.decrypt(rawKeyPassword);
+            } else {
+                data.keyPassword = rawKeyPassword;
+                legacyPlaintext = legacyPlaintext || !rawKeyPassword.isEmpty();
+            }
+        } catch (Throwable t) {
+            throw new IOException("无法解密项目签名密码（工程 .signing 可能来自其他设备或"
+                    + "应用数据已被清除），请在签名密钥页重新填写密码: " + t.getMessage(), t);
+        }
+        if (legacyPlaintext) {
+            // Migrate old plaintext config in place; failures (e.g. read-only
+            // storage) must not stop the caller from using the loaded values.
+            try {
+                save(projectDir, data);
+            } catch (Throwable ignored) {
+            }
+        }
+        return data;
     }
 
     public static void save(File projectDir, Data data) throws IOException {
         if (projectDir == null || data == null) {
             throw new IOException("无法保存签名配置");
+        }
+        String encryptedStorePassword;
+        String encryptedKeyPassword;
+        try {
+            encryptedStorePassword = SigningSecretCipher.encrypt(
+                    data.storePassword == null ? "" : data.storePassword);
+            encryptedKeyPassword = SigningSecretCipher.encrypt(
+                    data.keyPassword == null ? "" : data.keyPassword);
+        } catch (Throwable t) {
+            throw new IOException("无法加密签名密码: " + t.getMessage(), t);
         }
         JSONObject json = new JSONObject();
         String encoded;
@@ -134,9 +175,10 @@ public final class ProjectSigningConfig {
             json.put("keystore", KEY_FILE);
             json.put("scheme", data.schemeEnum().id);
             json.put("originalName", data.originalName == null ? "" : data.originalName);
-            json.put("storePassword", data.storePassword == null ? "" : data.storePassword);
+            json.put("secretCipher", SigningSecretCipher.ALGORITHM_ID);
+            json.put("storePassword", encryptedStorePassword);
             json.put("alias", data.keyAlias == null ? "" : data.keyAlias);
-            json.put("keyPassword", data.keyPassword == null ? "" : data.keyPassword);
+            json.put("keyPassword", encryptedKeyPassword);
             encoded = json.toString(2);
         } catch (Throwable t) {
             throw new IOException("无法编码签名配置: " + t.getMessage(), t);

@@ -1,6 +1,9 @@
 package net.fusionapp.ui.view;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
@@ -36,6 +39,9 @@ public final class ProjectSwipeLayout extends FrameLayout {
     private ShapeAppearanceModel roundedModel;
     private ShapeAppearanceModel openModel;
     private boolean rightCornersSquare;
+    private float cornerRadius;
+    private final Path clipPath = new Path();
+    private final RectF clipBounds = new RectF();
     private int actionsWidth;
     private int touchSlop;
     private float downX;
@@ -85,7 +91,43 @@ public final class ProjectSwipeLayout extends FrameLayout {
                     .setTopRightCornerSize(0f)
                     .setBottomRightCornerSize(0f)
                     .build();
+            cornerRadius = cardView.getRadius();
+            if (cornerRadius <= 0f) {
+                cornerRadius = 16f * getResources().getDisplayMetrics().density;
+            }
         }
+    }
+
+    /**
+     * The card keeps its normal translationX slide (content and background move
+     * left together, just like before). Once it slides past the row's left edge
+     * its own 16dp left corners leave the screen and the visible left edge is
+     * cut square. Clip the drawing to the card's original horizontal bounds with
+     * only the two left corners rounded, so the visible left edge always keeps
+     * the same rounded corners as the closed card while the content keeps
+     * sliding inside it. Right corners stay square (see setRightCornersSquare)
+     * so the seam joins the action drawer.
+     */
+    @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        if (child != contentView || cardView == null || cornerRadius <= 0f
+                || contentView.getTranslationX() >= -0.5f) {
+            return super.drawChild(canvas, child, drawingTime);
+        }
+        clipBounds.set(child.getLeft(), child.getTop(), child.getRight(), child.getBottom());
+        clipPath.reset();
+        float[] radii = {
+                cornerRadius, cornerRadius, // top-left
+                0f, 0f,                     // top-right (seam is square)
+                0f, 0f,                     // bottom-right (seam is square)
+                cornerRadius, cornerRadius  // bottom-left
+        };
+        clipPath.addRoundRect(clipBounds, radii, Path.Direction.CW);
+        int save = canvas.save();
+        canvas.clipPath(clipPath);
+        boolean drawn = super.drawChild(canvas, child, drawingTime);
+        canvas.restoreToCount(save);
+        return drawn;
     }
 
     /**

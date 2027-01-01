@@ -49,6 +49,30 @@ public final class EditorTabIndicator {
     /** Pagers that already have the indicator's page-change listener attached. */
     private static final WeakHashMap<ViewPager, Boolean> ATTACHED_PAGERS = new WeakHashMap<>();
 
+    /**
+     * Last strip built per activity. Creating an IndicatorController installs
+     * adapters and views on the MagicIndicator; when a tab emits its titles and
+     * EditorTabs.show() then calls sync() for the same page, the second call
+     * used to rebuild the identical strip in the same frame. Reuse the live
+     * strip instead (only refreshing the selected child page).
+     */
+    private static final WeakHashMap<EditorActivity, Session> SESSIONS = new WeakHashMap<>();
+
+    private static final class Session {
+        final Fragment page;
+        final ViewPager pager;
+        final String[] titles;
+        final IndicatorController controller;
+
+        Session(Fragment page, ViewPager pager, String[] titles,
+                IndicatorController controller) {
+            this.page = page;
+            this.pager = pager;
+            this.titles = titles;
+            this.controller = controller;
+        }
+    }
+
     private EditorTabIndicator() {
     }
 
@@ -115,6 +139,16 @@ public final class EditorTabIndicator {
         }
         // Same construction sequence as the original EditorActivity.w(String[]).
         ViewPager pager = page.getViewPager();
+        Session existing = SESSIONS.get(activity);
+        if (existing != null && existing.page == page && existing.pager == pager
+                && Arrays.equals(existing.titles, titles)
+                && indicator.getVisibility() == View.VISIBLE) {
+            IndicatorController controller = existing.controller;
+            if (pager != null) {
+                controller.w().onPageSelected(pager.getCurrentItem());
+            }
+            return;
+        }
         IndicatorController controller = new IndicatorController(activity, pager, titles, 3);
         int accent = ContextCompat.getColor(activity, R.color.colorAccent);
         controller.L(accent);
@@ -124,6 +158,7 @@ public final class EditorTabIndicator {
         controller.G(colors);
         controller.m(indicator);
         page.g(controller, titles);
+        SESSIONS.put(activity, new Session(page, pager, titles, controller));
         indicator.setVisibility(View.VISIBLE);
         if (pager != null) {
             // The code editor's g() already highlights its current file; for the
@@ -138,7 +173,30 @@ public final class EditorTabIndicator {
         }
     }
 
+    /**
+     * Releases the Session when the owning editor activity is destroyed.
+     * Session holds the fragment / pager / controller which all reference the
+     * activity, so a WeakHashMap key alone would never clear after finish().
+     */
+    public static void clear(EditorActivity activity) {
+        if (activity != null) {
+            SESSIONS.remove(activity);
+        }
+    }
+
+    /** Drops the cached session when its page fragment is being evicted. */
+    public static void forget(EditorActivity activity, Fragment page) {
+        if (activity == null || page == null) {
+            return;
+        }
+        Session existing = SESSIONS.get(activity);
+        if (existing != null && existing.page == page) {
+            SESSIONS.remove(activity);
+        }
+    }
+
     private static void hide(EditorActivity activity) {
+        SESSIONS.remove(activity);
         MagicIndicator indicator = activity.findViewById(R.id.indicator);
         if (indicator == null) {
             return;

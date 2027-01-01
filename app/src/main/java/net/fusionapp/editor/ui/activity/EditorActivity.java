@@ -285,6 +285,12 @@ public final class EditorActivity extends net.fusionapp.a
     }
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        EditorTabs.trimMemory(this, level);
+    }
+
+    @Override
     protected void onDestroy() {
         Fragment current = x();
         if (current != null) {

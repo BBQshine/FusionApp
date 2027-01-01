@@ -331,11 +331,30 @@ public class LuaCodeEditor extends CodeEditor {
     private int preserveRightLine;
     private int preserveRightColumn;
 
+    // After the first tap inside an existing selection keeps the selection and
+    // shows the IME, remember that selection so a second tap on the same still
+    // selected text collapses it and puts the caret at the tapped position.
+    // Only enabled for the Lua code editor (XML / other LuaCodeEditor users keep
+    // the original always-preserve behaviour).
+    private boolean collapseOnNextSelectionTap;
+    private int collapseSelectionLeftLine;
+    private int collapseSelectionLeftColumn;
+    private int collapseSelectionRightLine;
+    private int collapseSelectionRightColumn;
+    private boolean collapseSelectionTapActive;
+    private int collapseTapLine;
+    private int collapseTapColumn;
+
+    private boolean isLuaCodeEditor() {
+        return getEditorLanguage() instanceof LuaLanguage;
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             preserveSelectionTap = false;
+            collapseSelectionTapActive = false;
             if (event.getPointerCount() == 1) {
                 Cursor cursor = getCursor();
                 if (cursor != null && cursor.isSelected()) {
@@ -346,27 +365,57 @@ public class LuaCodeEditor extends CodeEditor {
                             cursor.getLeftColumn()) >= 0
                             && comparePosition(line, column, cursor.getRightLine(),
                             cursor.getRightColumn()) <= 0) {
-                        preserveSelectionTap = true;
-                        preserveDownX = event.getX();
-                        preserveDownY = event.getY();
-                        preserveDownTime = event.getEventTime();
-                        preserveLeftLine = cursor.getLeftLine();
-                        preserveLeftColumn = cursor.getLeftColumn();
-                        preserveRightLine = cursor.getRightLine();
-                        preserveRightColumn = cursor.getRightColumn();
+                        boolean samePendingSelection =
+                                collapseOnNextSelectionTap
+                                        && cursor.getLeftLine() == collapseSelectionLeftLine
+                                        && cursor.getLeftColumn() == collapseSelectionLeftColumn
+                                        && cursor.getRightLine() == collapseSelectionRightLine
+                                        && cursor.getRightColumn() == collapseSelectionRightColumn;
+                        if (samePendingSelection && isLuaCodeEditor()) {
+                            // Second tap on the same still-selected text: let the
+                            // normal tap collapse it and place the caret at the tap.
+                            collapseOnNextSelectionTap = false;
+                            collapseSelectionTapActive = true;
+                            collapseTapLine = line;
+                            collapseTapColumn = column;
+                            preserveDownX = event.getX();
+                            preserveDownY = event.getY();
+                            preserveDownTime = event.getEventTime();
+                        } else {
+                            // A new selection (or first tap) keeps the existing
+                            // behaviour: preserve the selection and show the IME.
+                            collapseOnNextSelectionTap = false;
+                            preserveSelectionTap = true;
+                            preserveDownX = event.getX();
+                            preserveDownY = event.getY();
+                            preserveDownTime = event.getEventTime();
+                            preserveLeftLine = cursor.getLeftLine();
+                            preserveLeftColumn = cursor.getLeftColumn();
+                            preserveRightLine = cursor.getRightLine();
+                            preserveRightColumn = cursor.getRightColumn();
+                        }
+                    } else {
+                        collapseOnNextSelectionTap = false;
                     }
+                } else {
+                    collapseOnNextSelectionTap = false;
                 }
+            } else {
+                collapseOnNextSelectionTap = false;
             }
         } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
             preserveSelectionTap = false;
+            collapseSelectionTapActive = false;
         } else if (action == MotionEvent.ACTION_MOVE) {
-            if (preserveSelectionTap) {
-                int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
-                if (event.getPointerCount() != 1
-                        || Math.abs(event.getX() - preserveDownX) > slop
-                        || Math.abs(event.getY() - preserveDownY) > slop) {
-                    preserveSelectionTap = false;
-                }
+            int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+            boolean moved = event.getPointerCount() != 1
+                    || Math.abs(event.getX() - preserveDownX) > slop
+                    || Math.abs(event.getY() - preserveDownY) > slop;
+            if (preserveSelectionTap && moved) {
+                preserveSelectionTap = false;
+            }
+            if (collapseSelectionTapActive && moved) {
+                collapseSelectionTapActive = false;
             }
         } else if (action == MotionEvent.ACTION_UP) {
             boolean restore = preserveSelectionTap;
@@ -382,9 +431,21 @@ public class LuaCodeEditor extends CodeEditor {
                     restore = false;
                 }
             }
+            boolean collapseTap = collapseSelectionTapActive;
+            if (collapseTap) {
+                long duration = event.getEventTime() - preserveDownTime;
+                if (duration > ViewConfiguration.getLongPressTimeout()) {
+                    collapseTap = false;
+                }
+            }
             preserveSelectionTap = false;
+            collapseSelectionTapActive = false;
             boolean handled = super.dispatchTouchEvent(event);
-            if (restore) {
+            if (collapseTap) {
+                // Collapse the selection to a caret at the tapped position.
+                collapseOnNextSelectionTap = false;
+                setSelection(collapseTapLine, collapseTapColumn, false);
+            } else if (restore) {
                 Cursor cursor = getCursor();
                 if (cursor == null || !cursor.isSelected()) {
                     // The default single tap collapsed the selection to a caret:
@@ -394,10 +455,18 @@ public class LuaCodeEditor extends CodeEditor {
                 }
                 requestFocus();
                 showSoftInput();
+                if (isLuaCodeEditor()) {
+                    collapseOnNextSelectionTap = true;
+                    collapseSelectionLeftLine = preserveLeftLine;
+                    collapseSelectionLeftColumn = preserveLeftColumn;
+                    collapseSelectionRightLine = preserveRightLine;
+                    collapseSelectionRightColumn = preserveRightColumn;
+                }
             }
             return handled;
         } else if (action == MotionEvent.ACTION_CANCEL) {
             preserveSelectionTap = false;
+            collapseSelectionTapActive = false;
         }
         return super.dispatchTouchEvent(event);
     }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/signing_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/windowBackground"
@@ -20,6 +21,7 @@
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
+        android:id="@+id/signing_scroll"
         android:layout_width="match_parent"
         android:layout_height="0.0dip"
         android:layout_weight="1.0"
@@ -278,13 +280,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18.0dip"
                 android:lineSpacingExtra="2.0dip"
-                android:text="密钥库与密码只保存在项目 .signing/ 目录中，不会被复制进打包的 APK。\n签名方案：V1 兼容 Android 6 及以下；V2 / V3 用于 Android 7+ / 9+ 的安装校验。"
+                android:text="密钥库与密码只保存在项目 .signing/ 目录中，不会被复制进打包的 APK；密码使用本机 Android Keystore 加密保存，换设备或清除应用数据后需重新填写。\n签名方案：V1 兼容 Android 6 及以下；V2 / V3 用于 Android 7+ / 9+ 的安装校验。"
                 android:textColor="@color/textColorSecondary"
                 android:textSize="13.0sp" />
         </LinearLayout>
     </ScrollView>
 
     <LinearLayout
+        android:id="@+id/signing_bottom_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/windowBackground"

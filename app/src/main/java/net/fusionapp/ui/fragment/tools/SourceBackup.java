@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import net.fusionapp.project.ProjectSigningConfig;
+
 /**
  * Creates a source backup in two ZIP layers. Each selected project directory
  * is first written to its own {@code <project>.fap} ZIP file. The .fap archive
@@ -103,6 +105,11 @@ final class SourceBackup {
         });
         long lastUpdate = 0L;
         for (File child : children) {
+            // Signing credentials (key.jks + encrypted passwords) must never
+            // leave the project with a shareable .fap source backup.
+            if (zipPrefix.isEmpty() && ProjectSigningConfig.SIGNING_DIR.equals(child.getName())) {
+                continue;
+            }
             String entryName = zipPrefix.isEmpty()
                     ? child.getName() : zipPrefix + "/" + child.getName();
             if (child.isDirectory()) {

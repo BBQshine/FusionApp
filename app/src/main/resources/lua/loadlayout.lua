@@ -64,6 +64,14 @@ table.insert(package.searchers, alyloader)
 
 local dm = context.getResources().getDisplayMetrics()
 local id = 0x7f000000
+-- Layout attributes repeat heavily across views (width/height keywords, colors,
+-- sizes, enum names...). Resolving them through Java/LuaJava reflection or string
+-- patterns on every single view is pure repeated work, so keep small per-state
+-- caches for those immutable name -> value lookups.
+local checkedValueCache = {}
+local identifierCache = {}
+local attributeCache = {}
+local setterNameCache = {}
 local toint = {
     --android:layout_scrollFlags
     enterAlways = AppBarLayoutLayoutParams.SCROLL_FLAG_ENTER_ALWAYS,
@@ -359,6 +367,20 @@ local function checkNumber(var)
 end
 
 local function checkValue(var)
+    if type(var) == "string" then
+        local cached = checkedValueCache[var]
+        if cached ~= nil then
+            return cached
+        end
+        local value = tonumber(var) or checkNumber(var) or var
+        -- Only cache strings that resolved to a number/boolean/enum. Arbitrary
+        -- literal text (labels, user content) falls through unchanged and must
+        -- not grow the cache without bound during long-running apps.
+        if value ~= var then
+            checkedValueCache[var] = value
+        end
+        return value
+    end
     return tonumber(var) or checkNumber(var) or var
 end
 
@@ -375,15 +397,30 @@ local function getattr(s)
 end
 
 local function checkattr(s)
-    local e, s = pcall(getattr, s)
-    if e then
-        return s
+    local cached = attributeCache[s]
+    if cached ~= nil then
+        if cached == false then
+            return nil
+        end
+        return cached
     end
+    local e, value = pcall(getattr, s)
+    if e and value ~= nil then
+        attributeCache[s] = value
+        return value
+    end
+    attributeCache[s] = false
     return nil
 end
 
 local function getIdentifier(name)
-    return context.getResources().getIdentifier(name, null, null)
+    local cached = identifierCache[name]
+    if cached ~= nil then
+        return cached
+    end
+    local value = context.getResources().getIdentifier(name, null, null)
+    identifierCache[name] = value
+    return value
 end
 
 local function dump2(t)
@@ -413,6 +450,23 @@ local function setBackground(view, bg)
 end
 
 local function setattribute(root, view, params, k, v, ids)
+    -- Fast paths for the most common TextView properties: skip the long
+    -- layout_*/special-key comparison chain below. Semantics match the generic
+    -- branch at the bottom of this function (text/title/subtitle are not run
+    -- through checkValue; textColor uses checkValue like the generic setter).
+    if k == "text" then
+        view.setText(v)
+        return
+    elseif k == "textColor" then
+        view.setTextColor(checkValue(v))
+        return
+    elseif k == "title" then
+        view.setTitle(v)
+        return
+    elseif k == "subtitle" then
+        view.setSubtitle(v)
+        return
+    end
     if k == "layout_x" then
         params.x = checkValue(v)
     elseif k == "layout_scrollFlags" then
@@ -558,8 +612,13 @@ local function setattribute(root, view, params, k, v, ids)
         view.setOnClickListener(listener)
     elseif k == "password" and (v == "true" or v == true) then
         view.setInputType(0x81)
-    elseif type(k) == "string" and not (k:find("layout_")) and not (k:find("padding")) and k ~= "style" then --设置属性
-        k = string.gsub(k, "^(%w)", function(s) return string.upper(s) end)
+    elseif type(k) == "string" and not k:find("layout_", 1, true) and not k:find("padding", 1, true) and k ~= "style" then --设置属性
+        local rawKey = k
+        k = setterNameCache[rawKey]
+        if not k then
+            k = string.gsub(rawKey, "^(%w)", function(s) return string.upper(s) end)
+            setterNameCache[rawKey] = k
+        end
         if k == "Text" or k == "Title" or k == "Subtitle" then
             view["set" .. k](v)
         elseif not k:find("^On") and not k:find("^Tag") and type(v) == "table" then
@@ -683,7 +742,7 @@ local function loadlayout(t, root, group)
             view.setId(id)
             ids[v] = id
 
-        else
+        elseif k ~= "layout_width" and k ~= "layout_height" and k ~= "style" then
             local e, s = pcall(setattribute, root, view, params, k, v, ids)
             if not e then
                 local _, i = s:find(":%d+:")
