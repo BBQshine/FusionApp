@@ -72,7 +72,7 @@
                             android:textColor="@color/textColorPrimary"
                             android:textSize="14sp" />
 
-                        <net.fusionapp.ui.view.Material3Switch
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/mcp_enable"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content" />
@@ -107,7 +107,7 @@
                                 android:textSize="11sp" />
                         </LinearLayout>
 
-                        <net.fusionapp.ui.view.Material3Switch
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/mcp_auto_start"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content" />
@@ -190,7 +190,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:hint="@string/mcp_port_hint"
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense">
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/mcp_port"
@@ -232,7 +232,7 @@
                                 android:textSize="11sp" />
                         </LinearLayout>
 
-                        <net.fusionapp.ui.view.Material3Switch
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/mcp_allow_lan"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content" />
@@ -267,7 +267,7 @@
                                 android:textSize="11sp" />
                         </LinearLayout>
 
-                        <net.fusionapp.ui.view.Material3Switch
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/mcp_require_auth"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content" />
@@ -275,7 +275,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/mcp_apply"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="end"
@@ -317,7 +317,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/mcp_copy_local"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -327,7 +327,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/mcp_copy_lan"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -364,7 +364,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/mcp_copy_token"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -374,7 +374,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/mcp_regenerate_token"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"

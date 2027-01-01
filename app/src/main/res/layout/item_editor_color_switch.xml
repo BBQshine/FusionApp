@@ -34,7 +34,7 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <net.fusionapp.ui.view.Material3Switch
+    <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/editor_color_switch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content" />

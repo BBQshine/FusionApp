@@ -49,7 +49,7 @@ import net.fusionapp.project.ProjectBuildEvents;
 import net.fusionapp.project.ProjectSigningConfig;
 import net.fusionapp.project.SigningKeyActivity;
 import net.fusionapp.project.g;
-import net.fusionapp.ui.view.Material3Switch;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -131,7 +131,7 @@ public final class ProjectBuildUi {
         View row;
         TextView title;
         TextView summary;
-        Material3Switch toggle;
+        MaterialSwitch toggle;
     }
 
     private ProjectBuildUi(EditorActivity activity, g projectInfo, ProjectBuildConfig config) {
@@ -406,9 +406,7 @@ public final class ProjectBuildUi {
             row.row = rowView;
             row.title = (TextView) rowView.findViewById(R.id.build_option_title);
             row.summary = (TextView) rowView.findViewById(R.id.build_option_summary);
-            row.toggle = (Material3Switch) rowView.findViewById(R.id.build_option_switch);
-            row.toggle.setSwitchColors(ColorUtils.setAlphaComponent(colorTextSecondary, 0x66),
-                    colorAccent, Color.WHITE);
+            row.toggle = (MaterialSwitch) rowView.findViewById(R.id.build_option_switch);
             row.title.setText(OPTION_DEFS[i][1]);
             row.summary.setText(OPTION_DEFS[i][2]);
             row.toggle.setChecked(config.get(key));

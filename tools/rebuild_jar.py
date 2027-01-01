@@ -58,10 +58,53 @@ KOTLIN_DUPES = {
     'kotlin.io.NoSuchFileException',
 }
 
+# MD3 dependency closure resolved by Gradle for :app.  Every package below is
+# delivered by an AAR/jar on debugRuntimeClasspath (including each library's
+# R / R$ classes), so the same packages must not remain in the vendored jar.
+# Keep only packages that are still provided by the vendored jar (navigation,
+# preference, GMS/Firebase, Glide, AndroLua, sora-editor, etc.).
+M3_DEPENDENCY_PREFIXES = (
+    'com/google/android/material/',
+    'androidx/appcompat/',
+    'androidx/core/',
+    'androidx/activity/',
+    'androidx/fragment/',
+    'androidx/lifecycle/',
+    'androidx/recyclerview/',
+    'androidx/cardview/',
+    'androidx/coordinatorlayout/',
+    'androidx/constraintlayout/',
+    'androidx/transition/',
+    'androidx/vectordrawable/',
+    'androidx/viewpager2/',
+    'androidx/viewpager/',
+    'androidx/drawerlayout/',
+    'androidx/customview/',
+    'androidx/interpolator/',
+    'androidx/loader/',
+    'androidx/savedstate/',
+    'androidx/versionedparcelable/',
+    'androidx/emoji2/',
+    'androidx/cursoradapter/',
+    'androidx/dynamicanimation/',
+    'androidx/resourceinspection/',
+    'androidx/graphics/',
+    'androidx/annotation/',
+    'androidx/concurrent/',
+    'androidx/collection/',
+    'androidx/arch/core/',
+    'androidx/startup/',
+    'androidx/tracing/',
+    'androidx/profileinstaller/',
+    'android/support/',
+    'kotlinx/coroutines/',
+)
+
 dropped_source = 0
 dropped_r = 0
 dropped_sora = 0
 dropped_old_icon_designer = 0
+dropped_m3_libs = 0
 styleable_data = None
 with zipfile.ZipFile(FULL) as zin, zipfile.ZipFile(STRIPPED, 'w', zipfile.ZIP_DEFLATED) as zout:
     for item in zin.infolist():
@@ -85,13 +128,16 @@ with zipfile.ZipFile(FULL) as zin, zipfile.ZipFile(STRIPPED, 'w', zipfile.ZIP_DE
             if fq in KOTLIN_DUPES or fq.startswith('androidx.collection.'):
                 dropped_sora += 1
                 continue
+            if name.startswith(M3_DEPENDENCY_PREFIXES):
+                dropped_m3_libs += 1
+                continue
             if fq in compiled:
                 dropped_source += 1
                 continue
         zout.writestr(item, zin.read(name))
 
 print('stripped: source', dropped_source, 'R', dropped_r, 'sora-dupes', dropped_sora,
-      'old-icon-designer', dropped_old_icon_designer)
+      'm3-library-classes', dropped_m3_libs, 'old-icon-designer', dropped_old_icon_designer)
 
 
 def changed_entries(before, after):

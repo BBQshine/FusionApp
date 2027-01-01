@@ -47,7 +47,7 @@
         android:layout_marginEnd="@dimen/view_general_spacing"
         android:contentDescription="@string/label_floating_action_button"
         android:src="@drawable/ic_add_24dp"
-        android:tint="@android:color/white"
+        android:tint="@color/md3_on_primary_container"
         app:layout_anchor="@id/nav_view"
         app:layout_anchorGravity="end"
         app:layout_behavior=".core.ui.behavior.FabBehavior" />

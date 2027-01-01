@@ -72,18 +72,45 @@ dependencies {
     // targetSdk 34 的隐藏 API 豁免（与 IDE 同一份库）；D8 合并时还会把该 jar
     // 的 class 一起放进模板 classes.dex。
     implementation(files(rootProject.file("app/libs/hiddenapibypass-6.2.jar")))
+    // T2: real Material 3 runtime/resources for the generated application.
+    implementation("com.google.android.material:material:1.13.0") {
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")
+        exclude(group = "androidx.collection")
+    }
+    implementation(files(rootProject.file("app/libs/kotlin-stdlib-2.2.21.jar")))
+    implementation(files(rootProject.file("app/libs/collection-1.5.0.jar")))
+    // Already present at runtime through emoji2's runtimeOnly dependency; make
+    // it a direct compile dependency for the legacy provider compatibility shim
+    // (androidx.lifecycle.ProcessLifecycleOwnerInitializer).
+    implementation("androidx.lifecycle:lifecycle-process:2.6.2")
+    // Already contained in guava-31.1-android.jar on the IDE side; the template
+    // does not package guava itself, so add the single-class artifact.
+    implementation("com.google.guava:listenablefuture:1.0")
 }
+
+configurations.configureEach {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")
+}
+
+// T2 keeps the legacy engine's own core/Lua bytecode (it already contains the
+// FusionActivity / WelcomeActivity / Lua runtime stack) and replaces only the
+// old Material/AppCompat/Core library classes with the new Material 3 closure.
 
 // 模板的 classes.dex 是引擎的原始字节码（dex2jar 往返会破坏部分类的校验器语义，
 // 实测 WindowInsetsCompat$BuilderImpl29 在 Android 15 上 VerifyError）。
 // 所以 java 源码集为空，构建完资源后把 engine/classes.dex 直接塞回 APK 并重新签名。
 val engineDex = layout.projectDirectory.file("engine/classes.dex")
+val filteredEngineDex = layout.projectDirectory.file("engine/classes-filtered.dex")
 // The template's real startup code lives in this prebuilt engine DEX, not in
 // AGP's module DEX. ArtProfile compilation needs it as a rule-resolution input;
 // otherwise every fusion engine class in the generated profile is dropped.
 tasks.withType(com.android.build.gradle.internal.tasks.CompileArtProfileTask::class.java)
     .configureEach {
-        dexFolders.from(engineDex)
+        dexFolders.from(filteredEngineDex)
     }
 val buildTools = File(android.sdkDirectory, "build-tools/35.0.0")
 val zipalign = File(buildTools, "zipalign.exe")
@@ -105,147 +132,67 @@ fun sha256(file: File): String {
 
 val injectEngineDex = tasks.register("injectEngineDex") {
     group = "build"
-    description = "把 engine/classes.dex 与模板模块类合并成单个 classes.dex 并用 debug key 重新签名"
+    description = "Merge filtered legacy engine DEX with AGP Material 3 DEX files and re-sign"
     dependsOn("packageRelease", "compileReleaseJavaWithJavac")
     val apkDir = layout.buildDirectory.dir("outputs/apk/release")
-    val engine = engineDex.asFile
-    val moduleClassesDir = layout.buildDirectory.dir(
-        "intermediates/javac/release/compileReleaseJavaWithJavac/classes"
-    )
+    val filteredEngine = filteredEngineDex.asFile
     val mergedDexDir = layout.buildDirectory.dir("intermediates/templateMergedDex")
-    val engineHash = providers.provider { if (engine.exists()) sha256(engine) else "" }
-    inputs.file(engineDex)
-    inputs.dir(moduleClassesDir)
+    inputs.file(filteredEngineDex)
     outputs.upToDateWhen { false }
 
     doLast {
-        // input: raw AGP output, never overwritten.  output: injected copy, used as assets/app.apk.
         val srcApk = apkDir.get().file("template-release.apk").asFile
         val outApk = apkDir.get().file("template-release-injected.apk").asFile
         if (!srcApk.exists()) return@doLast
         outApk.delete()
-        val engineBytes = engine.readBytes()
-        val current = runCatching {
-            ZipFile(srcApk).use { zip ->
-                zip.getEntry("classes.dex")?.let { zip.getInputStream(it).readBytes() }
-            }
-        }.getOrNull()
-        if (current != null && current.contentEquals(engineBytes)) {
-            // Should never happen: packageRelease must produce the module dex.  Fail loudly instead of
-            // silently dropping classes2.dex (the old in-place implementation did exactly that).
-            throw GradleException(
-                "template-release.apk already contains engine/classes.dex; run `gradlew :template:clean` " +
-                    "to regenerate the module APK"
-            )
-        }
-        // classes.dex from the module itself must exist (sanity check that packageRelease is the module APK).
-        if (current == null) {
-            throw GradleException("template-release.apk has no classes.dex (crash logger missing)")
-        }
-
-        // 模块源码（CrashLogger / LuaErrorRecovery）单独编译成的 class，不含 AGP 生成的 R 类，
-        // 避免与引擎 dex 里已有的 net.fusionapp.core.R 重名。用 D8 与引擎 dex 合并成单个 dex。
-        val classFiles = moduleClassesDir.get().asFile.walkTopDown()
-            .filter { it.isFile && it.extension == "class" }
-            .toList()
-        if (classFiles.isEmpty()) {
-            throw GradleException(
-                "template module classes not found: ${moduleClassesDir.get().asFile.absolutePath}"
-            )
+        if (!filteredEngine.isFile) {
+            throw GradleException("filtered engine DEX missing: ${filteredEngine.absolutePath}")
         }
         val dexOut = mergedDexDir.get().asFile
         dexOut.deleteRecursively()
         dexOut.mkdirs()
-        // The engine DEX is a prebuilt legacy artifact, so AGP's dependency DEX files
-        // are otherwise discarded when classes.dex is replaced. Carry over the small
-        // profileinstaller runtime (receiver/installer + startup/tracing helpers) so
-        // the embedded Baseline Profile can still be installed on Android < 12 and
-        // can be flushed during profile generation.
-        val profileRuntimeJars = File(mergedDexDir.get().asFile.parentFile, "profileRuntimeJars")
-        profileRuntimeJars.deleteRecursively()
-        profileRuntimeJars.mkdirs()
-        val profileRuntimeNames = setOf(
-            "profileinstaller", "startup-runtime", "concurrent-futures",
-            "tracing", "listenablefuture"
-        )
-        val embeddedProfileJars = mutableListOf<File>()
-        configurations.getByName("releaseRuntimeClasspath").files.forEach { artifact ->
-            if (artifact.isFile && profileRuntimeNames.any { artifact.name.startsWith("$it-") }) {
-                if (artifact.extension == "aar") {
-                    val extracted = File(profileRuntimeJars, artifact.nameWithoutExtension + ".jar")
-                    ZipFile(artifact).use { aar ->
-                        val entry = aar.getEntry("classes.jar")
-                            ?: throw GradleException("classes.jar missing in ${artifact.name}")
-                        aar.getInputStream(entry).use { input ->
-                            extracted.outputStream().buffered().use { output -> input.copyTo(output) }
-                        }
+        val agpDexDir = File(mergedDexDir.get().asFile.parentFile, "agpDex")
+        agpDexDir.deleteRecursively()
+        agpDexDir.mkdirs()
+        val agpDexFiles = mutableListOf<File>()
+        ZipFile(srcApk).use { zip ->
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val entry = entries.nextElement()
+                if (!entry.isDirectory && entry.name.matches(Regex("classes\\d*\\.dex"))) {
+                    val f = File(agpDexDir, entry.name)
+                    zip.getInputStream(entry).use { input ->
+                        f.outputStream().buffered().use { output -> input.copyTo(output) }
                     }
-                    embeddedProfileJars.add(extracted)
-                } else {
-                    embeddedProfileJars.add(artifact)
+                    agpDexFiles.add(f)
                 }
             }
         }
-        // Non-transitive R classes for profileinstaller/startup/tracing are generated
-        // by AGP into R.jar. Copy only androidx/** (not net.fusionapp.core.R*, which
-        // already exists in the prebuilt engine DEX) into a tiny jar for D8.
-        val generatedRJar = layout.buildDirectory.file(
-            "intermediates/compile_and_runtime_not_namespaced_r_class_jar/release/" +
-                "processReleaseResources/R.jar"
-        ).get().asFile
-        if (!generatedRJar.isFile) {
-            throw GradleException("generated R.jar not found: ${generatedRJar.absolutePath}")
-        }
-        val runtimeRJar = File(profileRuntimeJars, "profile-runtime-r-classes.jar")
-        ZipFile(generatedRJar).use { source ->
-            ZipOutputStream(runtimeRJar.outputStream().buffered()).use { output ->
-                val rEntries = source.entries()
-                while (rEntries.hasMoreElements()) {
-                    val rEntry = rEntries.nextElement()
-                    if (rEntry.isDirectory || !rEntry.name.startsWith("androidx/")) continue
-                    output.putNextEntry(ZipEntry(rEntry.name))
-                    source.getInputStream(rEntry).use { it.copyTo(output) }
-                    output.closeEntry()
-                }
-            }
-        }
-        embeddedProfileJars.add(runtimeRJar)
-        if (embeddedProfileJars.isEmpty()) {
-            throw GradleException("profileinstaller runtime jars were not resolved")
+        if (agpDexFiles.isEmpty()) {
+            throw GradleException("template-release.apk has no AGP dex files")
         }
         val d8Cmd = mutableListOf(
             File(buildTools, "d8.bat").absolutePath,
             "--min-api", "23",
             "--output", dexOut.absolutePath,
-            engine.absolutePath
+            filteredEngine.absolutePath
         )
-        val hiddenApiJar = rootProject.file("app/libs/hiddenapibypass-6.2.jar")
-        if (!hiddenApiJar.isFile) {
-            throw GradleException("hiddenapibypass jar not found: ${hiddenApiJar.absolutePath}")
-        }
-        classFiles.forEach { d8Cmd.add(it.absolutePath) }
-        d8Cmd.add(hiddenApiJar.absolutePath)
-        embeddedProfileJars.forEach { d8Cmd.add(it.absolutePath) }
-        logger.lifecycle("embedded profile runtime jars: " + embeddedProfileJars.joinToString { it.name })
+        agpDexFiles.forEach { d8Cmd.add(it.absolutePath) }
         val d8Proc = ProcessBuilder(d8Cmd).redirectErrorStream(true).start()
         val d8Log = d8Proc.inputStream.bufferedReader().readText()
         if (d8Proc.waitFor() != 0) {
             throw GradleException("d8 merge failed: $d8Log")
         }
-        val mergedDex = File(dexOut, "classes.dex")
-        if (!mergedDex.exists()) {
-            throw GradleException("d8 merge produced no classes.dex: $d8Log")
+        fun dexIndex(name: String): Int {
+            if (name == "classes.dex") return 1
+            return Regex("classes(\\d+)\\.dex").find(name)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         }
-        val extraDex = dexOut.listFiles { f ->
-            f.isFile && f.name.matches(Regex("classes\\d*\\.dex")) && f.name != "classes.dex"
-        } ?: emptyArray()
-        if (extraDex.isNotEmpty()) {
-            throw GradleException(
-                "merged template exceeds one dex (65536 method/field refs): " +
-                    extraDex.joinToString { it.name }
-            )
+        val mergedDexes = dexOut.listFiles { f ->
+            f.isFile && f.name.matches(Regex("classes\\d*\\.dex"))
+        }?.sortedBy { dexIndex(it.name) } ?: emptyList()
+        if (mergedDexes.isEmpty()) {
+            throw GradleException("d8 merge produced no dex files: $d8Log")
         }
-        val mergedBytes = mergedDex.readBytes()
 
         val tmp = File(srcApk.parentFile, "template-release.unsigned.apk")
         ZipFile(srcApk).use { src ->
@@ -263,10 +210,6 @@ val injectEngineDex = tasks.register("injectEngineDex") {
                     ) continue
                     val copy = ZipEntry(name)
                     copy.time = entry.time
-                    // AGP stores resources.arsc uncompressed; a fresh ZipEntry
-                    // would otherwise default to DEFLATED and produce the
-                    // Android 11+/16 install error -124 (targetSdk 34).
-                    // Preserve STORED entries so zipalign below can align them.
                     if (entry.method == ZipEntry.STORED) {
                         copy.method = ZipEntry.STORED
                         copy.size = entry.size
@@ -277,9 +220,11 @@ val injectEngineDex = tasks.register("injectEngineDex") {
                     src.getInputStream(entry).use { it.copyTo(out) }
                     out.closeEntry()
                 }
-                out.putNextEntry(ZipEntry("classes.dex"))
-                out.write(mergedBytes)
-                out.closeEntry()
+                mergedDexes.forEach { dex ->
+                    out.putNextEntry(ZipEntry(dex.name))
+                    dex.inputStream().use { it.copyTo(out) }
+                    out.closeEntry()
+                }
             }
         }
 
@@ -310,8 +255,8 @@ val injectEngineDex = tasks.register("injectEngineDex") {
         tmp.delete()
         aligned.delete()
         logger.lifecycle(
-            "merged engine/classes.dex (${engineBytes.size} bytes) + ${classFiles.size} module class " +
-                "files -> single classes.dex (${mergedBytes.size} bytes) -> ${outApk.name}"
+            "merged filtered engine (${filteredEngine.length()} bytes) + ${agpDexFiles.size} AGP dex " +
+                "-> ${mergedDexes.size} dex (${mergedDexes.sumOf { it.length() }} bytes) -> ${outApk.name}"
         )
     }
 }
@@ -342,11 +287,14 @@ val injectEngineDexNonMinifiedRelease = tasks.register("injectEngineDexNonMinifi
 
     doLast {
         if (!rawApk.exists()) return@doLast
-        val mergedDex = layout.buildDirectory.file(
-            "intermediates/templateMergedDex/classes.dex"
-        ).get().asFile
-        if (!mergedDex.exists()) {
-            throw GradleException("merged template DEX missing: ${mergedDex.absolutePath}")
+        val mergedDexDir = layout.buildDirectory.dir("intermediates/templateMergedDex").get().asFile
+        val mergedDexes = mergedDexDir.listFiles { f ->
+            f.isFile && f.name.matches(Regex("classes\\d*\\.dex"))
+        }?.sortedBy { if (it.name == "classes.dex") 0 else 1 +
+            (Regex("classes(\\d+)\\.dex").find(it.name)?.groupValues?.get(1)?.toIntOrNull() ?: 0) }
+            ?: emptyList()
+        if (mergedDexes.isEmpty()) {
+            throw GradleException("merged template DEX missing: ${mergedDexDir.absolutePath}")
         }
         workDir.deleteRecursively()
         workDir.mkdirs()
@@ -375,9 +323,11 @@ val injectEngineDexNonMinifiedRelease = tasks.register("injectEngineDexNonMinifi
                     src.getInputStream(entry).use { it.copyTo(out) }
                     out.closeEntry()
                 }
-                out.putNextEntry(ZipEntry("classes.dex"))
-                mergedDex.inputStream().use { it.copyTo(out) }
-                out.closeEntry()
+                mergedDexes.forEach { dex ->
+                    out.putNextEntry(ZipEntry(dex.name))
+                    dex.inputStream().use { it.copyTo(out) }
+                    out.closeEntry()
+                }
             }
         }
         val aligned = File(workDir, "template-nonMinifiedRelease.aligned.apk")

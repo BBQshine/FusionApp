@@ -201,6 +201,12 @@ public class FusionUiCoreManger implements UiManager {
             }
             this.a.setTheme(R.style.AppTheme);
         }
+        // setTheme() does not re-apply the window's system-bar colors that were
+        // resolved from the manifest theme (AppTheme), so a Night project kept
+        // the light navigation bar strip. Follow the project's windowBackground
+        // explicitly.
+        M3ThemeColors.applyNavigationBar(this.a,
+                Color.parseColor(this.e.getWindowBackground()));
     }
 
     public static FusionUiCoreManger G(FusionApp fusionApp) {
@@ -331,6 +337,14 @@ public class FusionUiCoreManger implements UiManager {
             this.d = config;
             b(config);
             this.e = this.d.getColors();
+            // Apply the project's five-color theme JSON contract to the Material 3
+            // role attributes before AppTheme/NightAppTheme resolves any views.
+            M3ThemeColors.applyToActivity(this.a,
+                    this.e.getColorAccent(),
+                    this.e.getTextColorPrimary(),
+                    this.e.getTextColorSecondary(),
+                    this.e.getWindowBackground(),
+                    this.d.isNightMode());
             UiUtil.setLightStatusBar(this.d.isStatusBarDark(),
                     this.a.getWindow().getDecorView());
             F();

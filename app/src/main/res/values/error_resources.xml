@@ -15,7 +15,7 @@
     <string name="error_restart">重启应用</string>
     <string name="error_copied">日志已复制</string>
 
-    <style name="ErrorTheme" parent="@style/Theme.AppCompat.NoActionBar">
+    <style name="ErrorTheme" parent="@style/Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@color/error_bg</item>
         <item name="android:statusBarColor">@color/error_bg</item>
         <item name="android:navigationBarColor">@color/error_bg</item>

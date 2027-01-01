@@ -55,6 +55,9 @@ public final class ConfirmDialog {
         positiveView.setText(positiveText);
         positiveView.setBackgroundTintList(ColorStateList.valueOf(
                 ContextCompat.getColor(context, positiveColorRes)));
+        positiveView.setTextColor(ContextCompat.getColor(context,
+                positiveColorRes == R.color.confirm_dialog_positive_red
+                        ? R.color.md3_on_error : R.color.md3_on_primary));
 
         cancelView.setOnClickListener(view -> dialog.dismiss());
         positiveView.setOnClickListener(view -> {

@@ -18,6 +18,12 @@
             app:key="theme_mode"
             app:persistent="false"
             app:title="主题模式" />
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:icon="@drawable/ic_baseline_palette_24"
+            app:key="md3_dynamic_color"
+            app:summary="Android 12+ 使用系统壁纸动态取色；关闭时使用静态 M3 色板，切换后重新进入页面生效"
+            app:title="动态取色（Material You）" />
         <net.fusionapp.settings.ResetSettingsPreference
             app:icon="@drawable/ic_restore_page_24"
             app:key="settings_reset"

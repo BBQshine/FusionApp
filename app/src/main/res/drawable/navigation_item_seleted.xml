@@ -4,7 +4,7 @@
     <item android:left="@dimen/small_padding" android:top="@dimen/dp_4" android:right="@dimen/small_padding" android:bottom="@dimen/dp_4">
         <shape>
             <corners android:radius="@dimen/dp_4" />
-            <gradient android:startColor="@color/colorAccent" android:endColor="@color/colorAccent" android:angle="45.0" />
+            <gradient android:startColor="@color/md3_secondary_container" android:endColor="@color/md3_secondary_container" android:angle="45.0" />
         </shape>
     </item>
 </layer-list>

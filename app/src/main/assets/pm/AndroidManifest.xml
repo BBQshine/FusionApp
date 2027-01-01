@@ -96,6 +96,20 @@
             android:name="com.download.library.NotificationCancelReceiver"
             android:exported="false" />
         <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="{{PACKAGE_NAME}}.androidx-startup"
+            android:exported="false">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                android:value="androidx.startup" />
+            <meta-data
+                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+                android:value="androidx.startup" />
+            <meta-data
+                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+                android:value="androidx.startup" />
+        </provider>
+        <provider
             android:name="androidx.lifecycle.ProcessLifecycleOwnerInitializer"
             android:authorities="{{PACKAGE_NAME}}.lifecycle-process"
             android:exported="false"

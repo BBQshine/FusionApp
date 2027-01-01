@@ -13,8 +13,8 @@ android {
         applicationId = "net.fusionapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 54
-        versionName = "2.1.14"
+        versionCode = 60
+        versionName = "3.0.0"
         multiDexEnabled = true
         ndk {
             abiFilters += "arm64-v8a"
@@ -106,6 +106,14 @@ dependencies {
     // ARSCLib uses the template APK's own resources.arsc and its bundled Android framework
     // tables to resolve android:* attributes and @drawable/@style/@xml references on-device.
     implementation(files("libs/ARSCLib-1.4.0.jar"))
+    // Material Design 3 runtime. The vendored fusionapp-libs.jar is rebuilt by
+    // tools/rebuild_jar.py to strip the old library packages and their R classes.
+    implementation("com.google.android.material:material:1.13.0") {
+        // This project vendors its own newer Kotlin stdlib and collection jar.
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
+        exclude(group = "androidx.collection")
+    }
 }
 
 // guava-31.1-android already contains com.google.common.util.concurrent.ListenableFuture.
@@ -113,6 +121,21 @@ dependencies {
 // which would make checkDebugDuplicateClasses fail on that same class.
 configurations.configureEach {
     exclude(group = "com.google.guava", module = "listenablefuture")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")
+}
+
+tasks.register("printDebugRuntimeClasspath") {
+    group = "help"
+    description = "Print every module coordinate and file on debugRuntimeClasspath"
+    doLast {
+        configurations.getByName("debugRuntimeClasspath").incoming.artifacts.artifacts
+            .sortedBy { it.id.componentIdentifier.displayName + ":" + it.file.name }
+            .forEach { artifact ->
+                val id = artifact.id.componentIdentifier
+                logger.lifecycle("CLASSPATH ${id.displayName} -> ${artifact.file.absolutePath}")
+            }
+    }
 }
 
 // ---------------------------------------------------------------------------

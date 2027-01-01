@@ -200,7 +200,7 @@
             android:maxLines="1"
             android:text="跳过此版本"
             android:textSize="14.0sp"
-            app:cornerRadius="16.0dip" />
+            app:cornerRadius="20dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/update_action"
@@ -214,6 +214,6 @@
             android:text="下载并安装"
             android:textSize="16.0sp"
             android:textStyle="bold"
-            app:cornerRadius="16.0dip" />
+            app:cornerRadius="20dp" />
     </LinearLayout>
 </LinearLayout>

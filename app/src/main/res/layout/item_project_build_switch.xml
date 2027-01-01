@@ -36,7 +36,7 @@
             android:textSize="12.0sp" />
     </LinearLayout>
 
-    <net.fusionapp.ui.view.Material3Switch
+    <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/build_option_switch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

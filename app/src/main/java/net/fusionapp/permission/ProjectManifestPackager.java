@@ -44,6 +44,23 @@ public final class ProjectManifestPackager {
             + "            android:exported=\"false\"\n"
             + "            android:noHistory=\"true\"\n"
             + "            android:theme=\"@android:style/Theme.Translucent.NoTitleBar\" />\n";
+    private static final String STARTUP_PROVIDER_NAME =
+            "androidx.startup.InitializationProvider";
+    private static final String STARTUP_PROVIDER_DECLARATION_TEMPLATE =
+            "        <provider\n"
+            + "            android:name=\"androidx.startup.InitializationProvider\"\n"
+            + "            android:authorities=\"%s.androidx-startup\"\n"
+            + "            android:exported=\"false\">\n"
+            + "            <meta-data\n"
+            + "                android:name=\"androidx.emoji2.text.EmojiCompatInitializer\"\n"
+            + "                android:value=\"androidx.startup\" />\n"
+            + "            <meta-data\n"
+            + "                android:name=\"androidx.lifecycle.ProcessLifecycleInitializer\"\n"
+            + "                android:value=\"androidx.startup\" />\n"
+            + "            <meta-data\n"
+            + "                android:name=\"androidx.profileinstaller.ProfileInstallerInitializer\"\n"
+            + "                android:value=\"androidx.startup\" />\n"
+            + "        </provider>\n";
 
     private ProjectManifestPackager() {
     }
@@ -78,6 +95,7 @@ public final class ProjectManifestPackager {
         // packaged app can launch ErrorActivity without editing user projects.
         sourceText = ensureCrashActivity(sourceText);
         sourceText = ensurePageEntryActivity(sourceText);
+        sourceText = ensureStartupProvider(sourceText);
 
         File resources = new File(targetManifest.getParentFile(), "resources.arsc");
         if (!resources.isFile()) {
@@ -188,6 +206,38 @@ public final class ProjectManifestPackager {
         }
         return manifest.substring(0, insert) + PAGE_ENTRY_ACTIVITY_DECLARATION
                 + manifest.substring(insert);
+    }
+
+    /**
+     * Adds androidx.startup's InitializationProvider to older project manifests.
+     * The T2 Material 3 runtime initializes ProcessLifecycleOwner, EmojiCompat and
+     * ProfileInstaller through App Startup; projects created before T2 only carry
+     * the legacy ProcessLifecycleOwnerInitializer provider, which the template now
+     * provides as a compatibility shim. Like the other template-owned components
+     * this is injected into the compiled copy, leaving the project file untouched.
+     */
+    public static String ensureStartupProvider(String manifest) {
+        if (manifest == null || manifest.contains(STARTUP_PROVIDER_NAME)) {
+            return manifest;
+        }
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("\\bpackage\\s*=\\s*[\"']([^\"']+)[\"']")
+                .matcher(manifest);
+        if (!matcher.find()) {
+            throw new IllegalStateException(
+                    "AndroidManifest.xml 缺少 package 属性，无法注入 InitializationProvider");
+        }
+        String authority = matcher.group(1).trim() + ".androidx-startup";
+        String declaration = String.format(STARTUP_PROVIDER_DECLARATION_TEMPLATE, authority);
+        int application = manifest.indexOf("<application");
+        int close = manifest.lastIndexOf("</application>");
+        int insert = application < 0 ? -1 : manifest.indexOf('>', application) + 1;
+        if (insert <= 0 || insert > close) {
+            throw new IllegalStateException("AndroidManifest.xml 缺少有效的 application 标签");
+        }
+        // Insert as the first component so InitializationProvider runs before
+        // any legacy ProcessLifecycleOwnerInitializer provider.
+        return manifest.substring(0, insert) + declaration + manifest.substring(insert);
     }
 
     private static String messageOf(Throwable error) {

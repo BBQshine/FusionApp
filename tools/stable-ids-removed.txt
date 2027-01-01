@@ -1,0 +1,7 @@
+# Stable-ID entries intentionally absent from the current app R.txt.
+# Every entry must have no remaining jar bytecode references; the verifier
+# still fails if any class in app/libs/fusionapp-libs.jar contains the ID.
+#
+# Historical removals already present before the MD3 upgrade:
+string/optimized_packaging
+string/summary_optimize_apk

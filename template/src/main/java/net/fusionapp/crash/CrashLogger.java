@@ -37,6 +37,7 @@ public final class CrashLogger {
             sContext = context.getApplicationContext();
             RuntimeCrashHandler.install(sContext);
             ConfigJsonBase64.install(sContext);
+            ThemeJsonInitializer.install(sContext);
         }
     }
 

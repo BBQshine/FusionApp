@@ -1,32 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="abc_action_bar_home_description">Navigate home</string>
-    <string name="abc_action_bar_up_description">Navigate up</string>
-    <string name="abc_action_menu_overflow_description">More options</string>
-    <string name="abc_action_mode_done">Done</string>
-    <string name="abc_activity_chooser_view_see_all">See all</string>
-    <string name="abc_activitychooserview_choose_application">Choose an app</string>
-    <string name="abc_capital_off">OFF</string>
-    <string name="abc_capital_on">ON</string>
-    <string name="abc_menu_alt_shortcut_label">Alt+</string>
-    <string name="abc_menu_ctrl_shortcut_label">Ctrl+</string>
-    <string name="abc_menu_delete_shortcut_label">delete</string>
-    <string name="abc_menu_enter_shortcut_label">enter</string>
-    <string name="abc_menu_function_shortcut_label">Function+</string>
-    <string name="abc_menu_meta_shortcut_label">Meta+</string>
-    <string name="abc_menu_shift_shortcut_label">Shift+</string>
-    <string name="abc_menu_space_shortcut_label">space</string>
-    <string name="abc_menu_sym_shortcut_label">Sym+</string>
-    <string name="abc_prepend_shortcut_label">Menu+</string>
-    <string name="abc_search_hint">Search…</string>
-    <string name="abc_searchview_description_clear">Clear query</string>
-    <string name="abc_searchview_description_query">Search query</string>
-    <string name="abc_searchview_description_search">Search</string>
-    <string name="abc_searchview_description_submit">Submit query</string>
-    <string name="abc_searchview_description_voice">Voice search</string>
-    <string name="abc_shareactionprovider_share_with">Share with</string>
-    <string name="abc_shareactionprovider_share_with_application">Share with %s</string>
-    <string name="abc_toolbar_collapse_description">Collapse</string>
+<resources xmlns:ns0="http://schemas.android.com/tools" ns0:ignore="MissingTranslation">
     <string name="action_authorize" translatable="false">授权</string>
     <string name="action_file" translatable="false">文件</string>
     <string name="action_folder" translatable="false">文件夹</string>
@@ -60,12 +33,10 @@
 2.若您希望该项显示于菜单列表，那么请勿选择图标。"</string>
     <string name="all">所有</string>
     <string name="app_name">FusionApp</string>
-    <string name="appbar_scrolling_view_behavior">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
     <string name="attachment_summary_off">Only download attachments when manually requested</string>
     <string name="attachment_summary_on">Automatically download attachments for incoming emails</string>
     <string name="attachment_title">Download incoming attachments</string>
     <string name="block_elements">屏蔽元素</string>
-    <string name="bottom_sheet_behavior">com.google.android.material.bottomsheet.BottomSheetBehavior</string>
     <string name="brvah_load_complete">点击加载更多</string>
     <string name="brvah_load_end">没有更多数据</string>
     <string name="brvah_load_failed">加载失败，请点我重试</string>
@@ -82,13 +53,9 @@
     <string name="cache_timing">缓存时效</string>
     <string name="cancel">取消</string>
     <string name="categories">分类</string>
-    <string name="character_counter_content_description">Characters entered %1$d of %2$d</string>
-    <string name="character_counter_overflowed_content_description">Character limit exceeded %1$d of %2$d</string>
-    <string name="character_counter_pattern">%1$d/%2$d</string>
     <string name="chip_text">Chip text</string>
     <string name="choose_color">选择颜色</string>
     <string name="clear_all">清空</string>
-    <string name="clear_text_end_icon_content_description">Clear text</string>
     <string name="code">代码</string>
     <string name="code_edit">代码编辑</string>
     <string name="code_retrospective">代码回溯</string>
@@ -153,7 +120,6 @@
     <string name="error">错误</string>
     <string name="error_file_already_exists">文件已经存在！</string>
     <string name="error_file_type">Unsupported file type</string>
-    <string name="error_icon_content_description">Error</string>
     <string name="error_no_video_activity">No App found supporting video preview</string>
     <string name="error_over_count">You can only select up to %1$d media files</string>
     <string name="error_over_count_default">You have reached max selectable</string>
@@ -168,10 +134,7 @@
     <string name="error_under_quality">Under quality</string>
     <string name="error_verification_code_format">验证码格式不正确</string>
     <string name="expand_button_title">Advanced</string>
-    <string name="exposed_dropdown_menu_content_description">Show dropdown menu</string>
     <string name="external_storage">内置存储</string>
-    <string name="fab_transformation_scrim_behavior">com.google.android.material.transformation.FabTransformationScrimBehavior</string>
-    <string name="fab_transformation_sheet_behavior">com.google.android.material.transformation.FabTransformationSheetBehavior</string>
     <string name="fallback_menu_item_copy_link">Copy link</string>
     <string name="fallback_menu_item_open_in_browser">Open in browser</string>
     <string name="fallback_menu_item_share_link">Share link</string>
@@ -186,7 +149,6 @@
     <string name="google_crash_reporting_api_key">AIzaSyA55YqnOSC-xm2Bu_Kb2UDwdTyjtQXkqeI</string>
     <string name="google_storage_bucket">fusionapp-b39e9.appspot.com</string>
     <string name="hello_blank_fragment">Hello blank fragment</string>
-    <string name="hide_bottom_view_on_scroll_behavior">com.google.android.material.behavior.HideBottomViewOnScrollBehavior</string>
     <string name="hint_app_name">应用名称</string>
     <string name="hint_app_package">应用包名</string>
     <string name="hint_code">验证码</string>
@@ -200,7 +162,6 @@
     <string name="hint_module_name">模块名称</string>
     <string name="hint_ver_code">版本代码</string>
     <string name="hint_ver_name">版本名</string>
-    <string name="icon_content_description">Dialog Icon</string>
     <string name="image_info" formatted="false">"链接：%s
 
 体积：%s
@@ -215,7 +176,6 @@ MD5：%s"</string>
     <string name="invalid_password">密码需大于6位小于16位</string>
     <string name="invalid_username">用户名或邮箱无效</string>
     <string name="item_dark_night_statusbar">深色状态栏</string>
-    <string name="item_view_role_description">Tab</string>
     <string name="javascript_inject">JavaScript脚本注入</string>
     <string name="jump">跳转</string>
     <string name="label_add_group">项目地址</string>
@@ -267,12 +227,10 @@ MD5：%s"</string>
 页面链接：
 %s"</string>
     <string name="manifest">清单</string>
-    <string name="material_slider_range_end">Range end,</string>
-    <string name="material_slider_range_start">Range start,</string>
     <string name="menu_title">菜单标题</string>
     <string name="menus_add">菜单项</string>
     <string name="message_activated">已激活</string>
-    <string name="message_agreement_confirm" formatted="false">欢迎使用FusionApp，根据相关政策规定，在使用前你需要先认真阅读并同意&lt;a href=%s>《用户协议》&lt;/a>与&lt;a href=%s>《隐私政策》&lt;/a>后才能开始使用本软件</string>
+    <string name="message_agreement_confirm" formatted="false">欢迎使用FusionApp，根据相关政策规定，在使用前你需要先认真阅读并同意&lt;a href=%s&gt;《用户协议》&lt;/a&gt;与&lt;a href=%s&gt;《隐私政策》&lt;/a&gt;后才能开始使用本软件</string>
     <string name="message_confirm_delete">确认删除该工程吗？</string>
     <string name="message_contains_unsupported_symbols">含有不支持的特殊符号！</string>
     <string name="message_copy_success">复制成功</string>
@@ -302,41 +260,6 @@ MD5：%s"</string>
     <string name="message_warn_launch_theme_delete">不可删除已在清单中被引用的初始主题。</string>
     <string name="message_whether_to_clear_items">是否清空所有项目？</string>
     <string name="messages_header">Messages</string>
-    <string name="mtrl_badge_numberless_content_description">New notification</string>
-    <string name="mtrl_chip_close_icon_content_description">Remove %1$s</string>
-    <string name="mtrl_exceed_max_badge_number_content_description">More than %1$d new notifications</string>
-    <string name="mtrl_exceed_max_badge_number_suffix">%1$d%2$s</string>
-    <string name="mtrl_picker_a11y_next_month">Change to next month</string>
-    <string name="mtrl_picker_a11y_prev_month">Change to previous month</string>
-    <string name="mtrl_picker_announce_current_selection">Current selection: %1$s</string>
-    <string name="mtrl_picker_cancel">取消</string>
-    <string name="mtrl_picker_confirm">@android:string/ok</string>
-    <string name="mtrl_picker_date_header_selected">%1$s</string>
-    <string name="mtrl_picker_date_header_title">Select a Date</string>
-    <string name="mtrl_picker_date_header_unselected">Selected date</string>
-    <string name="mtrl_picker_day_of_week_column_header">Column of days: %1$s</string>
-    <string name="mtrl_picker_invalid_format">Invalid format.</string>
-    <string name="mtrl_picker_invalid_format_example">Example: %1$s</string>
-    <string name="mtrl_picker_invalid_format_use">Use: %1$s</string>
-    <string name="mtrl_picker_invalid_range">Invalid range.</string>
-    <string name="mtrl_picker_navigate_to_year_description">Navigate to year %1$s</string>
-    <string name="mtrl_picker_out_of_range">Out of range: %1$s</string>
-    <string name="mtrl_picker_range_header_only_end_selected">Start date – %1$s</string>
-    <string name="mtrl_picker_range_header_only_start_selected">%1$s – End date</string>
-    <string name="mtrl_picker_range_header_selected">%1$s – %2$s</string>
-    <string name="mtrl_picker_range_header_title">Select a Date Range</string>
-    <string name="mtrl_picker_range_header_unselected">Start date – End date</string>
-    <string name="mtrl_picker_save">Save</string>
-    <string name="mtrl_picker_text_input_date_hint">Date</string>
-    <string name="mtrl_picker_text_input_date_range_end_hint">End date</string>
-    <string name="mtrl_picker_text_input_date_range_start_hint">Start date</string>
-    <string name="mtrl_picker_text_input_day_abbr">d</string>
-    <string name="mtrl_picker_text_input_month_abbr">m</string>
-    <string name="mtrl_picker_text_input_year_abbr">y</string>
-    <string name="mtrl_picker_toggle_to_calendar_input_mode">Switch to calendar input mode</string>
-    <string name="mtrl_picker_toggle_to_day_selection">Tap to switch to selecting a day</string>
-    <string name="mtrl_picker_toggle_to_text_input_mode">Switch to text input mode</string>
-    <string name="mtrl_picker_toggle_to_year_selection">Tap to switch to selecting a year</string>
     <string name="nav_app_bar_navigate_up_description">Navigate up</string>
     <string name="nav_app_bar_open_drawer_description">Open navigation drawer</string>
     <string name="never_show_again">不再显示</string>
@@ -372,11 +295,6 @@ MD5：%s"</string>
     <string name="parent_dir">Parent Directory</string>
     <string name="password">密码</string>
     <string name="password_digits">1234567890qwertyuiopasdfghjklzxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM.,_@{}[]/|~`!#$^()-=:;</string>
-    <string name="password_toggle_content_description">Show password</string>
-    <string name="path_password_eye">M12,4.5C7,4.5 2.73,7.61 1,12c1.73,4.39 6,7.5 11,7.5s9.27,-3.11 11,-7.5c-1.73,-4.39 -6,-7.5 -11,-7.5zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5zM12,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3 3,-1.34 3,-3 -1.34,-3 -3,-3z</string>
-    <string name="path_password_eye_mask_strike_through">M2,4.27 L19.73,22 L22.27,19.46 L4.54,1.73 L4.54,1 L23,1 L23,23 L1,23 L1,4.27 Z</string>
-    <string name="path_password_eye_mask_visible">M2,4.27 L2,4.27 L4.54,1.73 L4.54,1.73 L4.54,1 L23,1 L23,23 L1,23 L1,4.27 Z</string>
-    <string name="path_password_strike_through">M3.27,4.27 L19.74,20.74</string>
     <string name="pc_mode">电脑模式</string>
     <string name="permission_name_activity_recognition">Activity Recognition</string>
     <string name="permission_name_calendar">Calendar</string>
@@ -437,13 +355,11 @@ MD5：%s"</string>
     <string name="save">保存</string>
     <string name="save_success">保存成功</string>
     <string name="search">搜索</string>
-    <string name="search_menu_title">Search</string>
     <string name="select_color">选择颜色</string>
     <string name="select_icon">选择图标</string>
     <string name="select_theme">选取主题</string>
     <string name="set_indicator_icon">设置指示器图标</string>
     <string name="signature_title">Your signature</string>
-    <string name="status_bar_notification_info_overflow">999+</string>
     <string name="summary_abbreviation_method">键入无参get/is与单参set方法时自动使用简写形式</string>
     <string name="summary_add_group">https://github.com/BBQshine/FusionApp/</string>
     <string name="summary_code_auto_cache">智能的缓存代码，开启后，在编辑器菜单栏点击\"回溯\"可查看历史代码。</string>

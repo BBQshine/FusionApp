@@ -2,18 +2,18 @@
   "nightMode": false,
   "statusBarDark": true,
   "colors": {
-    "colorPrimary": "#ffffff",
-    "colorAccent": "#FF1B92F3",
-    "textColorPrimary": "#444444",
-    "textColorSecondary": "#757575",
-    "windowBackground": "#ffffff"
+    "colorPrimary": "#FBF8FF",
+    "colorAccent": "#3F5FCC",
+    "textColorPrimary": "#1B1B21",
+    "textColorSecondary": "#45464F",
+    "windowBackground": "#FBF8FF"
   },
   "drawerStyle": {
-    "itemTextColor": "#444444",
-    "itemIconTint": "#757575",
-    "dividerColor": "#bdbdbd",
+    "itemTextColor": "#1B1B21",
+    "itemIconTint": "#45464F",
+    "dividerColor": "#C6C5D0",
     "avatarSize": 64,
-    "avatarCornerSize":50,
+    "avatarCornerSize": 50,
     "headerMainTextSize": 18,
     "headerMainTextBold": false,
     "headerSecondaryTextSize": 14,
@@ -21,19 +21,19 @@
   },
   "indicatorStyle": {
     "lineColors": [
-      "#EFDC05",
-      "#2b90d9",
-      "#fe4365",
-      "#ff7473"
+      "#3F5FCC",
+      "#77536D",
+      "#5B5D72",
+      "#3F5FCC"
     ],
-    "titleNormalColor": "#444444",
-    "titleSelectedColor": "#FF1B92F3",
+    "titleNormalColor": "#45464F",
+    "titleSelectedColor": "#3F5FCC",
     "textSize": 15,
-    "background": "#ffffff"
+    "background": "#FBF8FF"
   },
   "toolbarStyle": {
-    "searchBarTextColor": "#757575",
-    "searchBarBackgroundColor": "#f5f5f5",
+    "searchBarTextColor": "#45464F",
+    "searchBarBackgroundColor": "#EFEDF4",
     "toolbarTitleSize": 20,
     "toolbarSubtitleSize": 12,
     "toolbarTitleBold": false

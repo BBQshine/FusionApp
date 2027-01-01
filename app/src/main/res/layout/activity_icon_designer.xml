@@ -26,5 +26,5 @@
             <androidx.recyclerview.widget.RecyclerView android:id="@id/recycler_view" android:layout_width="fill_parent" android:layout_height="wrap_content" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-    <com.google.android.material.floatingactionbutton.FloatingActionButton android:layout_gravity="end|bottom|center" android:id="@id/floating_action_button" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="@dimen/floating_action_button_marigin" android:src="@drawable/ic_check_white_24" android:tint="@color/white" android:contentDescription="@string/complete" app:backgroundTint="?colorAccent" app:fabSize="normal" />
+    <com.google.android.material.floatingactionbutton.FloatingActionButton android:layout_gravity="end|bottom|center" android:id="@id/floating_action_button" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="@dimen/floating_action_button_marigin" android:src="@drawable/ic_check_white_24" android:tint="?attr/colorOnPrimary" android:contentDescription="@string/complete" app:backgroundTint="?attr/colorPrimary" app:fabSize="normal" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

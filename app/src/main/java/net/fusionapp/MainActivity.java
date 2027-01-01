@@ -260,7 +260,7 @@ public final class MainActivity extends net.fusionapp.a {
             throw new NullPointerException("mFloatingActionButton");
         }
         button.setSupportImageTintList(ColorStateList.valueOf(
-                ContextCompat.getColor(this, android.R.color.white)));
+                ContextCompat.getColor(this, R.color.md3_on_primary_container)));
         button.setOnClickListener(view -> {
             Object fragment = this.d.get(C().getCurrentItem());
             if (((net.fusionapp.ui.f.a) fragment).isAdded()) {

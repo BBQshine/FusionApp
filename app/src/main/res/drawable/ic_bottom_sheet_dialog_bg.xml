@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape android:shape="rectangle"
   xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:topLeftRadius="8.0dip" android:topRightRadius="8.0dip" />
-    <solid android:color="@color/dialogBackground" />
+    <corners android:topLeftRadius="28dp" android:topRightRadius="28dp" />
+    <!-- Match the M3 modal bottom-sheet container so edge-to-edge content
+         does not expose a differently colored strip below the form. -->
+    <solid android:color="?attr/colorSurfaceContainerLow" />
 </shape>

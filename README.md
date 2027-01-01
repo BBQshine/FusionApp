@@ -2,7 +2,7 @@
 
 ![visitors](https://visitor-badge.laobi.icu/badge?page_id=BBQshine.FusionApp)
 
-# FusionApp 2.1.14
+# FusionApp 2.1.15
 
 **逆向重建的 Android Studio 工程** — 从官方混淆 APK 还原出可编译、可安装、可运行的完整 Gradle 项目
 
@@ -16,11 +16,33 @@
 
 ---
 
+## Material Design 3 升级（2.1.15）
+
+- **IDE（`:app`）真 MD3**：引入 `com.google.android.material:material:1.13.0` 及 Gradle 解析到的 AppCompat / Core / Activity / Fragment / Lifecycle / RecyclerView / ConstraintLayout / Transition / Emoji2 等闭包；`tools/rebuild_jar.py` 将旧 `fusionapp-libs.jar` 中这些库包（含各自 `R` / `R$*`）全部剥离，仅保留 `net.fusionapp.*` 与未替换的第三方旧类。
+- **资源归属**：`tools/classify_resources.py` 用旧 AAR 对照集生成 `build/resource_ownership.csv`，删除由新 Maven 闭包提供的旧库资源副本；仍被保留的旧字节码引用的旧资源（例如 AndroidX Preference / Navigation 及旧 R 类常量）留在 app 资源中。新闭包已移除的 13 个旧 AppCompat 资源（1 bool + 12 drawable）以同名占位恢复，因此全部旧 ID 仍可解析。
+- **ID 守卫**：`tools/verify_stable_ids.py` 现在对 stable-ids 的点号名称与 `R.txt` 下划线字段做归一化；`tools/gen_core_r.py` 从 AGP `R.txt` 生成完整 `net.fusionapp.core.R` 并合并旧 `build/R_old.java` 中只在预览缓存使用的 styleable。`tools/stable-ids.txt` 既有 4510 行未改写，`tools/stable-ids-removed.txt` 仅登记 2 个历史缺失字符串；`template/stable-ids.txt` 完全未动。
+- **主题与令牌**：`values/colors_m3.xml` / `values-night/colors_m3.xml` 提供以 `#4477e0` 为 seed 的完整 light/dark M3 色板；`FusionDefaultTheme`、`AppTheme`、`NightAppTheme`、`ApplicationTheme`、`TransparentTheme`、`BottomSheetDialog`、`AlertDialogStyle`、`SplashTheme`、`ErrorTheme`、`Permission.Theme.*` 已迁移到 Material3/DayNight 主题，旧颜色名保留并映射到 M3 角色。按钮 20dp / 高 40dp、FAB 16dp、对话框与 BottomSheet 28dp、Chip 使用 M3 默认 8dp，项目卡片保留 16dp 及 `ProjectSwipeLayout` 的 16dp 圆角 / 右侧直角接缝。
+- **组件**：`Material3Switch` 已删除，全部调用点（Java 与 XML）改为官方 `com.google.android.material.materialswitch.MaterialSwitch`；应用自有布局中的 `Widget.MaterialComponents.*` / `Widget.Design.*` 父样式引用已替换为 Material3 对应项；对话框、BottomSheet、项目操作区文字色改用 `md3_on_primary` / `md3_on_error` 等角色色。
+- **动态取色（仅 IDE，Material You）**：设置 → 通用 → 动态取色（`md3_dynamic_color`，Android 12+，**默认关闭**）。`FusionAppApplication` 安装 `IdeDynamicColors`：按 Activity 当前深浅配置选择 `ThemeOverlay.Material3.DynamicColors.Dark/Light` 覆盖 M3 主题属性，并把解析出的动态角色色通过 Material 的 `ColorResourcesLoaderCreator` + `ResourcesLoader` 同步写入 `md3_light_*` / `md3_dark_*` 共 74 个资源（`md3_seed` / `md3_ripple` / `md3_scrim` 由 primary 派生），因此原生布局、drawable 以及旧 jar 中以 `@color/md3_*` / `@color/colorAccent` / `@color/windowBackground` 读取的界面都会跟随壁纸配色，而不只是主题属性驱动的组件。`net.fusionapp.core.*` 预览页不参与，工程 theme JSON 仍由 `M3ThemeColors` 控制；切换开关后重新进入页面时，Activity 检测到状态变化会自动 `recreate()` 刷新已加载的视图，关闭开关会移除资源覆盖层并恢复静态 M3 色板。Android 12 以下自动回退静态色板；生成应用不启用动态取色。真机（Android 15）验证浅色/深色下 FAB、底部导航选中态、页面背景等均随动态色变化，开关双向生效，预览和生成应用保持工程主题配色。
+- **模板（`:template`）T2 全量 MD3**：`:template` 引入 Material 1.13.0 及 AppCompat / Core / Lifecycle / Fragment / RecyclerView 等依赖闭包（本地 Kotlin stdlib 2.2.21 + collection 1.5.0，并排除传递 Kotlin 依赖去重）；保留旧引擎 DEX 中的业务 / Lua / WebView 类（过滤后 2,426 类），剥离被新闭包或模板模块覆盖的旧库类（2,747 类）；D8 将过滤后旧引擎 DEX、模板模块类与 AGP 生成的新库闭包合并为 `classes.dex` + `classes2.dex`（共 12,550,512 字节，9,389 类）。`AppTheme` / `NightAppTheme` / `ApplicationTheme` 的 parent 分别改为 `Theme.Material3.Light.NoActionBar` / `Theme.Material3.Dark.NoActionBar` / `Theme.Material3.DayNight.NoActionBar`，对话框 / BottomSheet / 按钮改为 Material3 parent；`template/stable-ids.txt` 3,063 项未改动（恢复 13 个旧 AppCompat 占位资源），模板 APK 6,826,702 字节。
+- **老工程 manifest 兼容**：新增模板侧 `androidx.lifecycle.ProcessLifecycleOwnerInitializer` 兼容 shim（转调 androidx.startup 的 `ProcessLifecycleInitializer`）；`ProjectManifestPackager.ensureStartupProvider` 在打包编译副本中为旧工程注入 `androidx.startup.InitializationProvider`（EmojiCompat / ProcessLifecycle / ProfileInstaller 三个 initializer），不修改工程自身的 `AndroidManifest.xml`；新工程的 pm 预设已内置同一 provider。
+- **theme JSON 驱动 M3 角色**：新增 `M3ThemeColors`（`:app` 与 `:template` 各一份共享实现）。以工程 theme JSON 的 `colorAccent` 为种子（Material `SchemeTonalSpot` + `MaterialDynamicColors`）生成完整 M3 色板，并用 `colorPrimary` / `textColorPrimary` / `textColorSecondary` / `windowBackground` 约束 surface / text 角色；Android 11+ 通过 Material 1.13 的 `ColorResourcesLoaderCreator` 与 `ResourcesLoader` 在 Activity 资源上覆盖 `md3_light_*` / `md3_dark_*`（74 个颜色资源），因此 Switch / Slider / RadioButton / CheckBox / Chip / 进度指示器 / Material 对话框都会跟随 theme JSON 配色，修改主题 JSON 后重新预览或重新打包即可生效（无需重装 IDE）。IDE 预览在 `FusionUiCoreManger` 解析主题后应用；生成应用由模板 `CrashLogger.init` 注册的 `ThemeJsonInitializer` 在 `FusionActivity.onActivityPreCreate` 应用。Android 10 及以下保留静态 M3 色板与原有 accent 着色。
+- **切换主题即生效**：主题编辑页的“切换编辑主题”此前只切换正在编辑的 JSON 文件，预览/打包仍使用 `app.json` 里的旧 `theme`。现在通过 `tools/PatchThemeEditorSwitch.java` 给 `fusionapp-libs.jar` / `fusionapp-libs-full.jar` 的主题编辑 Fragment 注入 `ThemeActivation.onThemeSelected` → `EditorActivity.applyThemeFromEditor`，选中主题时同步更新内存 `AppConfig` 与工程 `app.json` 的 `theme`，预览和下一次打包立即使用新主题；工程设置里原有的主题选择保持兼容。
+- **弹窗透明窗口修复**：M3 主题迁移误把 `BottomSheetDialog` 风格的 `android:windowBackground` 设成 `@color/md3_surface`（`AlertDialogStyle` 同样被覆盖），使“创建应用”等 `net.fusionapp.ui.e.m/p` 系列旧式 BottomSheetDialog 变成全屏不透明窗口、底层工程列表不可见。现将 `BottomSheetDialog` 恢复为 `@android:color/transparent`，并移除 `AlertDialogStyle` 的 `windowBackground` 覆盖（继承 Material3 父主题）；这些旧式弹窗全部是透明窗体的底部 M3 BottomSheetDialog。
+- **手势导航区适配**：`BottomSheetDialog` 样式与新增的 `AppBottomSheetDialogTheme`（各主主题的 `bottomSheetDialogTheme`）显式设置 `enableEdgeToEdge=true`、`android:navigationBarColor=@android:color/transparent`、`android:windowLightNavigationBar=@bool/window_light_navigation_bar`、`android:enforceNavigationBarContrast=false`，使“创建应用”等底部弹窗及直接 `new BottomSheetDialog(activity)` 的底部弹层真正绘制到手势导航栏下方，手势线浮在弹层背景上（不再是一条独立色带）。另外 `FusionActivity` 在运行时 `setTheme(AppTheme/NightAppTheme)` 后不会刷新 manifest 主题里已解析的导航栏颜色，因此 `FusionUiCoreManger.F()`（IDE 预览）与模板 `ThemeJsonInitializer`（生成应用）都会按 theme JSON 的 `windowBackground` 调用 `M3ThemeColors.applyNavigationBar`，重新设置导航栏背景色与明暗手势线（Android 8+ 设置 `SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR`，Android 10+ 关闭导航栏对比度强制）。Android 15 真机验证“创建应用”深色弹窗的弹层背景延伸至屏幕底部、手势线沉浸显示；深色主题预览的手势区域也与背景一致。
+- **底部弹层内容底色统一**：`dialog_base.xml` 使用的 `ic_bottom_sheet_dialog_bg` 原先填充 `@color/dialogBackground`（`md3_surface_container_high`），与 M3 Modal BottomSheet 容器（`colorSurfaceContainerLow`）颜色不同，导致 `创建应用` 等自定义底弹在底部露出一条色差带。现改为 `?attr/colorSurfaceContainerLow` 与弹层容器同色；真机验证“创建应用”整张弹层到屏幕底部为同一底色，与“打包配置”一致。
+- **“注意”提示卡深色适配**：`AlertMessageView` 从旧 `fusionapp-libs.jar` 字节码恢复为源码，改用主题属性配色：卡片 `colorSurfaceContainerHigh`、标题 `colorOnSurface`、正文 `colorOnSurfaceVariant`、操作按钮 `colorPrimary`；错误类型使用 `colorErrorContainer` / `colorOnErrorContainer`。旧字节码把 warning 卡片背景硬编码为白色、正文用主题亮色，深色模式下几乎不可读；真机验证“菜单项”弹层里的“注意”卡片在深色下为深色卡片、正文/按钮清晰可读，黄色警告图标保留。
+- **默认主题 JSON**：`assets/fusionproject/theme/Default_Light.json`、`assets/project/Default_Light.json`、`assets/templates.zip` 内 `drawer/theme/Default_Light.json` 与 `Night.json` 更新为 M3 色值；旧工程缺少新字段时仍按原有默认值解析，兼容旧主题文件。
+- **Baseline Profile 重采**：在 Android 15 真机重采模板 profile（`:templatebaselineprofile:collectNonMinifiedReleaseBaselineProfile`，模板交互用例 2/2 通过）：startup 规则 2,745 条 / 212,351B、page 规则 2,681 条 / 205,496B；app profile 保持 14,663 条 / 1,147,484B。
+- **已知限制**：生成应用现在是真 Material 3（`MaterialSwitch`、Chip、Slider、真正 `LinearProgressIndicator`、M3 配色 / 形状 / 对话框），配色来自工程 theme JSON 派生（不使用系统动态取色）；theme JSON → M3 角色的运行时资源覆盖依赖 Android 11+（API 30+），更早系统保留静态 M3 色板与既有 accent 着色；Material 闭包之外的旧 AndroidX 库（Preference / Navigation / Media / WebKit 等）仍保留旧类与资源；真机验证机型为 Android 15（API 35），未覆盖 API 23 / 29 设备。
+
+---
+
 ## 📖 这是什么
 
 FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在手机上新建工程、编写 Lua 代码与界面配置，然后一键打包成独立的 APK。
 
-本仓库是 **FusionApp 2.1.14**（包名 `net.fusionapp`，versionCode 54，targetSdk 34）的完整逆向重建工程。最初基于官方 **2.0.0-beta8.7.2**（versionCode 27）APK 还原，随后持续修复并升级；官方包经过 R8 混淆与裁剪，本项目以原版 APK 为基准，还原了资源、清单、Lua 脚本和可编译源码。**自 r40 起所有 37 个 ASM 补丁已全部退役：原补丁目标与其余高价值类已还原为 Java 源码（432 个 `.java`，512 个类从 jar 剥离），`rebuild_jar.py` 的补丁 steps 为空。** 目标不是“能看的反编译文本”，而是 **能直接用 Android Studio 打开、Sync、编译、安装运行** 的工程。
+本仓库是 **FusionApp 2.1.15**（包名 `net.fusionapp`，versionCode 55，targetSdk 34）的完整逆向重建工程。最初基于官方 **2.0.0-beta8.7.2**（versionCode 27）APK 还原，随后持续修复并升级；官方包经过 R8 混淆与裁剪，本项目以原版 APK 为基准，还原了资源、清单、Lua 脚本和可编译源码。**自 r40 起所有 37 个 ASM 补丁已全部退役：原补丁目标与其余高价值类已还原为 Java 源码（432 个 `.java`，512 个类从 jar 剥离），`rebuild_jar.py` 的补丁 steps 为空。** 目标不是“能看的反编译文本”，而是 **能直接用 Android Studio 打开、Sync、编译、安装运行** 的工程。
 
 - 🧱 两个模块：`app`（IDE 本体）+ `template`（打包模板）
 - ✅ `gradlew :app:assembleDebug` 构建通过，资源 ID / Lua / 清单 / 组件与原包逐项对齐
@@ -42,7 +64,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 图片查看 | 代码编辑器文件树点图片（png / jpg / jpeg / gif / webp / bmp / heic / heif 等）打开独立 `ImageViewerActivity`：顶部灰栏显示文件名、修改时间、大小、像素尺寸；图片小图原尺寸居中 / 大图等比缩放；右上按钮切换白 / 黑 / 灰背景（导航栏同步），无溢出菜单 |
 | Lua 代码编辑器 | 基于 sora-editor 0.24.4（已补丁）：高亮、补全（内置库 / Android 类方法 / 用户函数 / 表构造内 102 个 loadlayout 属性词）、缩进参考线、格式化、自动缩进、自动保存、文件树（底部弹窗 / 左侧导栏 / 右侧导栏可配，文件夹长按可导入文件）；HTML / JSON 格式化、JSON 只读树形可视化；底部快捷符号栏可分组自定义（默认组常驻、27 项；增删 / 拖动排序 / 当前组 JSON 导入导出 / 短按与长按动作）；字号 / 自定义行距 / 自动换行不断词；退出后按文件恢复上次编辑位置；支持自定义配色（浅色 / 深色分开编辑）；选中区首次点击保留选区并弹输入法、第二次点击同一选区取消选区并定位光标（#277）；项目代码编辑器底部保留半屏留白（#278）；清单页返回页面 / 代码页时恢复顶部页签指示器（#281）；单文件预览携带工程目录并加载工程 libs（#282）；块注释 `--[=*[...]=*]` 支持任意数量等号（#284） |
 | 界面配置 | 页面 / 布局可视化选择与编辑（`UISelectorActivity`、`TextEditorActivity`） |
-| 打包 APK | 将工程资源、页面与图标注入模板引擎，生成可安装的独立 APK（“打包”）；支持中文文件名，使用 apksig 做 v1 + v2 签名；`resources.arsc` 为 STORED 且 4 字节对齐（修复 targetSdk 34 打包 APK 安装报 -124）；项目 AndroidManifest.xml 由 ARSCLib 编译为最终二进制根清单（#141）；点击“打包”先打开当前工程的打包配置 BottomSheet（9 项开关独立保存于 `<project>/.build/build_config.json`，首次从旧全局偏好播种），点“开始打包”后显示实时打包日志 BottomSheet（阶段 / 进度 / 后台运行；成功后可“关闭 / 分享 / 安装”，日志可上下滚动查看并自动跟随到底；打包中显示 0→100% 进度条与“打包中 N%”，完成后变绿；成功态可“保存并分享日志”生成文本文件并调系统分享；全局“构建”分类仅保留“APK 输出文件夹”（原构建开关都在各工程打包配置中）；模板资源仅保留 en / zh / zh-rCN / zh-rHK / zh-rTW，28 个 native 库改以 DEFLATED 压缩（模板 4,993,273 → 3,809,529B）（#279） |
+| 打包 APK | 将工程资源、页面与图标注入模板引擎，生成可安装的独立 APK（“打包”）；支持中文文件名，使用 apksig 做 v1 + v2 签名；`resources.arsc` 为 STORED 且 4 字节对齐（修复 targetSdk 34 打包 APK 安装报 -124）；项目 AndroidManifest.xml 由 ARSCLib 编译为最终二进制根清单（#141）；点击“打包”先打开当前工程的打包配置 BottomSheet（9 项开关独立保存于 `<project>/.build/build_config.json`，首次从旧全局偏好播种），点“开始打包”后显示实时打包日志 BottomSheet（阶段 / 进度 / 后台运行；成功后可“关闭 / 分享 / 安装”，日志可上下滚动查看并自动跟随到底；打包中显示 0→100% 进度条与“打包中 N%”，完成后变绿；成功态可“保存并分享日志”生成文本文件并调系统分享；全局“构建”分类仅保留“APK 输出文件夹”（原构建开关都在各工程打包配置中）；模板资源仅保留 en / zh / zh-rCN / zh-rHK / zh-rTW，28 个 native 库改以 DEFLATED 压缩（#279；T2 后模板 6,826,702B） |
 | 打包配置（每工程独立） | 9 个开关只对当前工程生效：加密Lua（默认开）/ 页面安全校验（默认开，依赖加密Lua）/ 配置Base64加密 / 应用与主题 Base64 加密 / 资源清理优化 / APK性能优化 / DEX迁移 / Lua转SO / 打包后自动安装；每次打开/切换即时写 `<project>/.build/build_config.json`，打包激活不可变快照供各 pass 读取，`.build` 不进入最终 APK；首次缺文件用旧全局开关一次性播种；底部签名卡显示当前方案并可进入签名配置页 |
 | APK 输出文件夹 | 设置 → 构建：默认输出到 `getExternalFilesDir("release")`（为空退回内部 `files/release`）；点击用 SAF 选择自定义目录（持久读写授权，可重新选择 / 恢复默认）；打包成功后由 `ApkOutputFolder.export` 复制一份 APK 到自定义文件夹（同名覆盖）并写入打包日志，默认输出仍保留；Android 11+ 不允许授权存储根 / Download 根，需选子目录（如 Documents） |
 | 原生库（ABI） | IDE 与打包模板均含 arm64-v8a + armeabi-v7a 各 14 个 .so（新 `lib.zip` 的 28 个库；移除 libluv / libtcc / libthreads / libyaml）；`abiFilters` 同时包含两个 ABI |
@@ -67,7 +89,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 | 桌面页面入口 | 项目清单可声明 `activity-alias` → `net.fusionapp.core.PageEntryActivity`，alias 内 `<meta-data android:name="net.fusionapp.page_name" android:value="<页面目录>">`；点桌面图标无需 extras 直接加载 `pages/<页面>/main.lua`；模板与新项目预设自带 PageEntryActivity，旧项目打包时自动在 `<application>` 起始处为编译副本补声明 |
 | 签名密钥 | 项目“清单 → 签名密钥”（签名配置页已按参考图重做）：默认签名（IDE 内置证书）或项目专属 JKS（导入 .jks、库密码 / alias / 密钥密码），两者都用同一套 7 种 V1/V2/V3 方案选择器；默认签名也**真正按所选方案签名**（可选仅 V3 或 V1+V3 等）；配置与密钥保存在项目 `.signing/`（不写 `app.json`、不进 APK）；重新导入工程仍可签名；密码改用本机 Android Keystore AES-256-GCM 加密保存（配置 version 2，enc:v1: 密文），旧明文读取时自动迁移，换设备或清除应用数据后需重新填写；签名配置页底部保存栏适配系统手势线与输入法（#272–#273） |
 | 检查更新 | 主页自动检查 GitHub `releases/latest`（按 versionCode 比较，静默失败）；发现新版弹更新 BottomSheet：更新日志 / 发布日期 / 大小 / 下载链接 / “跳过此版本”；APK 下载支持进度、暂停 / 继续、HTTP Range 断点续传（跨进程）、失败重试与 sha256 校验，完成后调系统安装器；设置“更新 → 检查更新”默认开启 |
-| Baseline Profile | app 与模板集成 `androidx.baselineprofile` 1.4.1 + `profileinstaller` 1.4.1；`:baselineprofile` / `:templatebaselineprofile` 用 BaselineProfileRule 在 Android 15 真机采集冷启动规则（app 约 916KB / template 约 78KB）；APK 内 `assets/dexopt/baseline.prof`（8,952B）+ `.profm`（199B），模板内 `baseline.prof` 1,678B + `.profm` 427B（#280 新增 pageInteractionProfile 与采集夹具）；模板注入 profileinstaller 运行时类供旧系统安装 profile |
+| Baseline Profile | app 与模板集成 `androidx.baselineprofile` 1.4.1 + `profileinstaller` 1.4.1；`:baselineprofile` / `:templatebaselineprofile` 用 BaselineProfileRule 在 Android 15 真机采集冷启动规则（2027-01-01 T2 后重采：app 14,663 条 / 1,147,484B，template page 2,681 条 / 205,496B + startup 2,745 条 / 212,351B）；APK 内 `assets/dexopt/baseline.prof` + `.profm`，模板内同样内嵌 profile（#280 新增 pageInteractionProfile 与采集夹具）；模板注入 profileinstaller 运行时类供旧系统安装 profile |
 | WebView | 图片上传、相机 / 麦克风权限；视频全屏沉浸式（隐藏系统栏、退出恢复方向） |
 | 账号 | 登录 / 注册 / 找回密码 |
 
@@ -161,11 +183,11 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 ### 打包模板（`template` 模块）
 
 - 打包产物底座 `net.fusionapp.core`：资源 / 清单 / Lua / so 可修改，引擎类使用原始 dex（不重新编译）；**targetSdk 34**（compileSdk 35、minSdk 23）
-- 构建时由 D8 合并引擎 dex、模块类（`CrashLogger`、`ErrorActivity`、`RuntimeCrashHandler`、`CrashReportFiles`、`PageEntryActivity`、`ConfigJsonBase64`、`LuaErrorRecovery`、`LuaCallbackFallback`、`HttpGuard`、`WebMediaPermission*`、`WebVideoFullscreenHelper`、`HiddenApiCompat`、`DexReadOnlyCompat`）与 `hiddenapibypass-6.2.jar` → **单一 `classes.dex`**（5,713,568 字节 / 5,273 类 / 44,712 method refs / 37,119 field refs）；模板 APK 4,993,273 字节（`injectEngineDex` 保留原 STORED 条目与 CRC，`resources.arsc` / `.so` 等不被压缩，由 zipalign 对齐）；模板内置 arm64-v8a + armeabi-v7a 各 14 个 .so
+- 构建时由 D8 合并过滤后的旧引擎 dex（2,426 类）、模块类（`CrashLogger`、`ErrorActivity`、`RuntimeCrashHandler`、`CrashReportFiles`、`PageEntryActivity`、`ConfigJsonBase64`、`LuaErrorRecovery`、`LuaCallbackFallback`、`HttpGuard`、`WebMediaPermission*`、`WebVideoFullscreenHelper`、`HiddenApiCompat`、`DexReadOnlyCompat`）、`hiddenapibypass-6.2.jar` 与新 Material 3 依赖闭包 → **`classes.dex`（8,799,324 字节）+ `classes2.dex`（3,751,188 字节）** 共 2 个 DEX；模板 APK 6,826,702 字节（`injectEngineDex` 保留原 STORED 条目与 CRC，`resources.arsc` / `.so` 等不被压缩，由 zipalign 对齐）；模板内置 arm64-v8a + armeabi-v7a 各 14 个 .so
 - 模板内置 `net.fusionapp.core.ConfigJsonBase64`：`CrashLogger.init` 安装 Application 生命周期回调，在 FusionActivity 创建前把运行目录中 Base64 编码的 `control.json` / `view.json`（及新的 `app.json` / `theme/**/*.json`）解码回明文 JSON（普通 JSON 原样跳过、幂等）；API 29 以下仅在本次有解码时 recreate 一次；另提供 `readAssetText(Context,String)` 供引擎在 Application 绑定阶段直接从 APK assets 内存解码 app / theme JSON
 - 模板引擎 `template/engine/classes.dex` 用 `tools/patch_template_project_json.py` 改 `a.a.a.b.a.H(Context,String)` 调用 `ConfigJsonBase64.readAssetText`（可复跑，已打补丁则 no-op）；修改后 engine dex 5,712,588 字节；模板新增 `lua/modules/class.lua`（2,613 字节）
-- **Baseline Profile**：`build.gradle.kts` / `settings.gradle.kts` 接入 `androidx.baselineprofile` 1.4.1，新增 `:baselineprofile` 与 `:templatebaselineprofile`（androidTest，使用已连接设备生成）；`app/build.gradle.kts` 注册 `src/main/generated/baselineProfiles` 并加 `profileinstaller:1.4.1`，`template/build.gradle.kts` 把 `engineDex` 加入 ART profile 规则解析、在 `nonMinifiedRelease` 注入 engine dex 并把 profileinstaller 运行时（profileinstaller / startup-runtime / concurrent-futures / listenablefuture / tracing）合并进模板单 dex；提交的 app profile 916,482 字节（12,362 行）与 template profile 78,197 字节（975 行）
-- 成品 APK 内 `assets/dexopt/baseline.prof`（6,316B）+ `baseline.profm`（200B）；内嵌模板内 `assets/dexopt/baseline.prof`（1,135B）+ `baseline.profm`（279B）及 `META-INF/androidx.profileinstaller_profileinstaller.version`；debug 另附 `src/debug/assets/dexopt/baseline.prof`（9,711B）/ `.profm`（1,844B）用于调试验证
+- **Baseline Profile**：`build.gradle.kts` / `settings.gradle.kts` 接入 `androidx.baselineprofile` 1.4.1，新增 `:baselineprofile` 与 `:templatebaselineprofile`（androidTest，使用已连接设备生成）；`app/build.gradle.kts` 注册 `src/main/generated/baselineProfiles` 并加 `profileinstaller:1.4.1`，`template/build.gradle.kts` 把 `filteredEngineDex` 加入 ART profile 规则解析、在 `nonMinifiedRelease` 注入合并后的引擎 dex 并把 profileinstaller 运行时（profileinstaller / startup-runtime / concurrent-futures / listenablefuture / tracing）合并进模板 DEX；提交的 app profile 1,147,484 字节（14,663 行）与 template page profile 205,496 字节（2,681 行）+ startup profile 212,351 字节（2,745 行）
+- 成品 APK 内 `assets/dexopt/baseline.prof`（5,005B）+ `baseline.profm`（313B）及 `META-INF/androidx.profileinstaller_profileinstaller.version`；模板内同样嵌入；debug 另附 `src/debug/assets/dexopt/baseline.prof`（9,711B）/ `.profm`（1,844B）用于调试验证
 - `lua/loadlayout.lua` 属性解析加单 Lua state 有界缓存：仅缓存成功解析成数字 / 枚举 / 布尔 / 颜色 / dp / sp 的字面量（`checkedValueCache`），另缓存资源 ID、属性 ID、setter 名（`identifierCache` / `attributeCache` / `setterNameCache`）；16 View 树 × 40 次 `loadlayout` 微基准 183.0 → 154.5ms（预热后，约 +15.6%），仅代表此微基准
 - 模板内置透明 `net.fusionapp.core.PageEntryActivity`：按 alias 的 `net.fusionapp.page_name` metadata 映射页面并填 `project_key` / `page_name_key`，无动画转发 FusionActivity；首次桌面直启自动解包模板资源；无映射入口直接结束
 - 引擎补丁：`LuaApplication` 目录私有化、崩溃日志、SSL 弹窗错误码转字符串、`BasePagerAdapter` 返回键保护、WindowInsets 回调兜底；targetSdk 34 适配：`FusionApplication.onCreate` 调用 `HiddenApiCompat.install()`（LSPosed HiddenApiBypass 6.2，恢复 `luajava.bindClass` / `new` / `override` 对隐藏 API 的反射）、`DexMaker.generateClassLoader` 与 `LuaDexLoader.loadDex` 在加载前把生成 jar / 项目 libs DEX 置为只读副本（`DexReadOnlyCompat.prepare`）；移除 `WelcomeActivity` 的 `isTaskRoot()` 提前结束分支
@@ -331,7 +353,7 @@ gradlew.bat :app:assembleRelease
 
 ```text
 :template:assembleRelease  ─►  template-release.apk（仅模块，不含引擎）
-:template:injectEngineDex  ─►  template-release-injected.apk（引擎 + 模块类 → 单 classes.dex，重签）
+:template:injectEngineDex  ─►  template-release-injected.apk（过滤旧引擎 + 模块类 + 新 M3 闭包 → classes.dex/classes2.dex，重签）
 :app:syncCoreTemplate      ─►  build/generated/templateAssets/app.apk
 :app:mergeDebugAssets / packageDebug ─►  app-debug.apk（内嵌模板）
 ```
@@ -339,6 +361,7 @@ gradlew.bat :app:assembleRelease
 - `:app:preBuild` 与所有 `merge*Assets` 任务都依赖 `syncCoreTemplate`，因此无论从 Android Studio 还是命令行构建，都会先重建模板。
 - 模板产物 `template-release.apk` 是“模块 APK”，**不能单独当模板用**；可安装 / 可打包的模板是 `template-release-injected.apk`，`assets/app.apk` 与它逐字节一致。
 - 首次构建或切换分支后若报 `template-release.apk has no classes.dex`，先执行 `:template:clean`。
+- T2 的 `template/engine/classes-filtered.dex` 由 `tools/FilterTemplateEngineDex.java` 生成：先构建 raw `template-release.apk`，把其中全部 `classes*.dex` 提取到临时目录，再以 `<engine/classes.dex> <agp-dex-dir> <output.dex>` 三个参数运行该工具（依赖 `app/libs/smali-dexlib2-3.0.9.jar` 与 `guava-31.1-android.jar`）；`injectEngineDex` 使用过滤后的 DEX。
 
 ---
 
@@ -387,10 +410,10 @@ jadx 会给混淆成员起新名字，而保留的 jar 字节码仍按原名字�
 
 把引擎 dex 经 dex2jar 转回 jar 再交给 D8 会破坏个别类的校验器语义（实测 `WindowInsetsCompat$BuilderImpl29` 在 Android 15 上 `VerifyError`，模板一启动就崩）。因此：
 
-- 引擎保留原始 dex（`template/engine/classes.dex`），只通过 apktool 改 smali 打补丁，再重建 dex。
+- 引擎保留原始 dex（`template/engine/classes.dex`，未被改写），T2 用 `tools/FilterTemplateEngineDex.java` 在 DEX 层只过滤掉被新 Material 3 闭包 / 模板模块覆盖的旧库类（保留旧引擎业务类 2,426 类）；补丁仍通过 apktool 改 smali 生成，不把引擎 dex 转回 jar 重编。
 - 模板模块编译 `CrashLogger` / `LuaErrorRecovery` / `LuaCallbackFallback` / `HttpGuard` / `WebMediaPermission*` / `WebVideoFullscreenHelper` 等类。
-- `injectEngineDex` 用 build-tools 的 `d8.bat` 把引擎 dex（dex 输入）与模块 class 直接合并成**唯一的** `classes.dex`，检测到生成第二个 dex 时直接报错，不会静默回到多 dex。
-- D8 合并不会重新编译引擎类（合并前后引擎指令一致），只新增模板模块自己的类（`CrashLogger`、`LuaErrorRecovery`、`LuaCallbackFallback`、`HttpGuard`、`WebMediaPermission*`、`WebVideoFullscreenHelper` 等）。
+- `injectEngineDex` 用 build-tools 的 `d8.bat` 把过滤后的引擎 dex、AGP 生成的 Material 3 依赖闭包 dex 与模块 class 合并成 `classes.dex` / `classes2.dex`（当前 2 个 DEX；raw `template-release.apk` 中全部 `classes*.dex` 都参与合并）。
+- D8 合并不会重新编译引擎类（合并前后引擎指令一致），只替换被新闭包覆盖的库类并新增模板模块自己的类（`CrashLogger`、`LuaErrorRecovery`、`LuaCallbackFallback`、`HttpGuard`、`WebMediaPermission*`、`WebVideoFullscreenHelper` 等）。
 
 引擎补丁记录（由 `tools/patch_template_*.py` 生成）：
 
@@ -437,9 +460,9 @@ android.enableResourceOptimizations=false
 | 根目录 `lua/` | 22 个文件，SHA-256 与原包一致 |
 | 清单组件 | 37 个 application / activity / service / provider / receiver 均能在 dex 中找到 |
 | dex 内部引用（`tools/VerifyLinks.java`） | 10014 个类，仅 4 处指向 API 33+ 已移除的框架方法（原包同样如此） |
-| 模板单 dex | 5,713,568 字节 / 5,273 类 / 44,712 method refs / 37,119 field refs |
+| 模板 DEX（T2） | `classes.dex` 8,799,324B + `classes2.dex` 3,751,188B；过滤后旧引擎 2,426 类；新模板缺失类型扫描仅 `UTDevice`（旧模板同样缺失，不在启动路径） |
 | Release 构建 | `:app:assembleRelease` BUILD SUCCESSFUL；jar 只保留 `RStyleable`，无 `R$styleable` 重复定义 |
-| 模板主题 | `style/AppTheme` windowBackground = `@color/white`；`ApplicationTheme` = `@drawable/splash_window_background` |
+| 模板主题（T2） | `AppTheme` = `Theme.Material3.Light.NoActionBar`；`NightAppTheme` = `Theme.Material3.Dark.NoActionBar`；`ApplicationTheme` = `Theme.Material3.DayNight.NoActionBar`；对话框 / BottomSheet / 按钮为 Material3 parent |
 | 发布包 `v2.1.14-r44` | 24,755,429 字节（versionCode 54 / versionName 2.1.14 / targetSdk 34）；内嵌模板与 `template-release-injected.apk` 内容一致（3,809,529 字节，单 `classes.dex` 5,713,568 字节）；含单文件预览携带工程目录并加载工程 libs、IDE 预览防护减少误报并新增“IDE 预览安全拦截”设置开关（ide_preview_guard，默认开）、块注释支持任意数量等号；APK baseline.prof 9,113B / .profm 199B，模板 baseline.prof 1,678B / .profm 427B |
 | 发布包 `v2.1.13.fix-r43` | 24,753,751 字节（versionCode 53 / versionName 2.1.13.fix / targetSdk 34）；内嵌模板与 `template-release-injected.apk` 内容一致（3,809,529 字节，单 `classes.dex` 5,713,568 字节）；修复进入清单页后返回页面 / 代码页时顶部页签指示器不显示（EditorActivity 指示器动画 + EditorTabIndicator 展开 / 收起同步）；APK baseline.prof 9,093B / .profm 199B，模板 baseline.prof 1,678B / .profm 427B |
 | 发布包 `v2.1.13-r42` | 24,753,329 字节（versionCode 52 / versionName 2.1.13 / targetSdk 34）；内嵌模板与 `template-release-injected.apk` 内容一致（3,809,529 字节，单 `classes.dex` 5,713,568 字节）；含签名密码 Keystore 加密 / 签名页手势线与输入法避让、源码备份与还原排除 .signing、首屏按需装载 / loadlayout 热路径 / 页签缓存上限、编辑器选中区二次点击 / 底部留白、模板资源裁剪与 native 压缩（仅 en / zh 资源、28 个 .so DEFLATED）、模板 Baseline Profile 重采集；APK baseline.prof 8,952B / .profm 199B，模板 baseline.prof 1,678B / .profm 427B |

@@ -101,7 +101,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/build_log_save_log"
-        style="@style/Widget.MaterialComponents.Button.TextButton"
+        style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end"
@@ -130,7 +130,7 @@
             android:insetBottom="0.0dip"
             android:text="后台运行"
             android:textSize="16.0sp"
-            app:cornerRadius="16.0dip" />
+            app:cornerRadius="20dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/build_log_share"
@@ -144,7 +144,7 @@
             android:text="分享"
             android:textSize="15.0sp"
             android:visibility="gone"
-            app:cornerRadius="16.0dip" />
+            app:cornerRadius="20dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/build_log_primary"
@@ -157,6 +157,6 @@
             android:text="正在打包…"
             android:textSize="17.0sp"
             android:textStyle="bold"
-            app:cornerRadius="16.0dip" />
+            app:cornerRadius="20dp" />
     </LinearLayout>
 </LinearLayout>

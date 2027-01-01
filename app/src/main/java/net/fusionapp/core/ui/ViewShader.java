@@ -76,6 +76,14 @@ public class ViewShader {
     public void tintFloatingActionButton(FloatingActionButton floatingActionButton) {
         floatingActionButton.setSupportBackgroundTintList(getDefaultColorStateList(this.mColorAccent));
         floatingActionButton.setBackgroundTintMode(PorterDuff.Mode.SRC_ATOP);
+        // The preview tints the FAB with the project's accent instead of the
+        // IDE primaryContainer, so choose a light/dark glyph that contrasts
+        // with that accent (the default dark-theme primary is a light tone).
+        double luminance = (0.299 * Color.red(this.mColorAccent)
+                + 0.587 * Color.green(this.mColorAccent)
+                + 0.114 * Color.blue(this.mColorAccent)) / 255.0;
+        floatingActionButton.setImageTintList(ColorStateList.valueOf(
+                luminance > 0.6 ? Color.BLACK : Color.WHITE));
     }
 
     public void tintMaterialButton(Button button) {

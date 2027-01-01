@@ -448,6 +448,42 @@ public final class EditorActivity extends net.fusionapp.a
         return EditorTabs.current(this);
     }
 
+    /**
+     * The theme page's "切换主题" switches the file being edited. Also make it
+     * the project's active theme so preview and packaging use it immediately.
+     */
+    @Keep
+    public void applyThemeFromEditor(String themeName) {
+        if (this.h == null || themeName == null || themeName.isEmpty()) {
+            return;
+        }
+        try {
+            net.fusionapp.core.config.AppConfig config = this.h.b();
+            if (config != null) {
+                config.setTheme(themeName);
+            }
+            java.io.File appJson = this.h.c();
+            if (appJson != null && appJson.isFile()) {
+                try {
+                    org.json.JSONObject json = new org.json.JSONObject(
+                            net.fusionapp.core.util.FileUtil.read(appJson));
+                    json.put("theme", themeName);
+                    net.fusionapp.core.util.FileUtil.write(appJson, json.toString());
+                } catch (Throwable parseError) {
+                    if (config != null) {
+                        String json = new com.google.gson.e().r(config);
+                        if (json != null) {
+                            net.fusionapp.core.util.FileUtil.write(appJson, json);
+                        }
+                    }
+                }
+            }
+            net.fusionapp.ui.f.e.ProjectListRefresh.refreshHome();
+        } catch (Throwable error) {
+            Log.w("ThemeActivation", "apply theme failed: " + themeName, error);
+        }
+    }
+
     public final void y() {
         this.e = new ActionBarDrawerToggle(this, this.d, this.f,
                 R.string.app_name, R.string.app_name);

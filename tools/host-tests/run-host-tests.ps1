@@ -1,4 +1,4 @@
-# Host tests for pure-logic parts of the IDE. No device needed.
+﻿# Host tests for pure-logic parts of the IDE. No device needed.
 #
 # Usage (from anywhere):
 #   powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\host-tests\run-host-tests.ps1
@@ -19,13 +19,15 @@ $androidJar = 'D:\Android\Sdk\platforms\android-35\android.jar'
 $libs = Join-Path $root 'app\libs'
 $srcJava = Join-Path $root 'app\src\main\java'
 $out = Join-Path $root 'build\host-tests\classes'
+$annotationJar = Get-ChildItem (Join-Path $env:USERPROFILE '.gradle\caches\modules-2\files-2.1\androidx.annotation\annotation-jvm') -Recurse -Filter 'annotation-jvm-*.jar' -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
 
 if (-not (Test-Path $javac)) { throw "javac not found: $javac" }
 if (-not (Test-Path $androidJar)) { throw "android.jar not found: $androidJar" }
+if (-not $annotationJar) { throw "androidx.annotation annotation-jvm jar not found in Gradle cache; build :app once with Material 1.13 first" }
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-$compileCp = "$androidJar;$libs\fusionapp-libs.jar;$libs\smali-dexlib2-3.0.9.jar;$libs\guava-31.1-android.jar"
+$compileCp = "$androidJar;$libs\fusionapp-libs.jar;$libs\smali-dexlib2-3.0.9.jar;$libs\guava-31.1-android.jar;$($annotationJar.FullName)"
 $sources = @(
     (Join-Path $srcJava 'net\fusionapp\core\IdePreviewGuard.java'),
     (Join-Path $srcJava 'net\fusionapp\core\util\FileUtil.java'),
@@ -43,7 +45,7 @@ $sources = @(
 & $javac -encoding UTF-8 -proc:none -cp $compileCp -d $out @sources
 if ($LASTEXITCODE -ne 0) { throw 'host test compilation failed' }
 
-$runCp = "$out;$libs\*;$androidJar"
+$runCp = "$out;$libs\*;$androidJar;$($annotationJar.FullName)"
 $failed = $false
 foreach ($test in @(
         'ProjectPinOrderTest',

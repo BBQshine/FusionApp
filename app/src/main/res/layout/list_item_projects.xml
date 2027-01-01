@@ -24,7 +24,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="置顶"
-            android:textColor="@android:color/white"
+            android:textColor="@color/md3_on_primary"
             android:textSize="14.0sp"
             android:textStyle="bold" />
 
@@ -37,7 +37,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="删除"
-            android:textColor="@android:color/white"
+            android:textColor="@color/md3_on_error"
             android:textSize="14.0sp"
             android:textStyle="bold" />
     </LinearLayout>

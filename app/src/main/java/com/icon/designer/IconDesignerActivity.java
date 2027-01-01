@@ -29,7 +29,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import net.fusionapp.ui.view.Material3Switch;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -922,7 +922,7 @@ public class IconDesignerActivity extends AppCompatActivity {
         return row;
     }
 
-    /** 开关设置行：深色模式下显式设置轨道与滑块颜色，保证对比度 */
+    /** 开关设置行：使用官方 MaterialSwitch，由当前 M3 主题角色自动着色。 */
     private View switchRow(String label, final BoolGetter getter, final BoolCb cb) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -936,11 +936,11 @@ public class IconDesignerActivity extends AppCompatActivity {
         row.addView(labelView, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        final Material3Switch sw = new Material3Switch(this);
-        sw.setSwitchColors(theme.night ? 0xFF4A4A4A : 0xFFD8D8D8, primary,
-                theme.night ? 0xFFE8E8E8 : 0xFFFFFFFF);
+        final MaterialSwitch sw = new MaterialSwitch(this);
         sw.setContentDescription(label);
-        row.addView(sw, new LinearLayout.LayoutParams(dp(60), dp(40)));
+        row.addView(sw, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
 
         sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override

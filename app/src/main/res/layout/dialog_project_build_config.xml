@@ -199,7 +199,7 @@
             android:insetBottom="0.0dip"
             android:text="取消"
             android:textSize="17.0sp"
-            app:cornerRadius="16.0dip" />
+            app:cornerRadius="20dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/build_config_start"
@@ -212,6 +212,6 @@
             android:text="开始打包"
             android:textSize="17.0sp"
             android:textStyle="bold"
-            app:cornerRadius="16.0dip" />
+            app:cornerRadius="20dp" />
     </LinearLayout>
 </LinearLayout>

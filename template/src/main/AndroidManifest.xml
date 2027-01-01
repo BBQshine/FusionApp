@@ -106,10 +106,9 @@
         <receiver
             android:name="com.download.library.NotificationCancelReceiver"
             android:exported="false" />
-        <provider
-            android:name="androidx.lifecycle.ProcessLifecycleOwnerInitializer"
-            android:authorities="net.fusionapp.core.lifecycle-process"
-            android:exported="false"
-            android:multiprocess="true" />
+        <!-- lifecycle-process 2.6.x initializes via androidx.startup's
+             ProcessLifecycleInitializer (merged from the library manifest);
+             the legacy ProcessLifecycleOwnerInitializer provider class no
+             longer exists. -->
     </application>
 </manifest>
