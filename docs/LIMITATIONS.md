@@ -1,0 +1,79 @@
+# ⚠️ 已知限制
+
+> 本文档由原 README 拆分而来，详细内容保持原样。返回 [README](../README.md)。
+
+- **双 ABI（arm64-v8a / armeabi-v7a）**：IDE 与模板各含 28 个 .so（每 ABI 14 个，来自新 lib.zip；已移除 libluv / libtcc / libthreads / libyaml）。真机本体为 arm64-v8a；armeabi-v7a 已通过 `adb install --abi armeabi-v7a` 强制 32 位进程实际运行验证（非纯 32 位设备）。
+- **targetSdk 34**：versionCode 55；IDE 与模板均从 targetSdk 28 升级。已适配 Android 14 的只读 DEX（`DexReadOnlyCompat` / `DexMaker.setReadOnly`）、隐藏 API（HiddenApiBypass 6.2）与 FGS 类型；隐藏 API 豁免仅 API 28+ 生效，`luajava.override` 仍只支持继承类（接口请用 `luajava.createProxy`）。
+- **-124 修复未在 Android 16 实机复测**：当前连接设备为 Android 15，旧故障包在该版本不被拦截；已核对最终模板与打包产物满足 targetSdk 30+ 的 `resources.arsc` STORED + 4 字节对齐要求（`zipalign` 通过）。
+- **Android 11+ 存储权限**：应用使用“所有文件访问权限”（`MANAGE_EXTERNAL_STORAGE`），首次会跳转系统授权页，需手动开启后返回；Android 10 及以下仍走旧的 READ / WRITE 运行时权限请求。
+- **DEX 迁移 / 重新划分的组合行为**：DEX 迁移开启且重新划分关闭时仍用 DexMerger，整体失败则跳过不兼容 DEX、其余继续合并，被跳过者逐个迁移；若重新划分也开启，DEX 迁移只**移动** libs DEX 到根目录 classesN.dex、不做合并（去重），随后由重新划分统一处理（65536 上限，单 DEX 跳过）；模板 `classes.dex` 不参与旧迁移。
+- **网络图标依赖 iconfont.cn**：在线搜索结果与分页取决于网络 / 图标服务可用性，离线时仅本地 972 个图标可用。
+- **Mainfest预设 是打包权威**：清单页保存或 MCP `app_config_update` 修改应用名 / 包名 / 版本名 / 版本代码时，`ProjectManifestSync` 会把这些字段同步到项目 `AndroidManifest.xml`（原地改属性，保留注释 / 权限 / CRLF，同步 application / FusionActivity label 与旧包名前缀 authorities）；直接手改 `app.json` 文件不会自动同步清单。手改清单必须保持良构，否则保存 / 打包校验报错；ARSCLib 编码前会去掉临时副本中的注释（项目源文件中的注释保留）。
+- **APK优化 默认关闭**：开启后媒体资源以 STORED 打包会使 APK 体积变大（换取读取性能）；只按扩展名处理图片 / 音频 / 视频 / 字体，其他条目保持原压缩（`resources.arsc` 始终 STORED + 4 字节对齐）。
+- **项目 JKS 签名密钥的保存方式**：#272 起 `.signing/signing.json` 的库密码 / 密钥密码使用本机 Android Keystore AES-256-GCM 加密保存（version 2、`secretCipher: android-keystore-aes-gcm-v1`、`enc:v1:` 密文），alias 与 `key.jks` 仍在 `.signing/`；密钥绑定设备与应用安装，把工程拷到其他设备或清除应用数据后需重新填写 JKS 密码（保存后按新设备密钥重新加密）；旧 version 1 明文配置读取时自动迁移；请勿分享或提交含 `.signing` 的工程目录，删除 `.signing` 或忘记密码将无法再用于签名升级。
+- **签名方案由用户选择**：targetSdk 34 的包在 Android 11+ 要求 V2 或以上，仅 V1 会被拒绝安装；V2/V3-only 在低于 Android 7.0 / 9.0 的系统不可安装；界面有提示，但按用户选择签名不擅自改动。
+- **模板 WelcomeActivity 的“系统设置打开”修复未在带“打开”按钮的 ROM 上实测**：本机 MIUI 无该入口；已确认移除 early-finish 分支且普通冷启动正常。
+- **release 未开 R8**：`isMinifyEnabled = false`；要减小体积需自行开启并保留 LuaJava 反射用到的类。
+- **jar 仍提供未源码化类**：截至 r45 已将 532 个高价值类从 jar 剥离还原为 Java 源码（`tools/compiled-classes.txt`，活动 ASM 补丁 0），但其余混淆 / 第三方类仍来自 `app/libs/fusionapp-libs.jar`（10,164 条目 / 10,742,839B）；`decompiled/java/` 的 254 个文件仅作参考不参与编译；后续若继续源码化需先从 `fusionapp-libs-full.jar` 剥离同名 class 并加入 `compiled-classes.txt` 重建。
+- **模板引擎不能直接改 Java 源码**：引擎是原始 dex，只能通过 apktool 改 smali（仓库不带 baksmali/smali CLI，补丁脚本自带处理），改完替换 `template/engine/classes.dex`。
+- **4 处框架 API 在 Android 13+ 已移除**（见上），与原包行为一致。
+- **自愈不是根因修复**：`Invalid base64 text` 只会重试一次；如果打包产物文件确实损坏，第二次仍会报错。
+- **主机回归 + 真机手工回归**：`tools/host-tests/` 有 ProjectPinOrder / PageGuardScript / ProjectBuildConfig / SingleDexSkip / LibsRepartition 主机测试（#240），但 UI、打包、恢复等路径仍依赖 Android 15 真机手工验证；未重新运行全量 UI 自动化。
+- **IDE 自身仍是多 dex**（当前 3 个），单 dex 只针对打包模板。
+- **防抓包范围有限**：当前覆盖模板的 Lua `Http`、`LuaWebView` 与模板内 AgentWeb / `FusionCoreWebView`；直接创建的裸 `android.webkit.WebView`、LuaSocket、第三方网络库与原生 Socket 不在拦截范围内；IDE 预览不启用。检测命中后为进程内全局阻断且不自动恢复，误判会导致本次进程无法联网（需重启进程或修正检测条件）。
+- **MCP 工具边界**：工具只接受项目内相对路径，不提供 shell、任意路径或任意网络请求；`screen_capture`、`project_build`、`lua_run` 未注册。已移除 `html_write` / `project_image_list` / `project_validate` / `runtime_log_clear` / `code_editor_save` / `api_framework` / `topbar_menu_list` / `tab_list`（#130），调用返回 `Unknown tool`。服务默认只监听 `127.0.0.1` 且默认不校验访问令牌；开启局域网访问并关闭令牌鉴权时，同网设备可直接调用工具，请注意网络环境。
+- **MCP `file_delete` 边界**：只删除项目内单个文件（不递归、不能删目录；不存在 / 越界 / 空路径均报错返回失败）；EditorActivity 在前台时会先退出到可操作 IDE 页面（MainActivity 或 McpSettingsActivity）并等待自动保存落盘后再删除，结果字段 `returnedToHome` 保留兼容（可能停在 McpSettingsActivity）。
+- **MCP API 浏览器边界**：`api_*` 工具为只读、不启动预览；基于当前进程类路径与项目 `libs/*.dex` 反射，缺少依赖的类可能只返回名称 / 原因或 warnings。
+- **IDE 内置 ANTLR 仅影响预览**：`antlr4-runtime-4.9.1` 只编进 IDE，供预览项目的 `libs` 通过父类加载器解析；打包出的独立 App 仍需在工程 `libs` 中自带对应版本的 ANTLR runtime。
+- **页面安全校验是包名判断（已改 fail-closed）**：#237 起默认 `__fa2_guard_ok=false`，仅 pcall 读取的包名与打包包名完全相等才置 true；异常 / activity 缺失 / 不相等均走 `finish()` → `os.exit()` → `error()`；仍非强安全机制，逆向或删代码可绕过；只在“加密Lua”与“页面安全校验”同时开启时注入，仅注入 `assets/pages/<page>/main.lua`。
+- **Lua转SO 双 ABI**：只转换 `assets/` 下递归 `.lua` 与已添加模块（`AppConfig.modules`）的 `lua/<module>/…`（不转引擎根目录 `lua/` 与 `.aly` 生成的 Lua）；每个 Lua 同时生成 arm64-v8a 与 armeabi-v7a 两份 loader `.so`，并增加约 7KB loader + payload 与 66 字节 stub，文件多时包体和加载开销增加；payload 与 loader 都在 APK 中可被逆向，不是强加密；helper 失败只记录日志并回滚两套 ABI 的当前文件产物。
+- **源码备份不包含 `.signing` 签名目录**：#274 起 `SourceBackup` 跳过项目根 `.signing`（key.jks 与 signing.json 不进入 .fap）；旧版本生成的含 `.signing` 的备份在 `SourceRestore.extractFap` 解压时也会忽略这些条目。
+- **还原已备份源码会替换同名工程**：确认覆盖后先完整暂存、全部成功才替换（失败回滚）；覆盖还原时保留目标工程原有 `.signing`（先复制旧签名目录到新工程，失败可回滚）；兼容旧版带工程名前缀的 .fap；拒绝路径穿越、非法工程名与不含根 `app.json` 的包。
+- **旧“优化打包”已移除**：设置中只保留新的“APK优化”（媒体 STORED + 4K 对齐）；历史 `optimize_apk=true` 会被强制忽略，不再触发旧优化分支或条件删除模块元数据。
+- **“复制选中代码”与 MCP 自动启动尚未真机验证**：这两项完成时构建机无 Android 设备（`adb devices` 为空），仅通过编译、资源表与字节码 / 源码检查；需在有设备后补真机验证（选中文本剪贴板、`auto_start` 冷启动与关闭后行为）。
+- **LuaStateGcGuard 的空状态分支未在真机直接复现**：原报告 NPE 为 Xiaomi Android 17 日志；当前在 Android 15 验证了正常销毁路径，空状态由 JVM guard 测试与 javap 确认。
+- **彩色缩进线默认关闭**：保持原版灰色（浅色 0x33000000 / 深色 0x55FFFFFF）；需在“编辑器配色 → 缩进线（由外到内）”主动开启对应主题的“启用彩色缩进线”后才按 8 个色槽逐层递进（第 9 层起循环），关闭时不显示 8 条色槽；旧 JSON 无 `indent_guide_colored` 字段仍可导入并保持原开关。
+- **模板 ErrorActivity 只面向未捕获的 JVM 致命异常**：Lua 层 `error()` / 被 LuaJava 包住的 Java 异常仍按原逻辑写 `lua-*.log`，不弹该页；报告存盘到 `files/crash/crash-*.log`（外部私有目录不可用时退回内部 `files/crash`），不含线程 / PID；`:crash` 为独立进程，自身异常不会递归拉起页面。
+- **loadlayout 提速只是同一微基准**：#275 真机（临时工程 bench_tmp，16 View 树 × 40 次 × 7 采样 × 3 轮）中位 565.29 → 430.25ms（-23.9%）；只优化了 `loadlayout` 属性解析，不代表所有应用的整体启动或绘制加速。
+- **一键加 Activity 只插入模板**：弹窗两输入框不预填，需自己输入 Activity 名字与单级页面目录；只写 `name` / `targetActivity` / `label` / `meta-data net.fusionapp.page_name`，不自动补 `exported` / MAIN-LAUNCHER intent-filter、不自动创建 `pages/<页面>/main.lua`；要作为桌面图标还需按预设注释自行补全 `exported="true"` 与 LAUNCHER filter。重复同名 alias 会被拒绝，其他清单内容不改。
+- **“我的 → 教学手册”已改为随包内置的 IDE 离线 HTML**：内容为 `assets/manual/ide_manual.html`（运行期不可编辑，改内容需重新构建 APK）；原 Lua 文章列表页不再从该入口进入，但 LuaManualRepository 与 MCP `lua_manual_*` 工具保留可用。WebView 只允许加载该本地手册 URL，禁内容访问与网络加载。
+- **loadlayout 属性补全只在表构造内生效**：`LOADLAYOUT_ATTRS` 的 102 个词仅在未闭合 Lua 表构造 `{...}`（忽略字符串 / 行注释中的花括号）内加入候选；顶层代码和其他上下文中不会出现这些字段词；模糊排序与去重上限由 sora-editor 原逻辑处理。
+- **配置Base64加密不是强加密**：只是把打包副本中的 `control.json` / `view.json` 原文 Base64 编码，模板运行前解码到私有目录；可被逆向。只有原始首非空白字符为 `{` / `[` 的 JSON 才会被编码（已编码 / 非 JSON 跳过、幂等），源工程保持明文。
+- **打包配置改为每工程独立**：存放于 `<project>/.build/build_config.json`，打包时会从副本中移除 `.build`；全局“构建”分类现只保留“APK 输出文件夹”，旧全局构建开关只在项目首次缺文件时作为播种值，之后各自独立。打包进度条百分比来自日志里程碑（只增不减，粗略进度非按字节精确计算）；构建中“后台运行”按钮可关闭后由后台继续。
+- **切页卡顿显著降低但非绝对零卡顿**：#187 把 EditorActivity 切页改为 `EditorTabs` 缓存复用（add + hide/show）；暖切掉帧大幅下降（清单 14/69 → 3/49 等），但首次进入每个 tab 仍需初始化，缓存的代码页重新显示仍有 1–4 帧绘制 / 焦点开销，不承诺完全零卡顿。
+- **“应用与主题 Base64 加密”也是编码不是强加密**：只对打包副本的 app.json + theme 递归 *.json 做 Base64，模板在 Application 绑定阶段内存解码（改 engine 的 `readAssetText`）以保证早期读取主题；与旧 control/view 开关互相独立、可同时开；源工程保持明文。
+- **app.json 已禁止直接编辑**：文件树点选 / 编辑器打开 / 自动保存均拦截并提示核心文件；请通过应用配置界面修改；JSON 文件可用只读树形可视化查看，HTML / JSON 格式化不会改 Lua 行为。
+- **文件树导入**：调用系统 DocumentsUI（单选 / 多选）复制到所选文件夹，同名自动改名不覆盖；`.build` 只是不在文件树显示，不删除目录；快捷功能栏默认 27 项，可删光、最多 200 项 / 单项 64 字符，管理页字体缩小但实际底部栏保持 15sp。
+- **文件树右侧手势**：系统手势导航的右边缘返回手势可能抢占右侧 Drawer 的边缘滑动，可用工具栏文件夹按钮或改左侧 / 底部；三入口共用同一套树操作。预览运行的运行时侧滑栏不显示 Material3 胶囊开关，恢复原 SwitchCompat。
+- **GitHub 更新检查依赖网络且默认开启**：主页请求 `api.github.com/repos/BBQshine/FusionApp/releases/latest`，失败静默；仅当最新 release 的 versionCode / semver 大于当前才弹窗；跳过只跳过该 tag，新版本仍提醒；下载校验依赖 release 的 sha256 digest；设置“更新 → 检查更新”可关闭；`debug_update_*` 仅 debuggable 生效。
+- **Baseline Profile**：#201 用 `BaselineProfileRule` 在 Android 15 真机生成并已在成品 APK 与模板内嵌 profile（供 ART 使用、旧系统由 profileinstaller 安装）；实际收益取决于设备与系统 dexopt，未提供耗时 / 耗电的单独基准对比；重新生成需连接真机执行生成任务，普通构建只使用已提交的 profile。**注意：生成任务（Gradle 卸载重装 App）曾清空设备的测试数据，测试前请备份真机数据**；生成的规则仅作构建输入，不能在运行时当代码执行。#280 新增 pageInteractionProfile 与采集夹具 `template/src/templateProfile/assets`（仅 nonMinifiedRelease，不进正式模板），重新生成 baseline / startup 规则（baseline-prof.txt 1,843 条 / 134,187B），模板 `baseline.prof` 1,678B / `.profm` 427B。
+- **底部手势透明度与避让范围**：透明导航背景仅作用于 IDE 页面（非 `net.fusionapp.core.*` / `com.androlua.*` 预览及 Splash / Import / Error 等临时窗口）；非主页 IDE 页面只加顶部 inset、背景自行绘到物理底边，快捷栏 / 符号栏各自加底部 inset；主页由 BottomBar 自己铺到底且 nav 内容加底部 inset；Manifest 菜单动画仅该页溢出菜单，EditorActivity 的 Lua 菜单未改。
+- **首屏延迟加载 / DEX 部分合并的取舍**：#220 `DeferredLoadViewPager` 把首屏装载拆到首帧后，首屏显示更快（约 193→153ms 首测）但 janky frames 6/4/7 略多于旧 3–4，属于把工作量后移的优化；#213 部分合并只跳过不兼容的 DEX，这些 DEX 仍会逐个迁移为后续 `classesN.dex`（不丢失，但若个别 DEX 本身损坏，安装时可能仍无法加载）。项目代码页文件树侧栏只能由工具栏按钮打开，边缘手势被 `GestureSafeDrawerLayout` 禁用。
+- **主页 / 权限编辑器交互范围**：项目卡片长按提前判定仅用于 `FastLongPressProjectCardView`（其它视图仍系统默认）；项目卡片按压光晕 / 缩放仅影响主页项目卡片。Manifest 权限点击添加无需确认，移除权限需确认；新增 / 移除 / 重置只在编辑器文本中生效，仍需点保存才写入磁盘。
+- **DEX 重新划分限制**：上限固定 65,536，不提供数值输入；**必须先开启 DEX 迁移**，关闭迁移会同时清除重新划分；只有 1 个 classes.dex 时跳过不改写；重复类保留先出现定义并计数；单个类超限 / 读写失败会放弃本次并保留原 DEX；成功后替换根 DEX 并删除已并入的 `assets/libs` DEX（不可恢复，源工程 `libs` 不受影响），耗时可观（实测仅 1 个含 5,273 类的 DEX 即约 37 秒）。重划分后原 DEX 的布局 / 编号会变化，依赖固定 classes 编号的外部脚本不适用。
+- **页签指示器**：`EditorTabIndicator` 只接受当前可见页签的标题发射，隐藏页签过期发射被忽略；缓存页签重新显示时由 `EditorTabs.show` → `EditorTabIndicator.sync` 重建并恢复子页 / 文件高亮；`EditorActivity.w(String[])` 已替换为 `onTabs`（旧 jar 需按 PatchEditorTabs 重建）。
+- **更新弹窗日志改为不可选中复制**：#227 移除 `update_changelog` 的 `textIsSelectable` 才能让 `NestedScrollView` 可靠接管滚动（与 #200 打包日志同一取舍）；更新弹窗的更新日志仍可上下滑动查看。
+- **APK 输出文件夹（SAF）**：Android 11+ 不允许授权存储根 / Download 根，需选子目录（如 Documents）；保存的是 SAF tree URI 持久授权，授权失效时自动清除回默认；自定义目录复制失败只记打包日志、不影响打包结果；设置后仍保留原默认外部 `files/release` 输出；全局设置“构建”分类只剩此项（旧构建开关均已迁入各工程打包配置）。
+- **项目置顶**：预置顺序存默认偏好 `home_pinned_project_paths`，取消置顶恢复按修改时间原排序；只影响首页列表显示，不改工程文件 / 修改时间；目录不存在时读取自动剔除。设置项 `ic_setting_folder_24` 为 24dp 线条图标（原 `ic_folder_32` 不改）。
+- **取消按钮中文**：#228 英文系统下取消按钮也固定显示中文「取消」（不再跟随系统 locale）；该改动只做了 javac / Debug 编译验证，未在英文系统真机测试。
+- **编辑器排版与快捷功能栏边界**：字号 10–32 默认 15sp、行距 0.8–2.0 步进 0.1、自动换行不断词默认开（与自动换行开关独立）；快捷功能栏最多 20 组 / 每组 200 项 / 标题 64 字符；默认组常驻不可重命名 / 删除；JSON 导入只覆盖当前组，恢复默认只重置当前分组；重命名 / 删除自定义组有确认。
+- **全量 ASM 补丁退役后的维护方式**：当前修改运行时逻辑应直接改 `app/src/main/java` 源码并重新构建；`tools/rebuild_jar.py` 的 `steps=[]`，仅做剥离 / RStyleable 重命名。若继续源码化新类，需要同步 `tools/compiled-classes.txt`。旧 `Patch*.java` 除 `PatchSoraEdgeScroll.java` 外已删除，`tools/PATCHES.md` 保留退役说明。
+- **图标命名约定（#255–#257）**：仓库 `material-icons.zip` 全是 `.svg` 文件名（内容仍是栅格化源）；项目 `images` 中新选图标统一 `.png`（PNG 内容），旧 `.svg` / 无后缀仅兼容读取不自动迁移；`templates` v6 / `fusionproject` v7 会在升级时清空重建；`private_app` 仅在真正选固定图标 / 头像 / 壁纸时创建。
+- **回收站 / 左滑 / 安全边界**：回收站默认 `files/.recycle`，可在设置中用 SAF 选其他文件夹（Android 11+ 受限根目录）；恢复到同名冲突自动 `_restored` / `_restored_2`；回收站位置不受“恢复默认设置”影响；左滑 / 长按删除都先确认，删除后可 Snackbar 撤销；SAF 映射只支持本地主存储 / 可移动卷 / raw / Downloads，云盘 provider 会被拒绝。
+- **图片查看 / 文件树隐藏**：图片查看为只读，无缩放 / 保存 / 溢出菜单，白 / 黑 / 灰背景循环；文件树只在显示层隐藏 app.json 与 pages/<p>/control.json、view.json，不删除磁盘文件；其他目录同名文件照常显示。
+- **设置搜索 / 主题模式 / 恢复默认**：主题模式 `night_mode_key` 1 深色 / 0 浅色 / -1 跟随系统；“恢复默认设置”按当前 PreferenceScreen 收集 key，并保留置顶 / 快捷栏 / 回收站 / 配色 / 更新跳过等；仅在设置 Activity 重建路径验证了 toolbar 兼容，未做所有系统配置变更矩阵。
+- **打包日志自动滚动**：仅在用户真实滚动后更新跟随标志；程序滚动 / 布局变化用 OnPreDraw 同步 `scrollTo` 贴底；极端高频日志仍可能因布局延迟出现一帧偏差（#254 Android 15 实测通过）。
+- **左滑操作区与分组标题（#264–#267）**：卡片滑出时右侧两角 0dp、蓝色“置顶 / 取消置顶”纯矩形、红色“删除”保留右侧 12dp 圆角，操作区与卡片同高；未左滑 / 拖回原位时操作区隐藏（修复按住卡片露红色）；“置顶 N / 全部 M”由 decoration 在列表上绘制，不写入项目数据、不影响项目索引；#266 按住时红色是否仍出现需真机复测。
+- **清空回收站（#268）**：只移除回收站中的项目，不影响正常工程；多项目确认后逐个永久删除并统计失败；回收站位置改在设置 → 回收站位置，不再在回收站溢出菜单中。
+- **IDE 预览保护（#269 #283）**：仅在 IDE（包名 net.fusionapp）的预览启用，打包后的应用不受影响；设置 → 通用的“IDE 预览安全拦截”（`ide_preview_guard`，默认开）关闭后静态扫描与运行时包装全部跳过；静态扫描先剥离 Lua 行 / 块注释，只覆盖 .lua / .aly（单文件 ≤8MB，跳过 .build / .git），删除动作按语句与简单变量追踪判定强标记，`packageName` 为弱标记仅同一行删除生效；`pm clear` / `cmd package clear` / `clearApplicationUserData` / `deleteSharedPreferences` / `deleteDatabase` 全文件硬拦截；运行时只包装 os.execute / io.popen / os.remove / os.rename；直接 Java 调用、其它字符串拼接或 native 代码不在拦截范围，属于误清空防护而不是安全沙箱。
+- **导入模块（#270）**：支持目录与 .fam / .zip / .module，zip-slip 校验、单 / 多模块、同名覆盖（临时目录 + 备份回滚）；只校验模块名字母数字下划线，不校验模块内容 / 签名；导入后复制到 IDE external files/modules，不自动启用或修改工程配置。
+- **左滑圆角（#271）**：卡片左侧保持 16dp 圆角、右侧接缝直角，红色“删除”外侧圆角 16dp 与卡片一致；使用 drawChild + clipPath 限制卡片绘制，仍基于原版 translationX 左滑。
+- **首屏按需装载 / 页签缓存上限（#275–#276）**：首屏只填充当前页、相邻页首次交互时创建（ces 3 轮 gfxinfo 总帧 102/107/106 → 98/98/95，janky 5/4/4 → 3/3/6，p99 仍约 105ms，瓶颈是当前页自身 inflate）；每 Activity 最多缓存 6 个页签，TRIM_MEMORY_MODERATE 以上释放全部隐藏页签；未做独立 PSS 对比；恢复状态分支（skipStaging）为代码级修复，未单独模拟旋转 / 进程重建。
+- **模板资源裁剪 / native 压缩（#279）**：模板仅保留 en / zh / zh-rCN / zh-rHK / zh-rTW 资源（其它系统语言回落默认英文）；28 个 .so 以 DEFLATED 存储（安装时解压，首次启动可能略增解压耗时）；IDE 自身的 28 个 lib .so 与 assets loader 仍保持 STORED。
+- **模板 Baseline Profile（#280）**：采集夹具 `template/src/templateProfile/assets` 仅进 nonMinifiedRelease，正式模板 APK 仍 3,809,529B；重新生成需连接真机（Gradle 曾清空测试数据，先备份）；生成规则仅作构建输入。
+- **性能数据仅来自单一微基准 / 有限采样**：#275 首屏 gfxinfo 三轮 janky 为 3/3/6（旧 5/4/4），p99 仍约 105ms，收益有限且非零卡顿消除；loadlayout 基准只在临时工程 bench_tmp 上测得（16 View × 40 次），不代表所有工程。
+- **指示器动画（#281）**：`EditorActivity` 保留 `indicatorAnimator`，展开 / 收起按当前高度动画到目标（展开 `R.dimen.indicator_height`、收起 0）；`EditorTabIndicator.show()` 在标题非空时先展开指示器（位于 session 复用判断之前），`sync()` 对清单页调用收起；`EditorTabIndicator` 仍只接受当前可见页签的标题发射。
+- **单文件预览工程 libs（#282）**：单文件预览通过 `project_dir_key` 携带工程目录，`h.i()` 的 `LuaDexLoader` 扫描 `<工程目录>/libs` 下 dex / jar / so；仅影响单文件 `.lua` 预览的 libs 加载，不改变页面预览 / 打包流程。
+- **块注释高亮（#284）**：`--[=*[...]=*]` 等号数量必须开闭一致，未闭合 / 等号不一致时按注释延续到文件末尾；只影响编辑器语法着色，不改变 Lua 运行行为；`STYLE_COMMENT` 仅作用于注释区域。
+- **关于页 / 本地文档（#287–#289）**：关于入口只在“我的”页（设置中不再有“其它”分类）；分享当前安装包复制到 `cache/share/FusionApp-<versionName>.apk`，分享的是当前安装的 APK；QQ 群入口只检测常见 QQ 包名，未安装时仅提示；作者 QQ 仅复制到剪贴板；用户协议 / 隐私政策 / 开源相关为本地 HTML，离线 WebView 不加载网络、http/https 外链交系统浏览器；关于页与协议 / 隐私页底部版权文案已移除（稳定 ID 保留空字符串）。
+- **底部弹窗统一（#290）**：旧 `BottomActionDialog` 公开 API 保留但内部重写为打包配置样式；布局大量重写但保留 `dialog_base` 的 `dialog_content` / `dialog_message` / `dialog_recycler_view` / `button_bar` / `negative_btn` / `positive_btn` / `check_view` / `icon` / `dialog_close` / `title` / `subtitle` ID；删除 `dialog_project_add_page.xml` 与 `ic_bottom_sheet_dialog_bg.xml`（旧调用已迁走）；`ui/e/l,m,o,r,s` 及旧 lambda 类改由源码提供（jar 已剥离，`compiled-classes.txt` 532 类，jar 10,164 条目 / 10,742,839B）；输入弹窗自动聚焦依赖延迟 200ms，个别慢设备可能需要再点一次输入框。
