@@ -29,7 +29,7 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 > 📌 本仓库仅用于学习、研究 Android 逆向与工程重建，请勿用于商业分发。详见[声明与致谢](#-声明与致谢)。
 
-> **版本提示**：`main` 为 **3.0.0（MD3）**；GitHub 上最新已发布的 Release 仍是 `v2.1.15-r45`（2.1.15）。**3.0.0 尚未发布 Release**，可在本地自行构建。旧版 main 归档在 `archive/main-2.1.15`。
+> **版本提示**：`main` 为 **3.0.0（MD3）**，最新 Release 为 `v3.0.0-r46`（3.0.0 / versionCode 60）；上一版 `v2.1.15-r45`（2.1.15，MD2 主线）保留作历史版本。旧版 main 归档在 `archive/main-2.1.15`。
 
 ---
 
@@ -50,12 +50,13 @@ FusionApp 是一款运行在 Android 手机上的 **Lua 应用开发 IDE**：在
 
 ## 📥 下载与安装
 
-- **当前源码版本**：`3.0.0` / versionCode 60（`main`，MD3 主线，尚未发布 Release）
-- **最新已发布 Release**：`v2.1.15-r45`（2.1.15 / versionCode 55，旧 MD2 主线）
+- **当前版本**：`3.0.0` / versionCode 60（`main`，MD3 主线）
+- **最新 Release**：`v3.0.0-r46` — `FusionApp-3.0.0-r46-arm64.apk`，30,287,926 字节，SHA-256 `be5564cb831e8772b398c15c962c979c1ade67da58214c6d609d0ca2bffd8368`
+- **上一 Release**：`v2.1.15-r45`（2.1.15 / versionCode 55，旧 MD2 主线）
 - Releases 页面：<https://github.com/BBQshine/FusionApp/releases>
 - 历史版本 APK、大小、SHA-256 与 tag 对照见 [docs/RELEASES.md](docs/RELEASES.md)
 
-安装要求：Android 6.0（API 23）及以上。本仓库签名与官方不同，**无法覆盖安装官方 FusionApp**（如已安装官方版请先卸载）；可覆盖安装本仓库此前的同签名版本（versionCode 更高时）。需要 3.0.0 可本地构建（见下文「构建」），或等待后续 Release。
+安装要求：Android 6.0（API 23）及以上。本仓库签名与官方不同，**无法覆盖安装官方 FusionApp**（如已安装官方版请先卸载）；可覆盖安装本仓库此前的同签名版本（versionCode 更高时）。需要 3.0.0 可直接下载最新 Release（`v3.0.0-r46`）或本地构建（见下文「构建」）。
 
 ---
 
