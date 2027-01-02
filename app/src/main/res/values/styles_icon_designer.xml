@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 图标设计器：以主题叠加的方式切换 MaterialButton / Chip 的 M3 样式变体 -->
+    <style name="IconDesignerOverlay_TonalButton">
+        <item name="materialButtonStyle">@style/Widget.Material3.Button.TonalButton</item>
+    </style>
+
+    <style name="IconDesignerOverlay_OutlinedButton">
+        <item name="materialButtonStyle">@style/Widget.Material3.Button.OutlinedButton</item>
+    </style>
+
+    <style name="IconDesignerOverlay_TextButton">
+        <item name="materialButtonStyle">@style/Widget.Material3.Button.TextButton</item>
+    </style>
+
+    <style name="IconDesignerOverlay_IconButton">
+        <item name="materialButtonStyle">@style/Widget.Material3.Button.IconButton</item>
+    </style>
+
+    <style name="IconDesignerOverlay_FilterChip">
+        <item name="chipStyle">@style/Widget.Material3.Chip.Filter</item>
+    </style>
+</resources>

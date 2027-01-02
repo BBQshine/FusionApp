@@ -94,7 +94,16 @@ public final class ProjectBuildUi {
                     "打包成功后自动拉起系统安装器"}
     };
 
+    private static final String PAGE_GUARD_SUMMARY =
+            "为每个页面注入包名校验（需开启加密 Lua）";
+    private static final String PAGE_GUARD_DISABLED = "需先开启「加密 Lua」";
+    private static final String DEX_REPARTITION_SUMMARY =
+            "把多个 DEX（含模板 classes.dex）重新分配，每个最多 65536 个方法；仅一个 classes.dex 时不执行";
+    private static final String DEX_REPARTITION_DISABLED = "需先开启「DEX 迁移」";
+
     private static ProjectBuildUi sBuilding;
+    /** Config sheet instance waiting to be reopened after returning from the signing screen. */
+    private static ProjectBuildUi sPendingSigningReturn;
 
     private final EditorActivity activity;
     private final g projectInfo;
@@ -103,9 +112,28 @@ public final class ProjectBuildUi {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<String> logLines = new ArrayList<>();
     private final List<OptionRow> optionRows = new ArrayList<>();
+    /** Incrementally built log spans; rebuilt only when the log dialog view is (re)created. */
+    private final SpannableStringBuilder logText = new SpannableStringBuilder();
+    private int renderedLogLines;
+    private boolean logRefreshScheduled;
+    private final Runnable logRefreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            logRefreshScheduled = false;
+            renderLog();
+            updateProgressView();
+        }
+    };
 
     private BottomSheetDialog configDialog;
     private BottomSheetDialog logDialog;
+    private TextView logTextView;
+    private NestedScrollView logScrollView;
+    private ProgressBar logProgressBar;
+    private TextView logStatusView;
+    private MaterialButton logSecondaryButton;
+    private MaterialButton logShareButton;
+    private MaterialButton logPrimaryButton;
     private NestedScrollView pendingLogScrollView;
     private ViewTreeObserver.OnPreDrawListener pendingLogScrollListener;
     private boolean logFollowTail;
@@ -155,6 +183,36 @@ public final class ProjectBuildUi {
         }
         ProjectBuildConfig config = ProjectBuildConfig.loadOrCreate(activity, projectInfo.j());
         new ProjectBuildUi(activity, projectInfo, config).showConfigDialog();
+    }
+
+    /**
+     * Called from {@code EditorActivity.onResume()}: if the sheet was dismissed to open
+     * the signing-key screen, reopen it so the refreshed signing summary is shown.
+     */
+    public static void onHostResume(EditorActivity activity) {
+        ProjectBuildUi pending = sPendingSigningReturn;
+        if (pending == null) {
+            return;
+        }
+        if (pending.activity != activity || activity.isFinishing()
+                || activity.isDestroyed()) {
+            sPendingSigningReturn = null;
+            return;
+        }
+        sPendingSigningReturn = null;
+        if (sBuilding != null) {
+            return;
+        }
+        if (pending.configDialog == null || !pending.configDialog.isShowing()) {
+            pending.showConfigDialog();
+        }
+    }
+
+    /** Drop the pending reopen reference when the host editor is destroyed. */
+    public static void onHostDestroyed(EditorActivity activity) {
+        if (sPendingSigningReturn != null && sPendingSigningReturn.activity == activity) {
+            sPendingSigningReturn = null;
+        }
     }
 
     private void loadColors(View root) {
@@ -421,11 +479,19 @@ public final class ProjectBuildUi {
                     if (!row.row.isEnabled()) {
                         return;
                     }
-                    row.toggle.setChecked(!row.toggle.isChecked());
-                    config.set(key, row.toggle.isChecked());
+                    boolean target = !row.toggle.isChecked();
+                    ProjectBuildConfig backup = config.copy();
+                    config.set(key, target);
                     if (!config.save(projectDir)) {
-                        Toast.makeText(activity, "保存当前项目的打包配置失败", Toast.LENGTH_SHORT).show();
+                        // 保存失败时回滚内存配置与开关状态（含 DEX 迁移联动的 DEX 重新划分）。
+                        restoreConfig(config, backup);
+                        row.toggle.setChecked(config.get(key));
+                        refreshDependency();
+                        Toast.makeText(activity, "保存当前项目的打包配置失败",
+                                Toast.LENGTH_SHORT).show();
+                        return;
                     }
+                    row.toggle.setChecked(target);
                     if (ProjectBuildConfig.KEY_ENCRYPT_LUA.equals(key)
                             || ProjectBuildConfig.KEY_DEX_MIGRATION.equals(key)
                             || ProjectBuildConfig.KEY_DEX_REPARTITION.equals(key)) {
@@ -438,18 +504,34 @@ public final class ProjectBuildUi {
         }
     }
 
+    private static void restoreConfig(ProjectBuildConfig target, ProjectBuildConfig source) {
+        target.encryptionLua = source.encryptionLua;
+        target.pagePackageGuard = source.pagePackageGuard;
+        target.configJsonBase64 = source.configJsonBase64;
+        target.appThemeJsonBase64 = source.appThemeJsonBase64;
+        target.resourceCleanup = source.resourceCleanup;
+        target.apkPerformanceOptimize = source.apkPerformanceOptimize;
+        target.dexMigration = source.dexMigration;
+        target.dexRepartition = source.dexRepartition;
+        target.luaToSo = source.luaToSo;
+        target.autoInstall = source.autoInstall;
+    }
+
     private void refreshDependency() {
         if (guardRow != null) {
-            setOptionEnabled(guardRow, config.encryptionLua);
+            boolean enabled = config.encryptionLua;
+            setOptionEnabled(guardRow, enabled);
+            // 依赖关闭时开关显示为未选中（与「打包配置」摘要一致），保存的勾选值保留并在重新开启后恢复。
+            guardRow.toggle.setChecked(enabled && config.pagePackageGuard);
+            guardRow.summary.setText(enabled ? PAGE_GUARD_SUMMARY : PAGE_GUARD_DISABLED);
         }
         if (repartitionRow != null) {
             // DEX 重新划分 is only available when DEX 迁移 is enabled.
             boolean enabled = config.dexMigration;
             setOptionEnabled(repartitionRow, enabled);
-            repartitionRow.toggle.setChecked(config.dexRepartition);
+            repartitionRow.toggle.setChecked(enabled && config.dexRepartition);
             repartitionRow.summary.setText(enabled
-                    ? "把多个 DEX（含模板 classes.dex）重新分配，每个最多 65536 个方法；仅一个 classes.dex 时不执行"
-                    : "需先开启「DEX 迁移」");
+                    ? DEX_REPARTITION_SUMMARY : DEX_REPARTITION_DISABLED);
         }
     }
 
@@ -481,6 +563,7 @@ public final class ProjectBuildUi {
         signingRow.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sPendingSigningReturn = ProjectBuildUi.this;
                 if (configDialog != null) {
                     configDialog.dismiss();
                 }
@@ -684,6 +767,9 @@ public final class ProjectBuildUi {
         ProjectBuildConfig.clearActive();
         ProjectBuildEvents.clearSink();
         sBuilding = null;
+        mainHandler.removeCallbacks(logRefreshRunnable);
+        logRefreshScheduled = false;
+        updateProgressView();
         updateLogFooter();
         renderLog();
         if (ok && buildSnapshot != null && buildSnapshot.autoInstall) {
@@ -743,20 +829,27 @@ public final class ProjectBuildUi {
         loadColors(root);
         sizeSheet(root, 0.79f);
         ((TextView) root.findViewById(R.id.build_log_subtitle)).setText(subtitle());
-        styleButton((MaterialButton) root.findViewById(R.id.build_log_secondary),
-                colorCard, colorTextPrimary);
-        styleButton((MaterialButton) root.findViewById(R.id.build_log_share),
-                colorCard, colorTextPrimary);
-        styleButton((MaterialButton) root.findViewById(R.id.build_log_primary),
-                colorAccent, onAccentColor());
+        logTextView = (TextView) root.findViewById(R.id.build_log_text);
+        logScrollView = (NestedScrollView) root.findViewById(R.id.build_log_scroll);
+        logProgressBar = (ProgressBar) root.findViewById(R.id.build_log_progress);
+        logStatusView = (TextView) root.findViewById(R.id.build_log_status);
+        logSecondaryButton = (MaterialButton) root.findViewById(R.id.build_log_secondary);
+        logShareButton = (MaterialButton) root.findViewById(R.id.build_log_share);
+        logPrimaryButton = (MaterialButton) root.findViewById(R.id.build_log_primary);
+        styleButton(logSecondaryButton, colorCard, colorTextPrimary);
+        styleButton(logShareButton, colorCard, colorTextPrimary);
+        styleButton(logPrimaryButton, colorAccent, onAccentColor());
         MaterialButton saveLog = (MaterialButton) root.findViewById(R.id.build_log_save_log);
         if (saveLog != null) {
             saveLog.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
             saveLog.setTextColor(colorAccent);
         }
-        NestedScrollView scroll = (NestedScrollView) root.findViewById(R.id.build_log_scroll);
+        NestedScrollView scroll = logScrollView;
         scroll.setBackground(rounded(colorCard, 18));
         installLogFollowTracking(root, scroll);
+        // 新视图从完整日志构建一次 span，后续只做增量追加。
+        logText.clear();
+        renderedLogLines = 0;
         root.findViewById(R.id.build_log_secondary).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -812,9 +905,20 @@ public final class ProjectBuildUi {
             @Override
             public void onDismiss(android.content.DialogInterface dialog) {
                 cancelPendingLogScroll();
+                mainHandler.removeCallbacks(logRefreshRunnable);
+                logRefreshScheduled = false;
                 logFollowTail = false;
                 logScrollingProgrammatically = false;
                 logDialog = null;
+                logTextView = null;
+                logScrollView = null;
+                logProgressBar = null;
+                logStatusView = null;
+                logSecondaryButton = null;
+                logShareButton = null;
+                logPrimaryButton = null;
+                logText.clear();
+                renderedLogLines = 0;
             }
         });
         logDialog.show();
@@ -827,10 +931,10 @@ public final class ProjectBuildUi {
         if (logDialog == null) {
             return;
         }
-        TextView status = (TextView) logDialog.findViewById(R.id.build_log_status);
-        MaterialButton secondary = (MaterialButton) logDialog.findViewById(R.id.build_log_secondary);
-        MaterialButton share = (MaterialButton) logDialog.findViewById(R.id.build_log_share);
-        MaterialButton primary = (MaterialButton) logDialog.findViewById(R.id.build_log_primary);
+        TextView status = logStatusView;
+        MaterialButton secondary = logSecondaryButton;
+        MaterialButton share = logShareButton;
+        MaterialButton primary = logPrimaryButton;
         if (status == null || secondary == null || share == null || primary == null) {
             return;
         }
@@ -871,7 +975,7 @@ public final class ProjectBuildUi {
         status.setText(statusText);
         status.setTextColor(statusColor);
         status.setBackground(rounded(ColorUtils.setAlphaComponent(statusColor, 38), 20));
-        ProgressBar progress = (ProgressBar) logDialog.findViewById(R.id.build_log_progress);
+        ProgressBar progress = logProgressBar;
         if (progress != null) {
             progress.setProgress(Math.max(0, Math.min(100, buildProgress)));
             progress.setProgressTintList(ColorStateList.valueOf(statusColor));
@@ -887,8 +991,16 @@ public final class ProjectBuildUi {
         }
         logLines.add(line);
         advanceProgress(line);
-        renderLog();
-        updateProgressView();
+        scheduleLogRefresh();
+    }
+
+    /** 合并同一帧内的多行日志，避免每来一行就重建并重排整段文本。 */
+    private void scheduleLogRefresh() {
+        if (logRefreshScheduled) {
+            return;
+        }
+        logRefreshScheduled = true;
+        mainHandler.post(logRefreshRunnable);
     }
 
     /** Advances the progress by log milestone; it never moves backwards. */
@@ -944,16 +1056,12 @@ public final class ProjectBuildUi {
         if (logDialog == null) {
             return;
         }
-        ProgressBar bar = (ProgressBar) logDialog.findViewById(R.id.build_log_progress);
-        if (bar != null) {
-            bar.setProgress(Math.max(0, Math.min(100, buildProgress)));
+        if (logProgressBar != null) {
+            logProgressBar.setProgress(Math.max(0, Math.min(100, buildProgress)));
         }
-        if (building) {
-            TextView status = (TextView) logDialog.findViewById(R.id.build_log_status);
-            if (status != null) {
-                status.setText(buildProgress > 0
-                        ? "打包中 " + buildProgress + "%" : "打包中…");
-            }
+        if (building && logStatusView != null) {
+            logStatusView.setText(buildProgress > 0
+                    ? "打包中 " + buildProgress + "%" : "打包中…");
         }
     }
 
@@ -997,50 +1105,61 @@ public final class ProjectBuildUi {
         }
     }
 
-    private void renderLog() {
-        if (logDialog == null) {
-            return;
+    /** 只把尚未渲染的日志行追加进持久化 SpannableStringBuilder，避免每次重扫全部日志。 */
+    private boolean appendPendingLogLines() {
+        int total = logLines.size();
+        if (renderedLogLines >= total) {
+            return false;
         }
-        final TextView view = (TextView) logDialog.findViewById(R.id.build_log_text);
-        final NestedScrollView scroll =
-                (NestedScrollView) logDialog.findViewById(R.id.build_log_scroll);
-        if (view == null || scroll == null) {
-            return;
-        }
-        SpannableStringBuilder text = new SpannableStringBuilder();
-        for (String line : logLines) {
-            int start = text.length();
-            text.append(line).append('\n');
-            int end = text.length();
+        for (int i = renderedLogLines; i < total; i++) {
+            String line = logLines.get(i);
+            int start = logText.length();
+            logText.append(line).append('\n');
+            int end = logText.length();
             if (line.startsWith("▶")) {
-                text.setSpan(new ForegroundColorSpan(colorAccent), start, end,
+                logText.setSpan(new ForegroundColorSpan(colorAccent), start, end,
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                text.setSpan(new StyleSpan(Typeface.BOLD), start, end,
+                logText.setSpan(new StyleSpan(Typeface.BOLD), start, end,
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
             } else if (line.startsWith("[")) {
                 int close = line.indexOf(']');
                 if (close > 0) {
-                    text.setSpan(new ForegroundColorSpan(colorAccent), start, start + close + 1,
+                    logText.setSpan(new ForegroundColorSpan(colorAccent), start, start + close + 1,
                             Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    text.setSpan(new StyleSpan(Typeface.BOLD), start, start + close + 1,
+                    logText.setSpan(new StyleSpan(Typeface.BOLD), start, start + close + 1,
                             Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
             } else if (line.startsWith("打包成功")) {
-                text.setSpan(new ForegroundColorSpan(Color.rgb(67, 160, 71)), start, end,
+                logText.setSpan(new ForegroundColorSpan(Color.rgb(67, 160, 71)), start, end,
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                text.setSpan(new StyleSpan(Typeface.BOLD), start, end,
+                logText.setSpan(new StyleSpan(Typeface.BOLD), start, end,
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
             } else if (line.startsWith("打包失败") || line.contains("失败：")) {
-                text.setSpan(new ForegroundColorSpan(Color.rgb(229, 57, 53)), start, end,
+                logText.setSpan(new ForegroundColorSpan(Color.rgb(229, 57, 53)), start, end,
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
             } else if (line.startsWith("打包配置：")) {
-                text.setSpan(new StyleSpan(Typeface.BOLD), start, end,
+                logText.setSpan(new StyleSpan(Typeface.BOLD), start, end,
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
-        view.setText(text);
+        renderedLogLines = total;
+        return true;
+    }
+
+    private void renderLog() {
+        if (logDialog == null || logTextView == null || logScrollView == null) {
+            return;
+        }
+        boolean changed = appendPendingLogLines();
+        if (!changed && logTextView.getText().length() == logText.length()) {
+            if (logFollowTail) {
+                scrollLogToEndAfterLayout(logScrollView);
+            }
+            return;
+        }
+        logTextView.setText(new SpannableStringBuilder(logText));
         if (logFollowTail) {
-            scrollLogToEndAfterLayout(scroll);
+            scrollLogToEndAfterLayout(logScrollView);
         }
     }
 

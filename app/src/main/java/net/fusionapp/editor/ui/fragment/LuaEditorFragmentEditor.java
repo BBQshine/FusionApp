@@ -15,6 +15,7 @@ import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyEvent;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -22,6 +23,7 @@ import android.view.MenuItem;
 import android.view.SubMenu;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -30,6 +32,7 @@ import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.view.menu.MenuBuilder;
 import androidx.appcompat.view.menu.MenuPopupHelper;
 import androidx.appcompat.widget.PopupMenu;
@@ -41,6 +44,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
 import com.androlua.LuaDexLoader;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -583,6 +587,8 @@ public class LuaEditorFragmentEditor extends s {
             net.fusionapp.g.p.c(requireActivity(), R.string.message_no_result);
         } else {
             progressBar.setVisibility(8);
+            // 分析完成：移除加载进度条外层的自定义卡片，否则会残留一条空白横条占位。
+            sVar.clearCustomView();
             sVar.H(R.string.title_analysis_result);
             java.util.Arrays.sort(strArr);
             r0(sVar, strArr);
@@ -910,19 +916,127 @@ public class LuaEditorFragmentEditor extends s {
         List<String> b2 = net.fusionapp.data.a.b(strArr);
         sVar.V(-1);
         sVar.Q(b2);
+        addImportAnalysisActions(sVar);
         sVar.E(R.string.action_import, new DialogInterface.OnClickListener() { // from class: net.fusionapp.editor.ui.fragment.a
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i2) {
                 LuaEditorFragmentEditor.this.b0(sVar, dialogInterface, i2);
             }
         });
-        sVar.B(android.R.string.copy, new DialogInterface.OnClickListener() { // from class: net.fusionapp.editor.ui.fragment.c
+        // 使用应用内中文文案，避免系统语言为英文时显示系统自带的 “COPY”。
+        sVar.B(R.string.analysis_copy, new DialogInterface.OnClickListener() { // from class: net.fusionapp.editor.ui.fragment.c
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i2) {
                 LuaEditorFragmentEditor.this.d0(sVar, dialogInterface, i2);
             }
         });
         sVar.show();
+    }
+
+    /** 待导入类列表上方的“全选 / 取消全选”操作行，与列表勾选状态实时同步。 */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void addImportAnalysisActions(final net.fusionapp.ui.e.s dialog) {
+        final net.fusionapp.ui.adapter.b adapter = dialog.N();
+        RecyclerView list = dialog.i();
+        if (adapter == null || list == null || !(list.getParent() instanceof LinearLayout)) {
+            return;
+        }
+        Context context = requireContext();
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+
+        final MaterialButton selectAll = new MaterialButton(new ContextThemeWrapper(
+                context, R.style.FusionOverlay_TextButton));
+        selectAll.setText(R.string.analysis_select_all);
+        selectAll.setAllCaps(false);
+        selectAll.setTextSize(14f);
+        selectAll.setInsetTop(0);
+        selectAll.setInsetBottom(0);
+        selectAll.setMinWidth(0);
+        selectAll.setMinimumWidth(0);
+
+        final MaterialButton clearAll = new MaterialButton(new ContextThemeWrapper(
+                context, R.style.FusionOverlay_TextButton));
+        clearAll.setText(R.string.analysis_clear_all);
+        clearAll.setAllCaps(false);
+        clearAll.setTextSize(14f);
+        clearAll.setInsetTop(0);
+        clearAll.setInsetBottom(0);
+        clearAll.setMinWidth(0);
+        clearAll.setMinimumWidth(0);
+
+        LinearLayout.LayoutParams buttonLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        row.addView(selectAll, buttonLp);
+        row.addView(clearAll, new LinearLayout.LayoutParams(buttonLp));
+
+        LinearLayout content = (LinearLayout) list.getParent();
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowLp.bottomMargin = Math.round(4f * context.getResources().getDisplayMetrics().density);
+        content.addView(row, content.indexOfChild(list), rowLp);
+
+        final Runnable updateStates = new Runnable() {
+            @Override
+            public void run() {
+                int total = adapter.getItemCount();
+                int selected = adapter.d0() == null ? 0 : adapter.d0().size();
+                selectAll.setEnabled(selected < total);
+                clearAll.setEnabled(selected > 0);
+            }
+        };
+        selectAll.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                List<String> all = new ArrayList<>(adapter.u());
+                adapter.m0(all);
+                updateStates.run();
+            }
+        });
+        clearAll.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                List<String> remain = new ArrayList<>();
+                for (Object item : new ArrayList(adapter.u())) {
+                    if (adapter.f0(item)) {
+                        remain.add((String) item);
+                    }
+                }
+                adapter.m0(remain);
+                updateStates.run();
+            }
+        });
+        // 单项点击由适配器内部直接改勾选集合，不触发数据通知；
+        // 在每次绘制前对比选中数量，保证按钮可用态与列表勾选实时一致。
+        final ViewTreeObserver.OnPreDrawListener selectionSync =
+                new ViewTreeObserver.OnPreDrawListener() {
+                    private int lastSelected = -2;
+
+                    @Override
+                    public boolean onPreDraw() {
+                        int selected = adapter.d0() == null ? 0 : adapter.d0().size();
+                        if (selected != lastSelected) {
+                            lastSelected = selected;
+                            updateStates.run();
+                        }
+                        return true;
+                    }
+                };
+        list.getViewTreeObserver().addOnPreDrawListener(selectionSync);
+        list.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                if (v.getViewTreeObserver().isAlive()) {
+                    v.getViewTreeObserver().removeOnPreDrawListener(selectionSync);
+                }
+            }
+        });
+        updateStates.run();
     }
 
     private void s0() {

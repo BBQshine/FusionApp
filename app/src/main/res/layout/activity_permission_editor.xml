@@ -2,7 +2,7 @@
 <androidx.drawerlayout.widget.DrawerLayout android:id="@+id/permission_drawer" android:layout_width="fill_parent" android:layout_height="fill_parent" android:background="@color/windowBackground"
   xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent">
-        <com.google.android.material.appbar.AppBarLayout android:background="@color/colorPrimaryDark" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <com.google.android.material.appbar.AppBarLayout android:background="@color/colorPrimaryDark" android:layout_width="fill_parent" android:layout_height="wrap_content" app:liftOnScroll="false">
             <com.google.android.material.appbar.MaterialToolbar android:theme="@style/Toolbar.ManifestPreset" android:id="@id/toolbar" android:layout_width="fill_parent" android:layout_height="wrap_content" app:title="Mainfest预设" />
         </com.google.android.material.appbar.AppBarLayout>
         <FrameLayout android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0">

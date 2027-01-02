@@ -19,6 +19,7 @@ import androidx.viewpager.widget.ViewPager;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.google.gson.e;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import net.fusionapp.R;
 import net.fusionapp.core.config.AppConfig;
@@ -93,19 +94,35 @@ public final class d extends s {
         });
         this.p = (ImageView) view.findViewById(R.id.icon);
         view.findViewById(R.id.icon_parent).setOnClickListener(clicked -> showIconSourceDialog());
+        View saveButton = view.findViewById(R.id.save_changes_button);
+        if (saveButton != null) {
+            saveButton.setOnClickListener(clicked -> saveChanges());
+        }
         this.t();
     }
 
+    private boolean hasCustomIcon() {
+        File icon = this.d != null ? this.d.d() : null;
+        return icon != null && icon.exists();
+    }
+
     private void showIconSourceDialog() {
+        final List<String> options = new java.util.ArrayList<>();
+        options.add(getString(R.string.title_icon_designer));
+        options.add(getString(R.string.gallery));
+        final boolean canRemove = hasCustomIcon();
+        if (canRemove) {
+            options.add(getString(R.string.title_remove_icon));
+        }
         final net.fusionapp.ui.e.s dialog = new net.fusionapp.ui.e.s(requireActivity());
         dialog.H(R.string.title_from_where);
-        dialog.Q(Arrays.asList(
-                getString(R.string.title_icon_designer),
-                getString(R.string.gallery)));
+        dialog.Q(options);
         dialog.U((adapter, clicked, position) -> {
             dialog.dismiss();
             if (position == 1) {
                 net.fusionapp.g.m.b(this, 2, 1);
+            } else if (position == 2 && canRemove) {
+                confirmRemoveIcon();
             } else {
                 Intent intent = new Intent();
                 intent.setClass(requireContext(), IconDesignerActivity.class);
@@ -113,6 +130,43 @@ public final class d extends s {
             }
         });
         dialog.show();
+    }
+
+    /** 删除项目自定义图标（icon.png），恢复默认图标并刷新首页 / 预览缓存 */
+    private void confirmRemoveIcon() {
+        if (!hasCustomIcon()) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(requireActivity())
+                .setTitle(R.string.title_remove_icon)
+                .setMessage(R.string.message_remove_icon)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (dialog, which) -> removeIcon())
+                .show();
+    }
+
+    private void removeIcon() {
+        File icon = this.d != null ? this.d.d() : null;
+        if (icon == null || !icon.exists()) {
+            return;
+        }
+        boolean deleted;
+        try {
+            deleted = icon.delete();
+        } catch (Exception error) {
+            deleted = false;
+        }
+        if (!deleted) {
+            net.fusionapp.g.p.e(requireContext(), "删除图标失败", 0);
+            return;
+        }
+        if (this.p != null) {
+            this.p.setImageDrawable(null);
+        }
+        net.fusionapp.g.f.a(requireContext());
+        this.t();
+        ProjectListRefresh.refreshHome();
+        net.fusionapp.g.p.c(requireActivity(), R.string.icon_removed);
     }
 
     private void t() {
@@ -132,12 +186,29 @@ public final class d extends s {
 
     private void u() {
         AppConfig config = Objects.requireNonNull(this.l);
-        config.setName(Objects.requireNonNull(this.e).getText().toString());
-        config.setPackageName(Objects.requireNonNull(this.f).getText().toString());
-        config.setVersionName(Objects.requireNonNull(this.g).getText().toString());
-        config.setVersionCode(Integer.parseInt(
-                Objects.requireNonNull(this.h).getText().toString()));
+        config.setName(Objects.requireNonNull(this.e).getText().toString().trim());
+        config.setPackageName(Objects.requireNonNull(this.f).getText().toString().trim());
+        config.setVersionName(Objects.requireNonNull(this.g).getText().toString().trim());
+        String codeText = Objects.requireNonNull(this.h).getText().toString().trim();
+        if (!codeText.isEmpty()) {
+            try {
+                config.setVersionCode(Integer.parseInt(codeText));
+            } catch (NumberFormatException ignored) {
+                // 输入非数字时保留原版本号，避免保存时崩溃
+            }
+        }
         ProjectManifestSync.sync(Objects.requireNonNull(this.d).j(), this.l);
+    }
+
+    /** 保存按钮 / 菜单共用入口：同步 Manifest 并立即写回 app.json，失败时提示而不崩溃 */
+    private void saveChanges() {
+        try {
+            this.u();
+            this.v();
+            net.fusionapp.g.p.c(requireActivity(), R.string.save_success);
+        } catch (Exception error) {
+            net.fusionapp.g.p.e(requireContext(), error.toString(), 0);
+        }
     }
 
     private void v() {
@@ -236,6 +307,7 @@ public final class d extends s {
         File icon = this.d != null ? this.d.d() : null;
         org.apache.commons.io.b.g(source, icon);
         this.t();
+        ProjectListRefresh.refreshHome();
     }
 
     @Override
@@ -277,8 +349,7 @@ public final class d extends s {
     public boolean onOptionsItemSelected(MenuItem item) {
         Objects.requireNonNull(item, "item");
         if (item.getItemId() == R.id.save) {
-            this.u();
-            net.fusionapp.g.p.c(requireActivity(), R.string.save_success);
+            this.saveChanges();
         }
         return super.onOptionsItemSelected(item);
     }

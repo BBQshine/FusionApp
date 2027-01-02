@@ -2,7 +2,6 @@ package com.icon.designer;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.PorterDuff;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,8 +16,9 @@ import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
+
+import com.google.android.material.progressindicator.CircularProgressIndicator;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +79,7 @@ public class IconBrowserPanel extends LinearLayout {
 
     private final int primary;
     private final int chipBg;
+    private final int onPrimary;
     private final int textColor;
     private final int textSecondary;
     private final int surface;
@@ -123,7 +124,7 @@ public class IconBrowserPanel extends LinearLayout {
 
     private EditText search;
     private TextView statusView;
-    private ProgressBar progressBar;
+    private View progressBar;
 
     private GridView localGrid;
     private GridView netGrid;
@@ -149,6 +150,7 @@ public class IconBrowserPanel extends LinearLayout {
 
         primary = theme.primary;
         chipBg = theme.chip;
+        onPrimary = theme.onPrimary;
         textColor = theme.text;
         textSecondary = theme.textSecondary;
         surface = theme.surface;
@@ -170,7 +172,7 @@ public class IconBrowserPanel extends LinearLayout {
         search.setTextColor(textColor);
         search.setHintTextColor(hint);
         search.setBackgroundDrawable(fieldBox());
-        search.setPadding(dp(12), dp(10), dp(12), dp(10));
+        search.setPadding(dp(18), dp(11), dp(18), dp(11));
 
         addView(search, lpMatchWrap());
 
@@ -263,13 +265,10 @@ public class IconBrowserPanel extends LinearLayout {
                         FrameLayout.LayoutParams.MATCH_PARENT));
 
         // 加载进度条
-        progressBar = new ProgressBar(context);
-        progressBar.setIndeterminate(true);
-        progressBar.setVisibility(View.GONE);
-
-        if (progressBar.getIndeterminateDrawable() != null) {
-            progressBar.getIndeterminateDrawable().setColorFilter(primary, PorterDuff.Mode.SRC_IN);
-        }
+        CircularProgressIndicator indicator = new CircularProgressIndicator(context);
+        indicator.setIndeterminate(true);
+        indicator.setVisibility(View.GONE);
+        progressBar = indicator;
 
         FrameLayout.LayoutParams pgLp =
                 new FrameLayout.LayoutParams(
@@ -663,7 +662,7 @@ public class IconBrowserPanel extends LinearLayout {
 
         chip.setBackground(background);
 
-        chip.setTextColor(selected ? Color.WHITE : textSecondary);
+        chip.setTextColor(selected ? onPrimary : textSecondary);
 
         // 点击分类后更新筛选条件
         chip.setOnClickListener(
@@ -761,9 +760,7 @@ public class IconBrowserPanel extends LinearLayout {
 
         drawable.setColor(field);
 
-        drawable.setCornerRadius(dp(8));
-
-        drawable.setStroke(dp(1), lineColor);
+        drawable.setCornerRadius(dp(24));
 
         return drawable;
     }

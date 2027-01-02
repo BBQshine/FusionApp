@@ -11,15 +11,26 @@
         android:id="@+id/settings_search_input"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_settings_search_input"
+        android:drawableStart="@drawable/ic_search_24"
+        android:drawablePadding="12.0dip"
         android:hint="搜索设置"
         android:imeOptions="actionSearch"
         android:inputType="text"
         android:maxLines="1"
+        android:paddingStart="16.0dip"
+        android:paddingTop="14.0dip"
+        android:paddingEnd="16.0dip"
+        android:paddingBottom="14.0dip"
+        android:textColor="@color/textColorPrimary"
+        android:textColorHint="@color/textColorSecondary"
         android:textSize="16.0sp" />
 
     <ListView
         android:id="@+id/settings_search_list"
         android:layout_width="match_parent"
         android:layout_height="300.0dip"
-        android:layout_marginTop="8.0dip" />
+        android:layout_marginTop="8.0dip"
+        android:divider="@null"
+        android:dividerHeight="0.0dip" />
 </LinearLayout>

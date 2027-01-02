@@ -762,4 +762,12 @@ MD5：%s"</string>
     <string name="qq_join_failed">未能调用QQ加群，请打开QQ手动搜索群号：568348308</string>
     <string name="author_qq_copied">已复制作者QQ号：3052673198</string>
     <string name="author_qq_format">作者QQ号：3052673198</string>
+    <string name="analysis_select_all">全选</string>
+    <string name="analysis_clear_all">取消全选</string>
+    <string name="analysis_copy">复制</string>
+    <string name="mine_section_create">创作工具</string>
+    <string name="mine_section_apps">应用与设置</string>
+    <string name="title_remove_icon">删除图标</string>
+    <string name="message_remove_icon">删除后应用将恢复为默认图标，确定删除吗？</string>
+    <string name="icon_removed">已删除图标</string>
 </resources>

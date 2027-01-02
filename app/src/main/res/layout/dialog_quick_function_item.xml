@@ -16,17 +16,10 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/quick_function_input_layout"
-            style="@style/Widget.Material3.TextInputLayout.FilledBox"
+            style="@style/Widget.Fusion.OutlinedInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="标题"
-            app:boxBackgroundColor="@color/windowBackground"
-            app:boxCornerRadiusBottomEnd="12.0dip"
-            app:boxCornerRadiusBottomStart="12.0dip"
-            app:boxCornerRadiusTopEnd="12.0dip"
-            app:boxCornerRadiusTopStart="12.0dip"
-            app:boxStrokeWidth="0.0dip"
-            app:boxStrokeWidthFocused="0.0dip">
+            android:hint="标题">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/quick_function_input"
@@ -36,7 +29,8 @@
                 android:inputType="textNoSuggestions|textVisiblePassword"
                 android:maxLength="64"
                 android:singleLine="true"
-                android:textSize="17.0sp" />
+                android:textSize="16sp" 
+            android:textColor="@color/textColorPrimary" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <TextView

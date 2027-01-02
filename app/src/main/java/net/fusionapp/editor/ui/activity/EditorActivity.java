@@ -331,6 +331,7 @@ public final class EditorActivity extends net.fusionapp.a
 
     @Override
     protected void onDestroy() {
+        ProjectBuildUi.onHostDestroyed(this);
         Fragment current = x();
         if (current != null) {
             try {
@@ -436,6 +437,13 @@ public final class EditorActivity extends net.fusionapp.a
         v.a(this);
         Objects.requireNonNull(this.d).close();
         return true;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 从签名密钥页返回时重新打开打包配置，刷新签名摘要。
+        ProjectBuildUi.onHostResume(this);
     }
 
     @Override

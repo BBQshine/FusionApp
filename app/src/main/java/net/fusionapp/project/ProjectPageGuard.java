@@ -67,6 +67,7 @@ public final class ProjectPageGuard {
                 return;
             }
             int count = 0;
+            int encryptedSkipped = 0;
             File pages = new File(root, "pages");
             if (pages.isDirectory() && isInside(root, pages)) {
                 File[] pageDirs = pages.listFiles();
@@ -77,24 +78,42 @@ public final class ProjectPageGuard {
                         }
                         File mainLua = new File(pageDir, "main.lua");
                         if (mainLua.isFile() && isInside(root, mainLua)) {
-                            count += injectFile(mainLua, packageName);
+                            int result = injectFile(mainLua, packageName);
+                            if (result > 0) {
+                                count++;
+                            } else if (result < 0) {
+                                encryptedSkipped++;
+                            }
                         }
                     }
                 }
             }
-            Log.i(TAG, "package guard injected into " + count + " Lua file(s)");
+            Log.i(TAG, "package guard injected into " + count + " Lua file(s), skipped "
+                    + encryptedSkipped + " already encrypted");
             ProjectBuildEvents.log("页面安全校验：已保护 " + count + " 个页面入口");
+            if (encryptedSkipped > 0) {
+                ProjectBuildEvents.log("页面安全校验：已加密页面入口已跳过 "
+                        + encryptedSkipped + " 个（不再叠加明文校验）");
+            }
         } catch (Throwable error) {
             Log.w(TAG, "package guard injection failed", error);
         }
     }
 
+    /**
+     * Returns 1 when the guard was injected, 0 when the file already carries the
+     * guard marker, and -1 when the file is already encrypted / compiled and must
+     * be left byte-for-byte untouched (prepending plaintext Lua would corrupt it).
+     */
     private static int injectFile(File file, String packageName) {
         try {
             byte[] data = readAll(file);
             int markerOffset = hasBom(data) ? 3 : 0;
             if (startsWith(data, markerOffset, MARKER_BYTES)) {
                 return 0;
+            }
+            if (isEncryptedLua(data)) {
+                return -1;
             }
             // Fail-closed guard: only an explicit, successful package-name match lets
             // the page continue. Missing activity / any exception / unexpected value
@@ -116,6 +135,73 @@ public final class ProjectPageGuard {
         } catch (Throwable error) {
             Log.w(TAG, "package guard failed for " + file, error);
             return 0;
+        }
+    }
+
+    /**
+     * Detects Lua files that are already encrypted / compiled and therefore must not
+     * be guard-injected or re-encrypted at packaging time:
+     * <ul>
+     *   <li>binary chunks: standard Lua ({@code 0x1b}), engine bytecode ({@code 0x1a} /
+     *       {@code 0x1c}) or LuaJIT ({@code 0x1b "LJ"});</li>
+     *   <li>the runtime's patched {@code string.dump} output: a single-line, text-safe
+     *       base64-like payload (e.g. {@code =IAPYthk...}) using only
+     *       {@code A-Z a-z 0-9 + / =};</li>
+     *   <li>any file containing NUL / binary control characters.</li>
+     * </ul>
+     */
+    public static boolean isEncryptedLua(byte[] data) {
+        if (data == null || data.length == 0) {
+            return false;
+        }
+        int offset = 0;
+        if (data.length >= 3 && (data[0] & 0xFF) == 0xEF
+                && (data[1] & 0xFF) == 0xBB && (data[2] & 0xFF) == 0xBF) {
+            offset = 3;
+        }
+        int length = data.length - offset;
+        if (length <= 0) {
+            return false;
+        }
+        int first = data[offset] & 0xFF;
+        if (first == 0x1B || first == 0x1A || first == 0x1C) {
+            return true;
+        }
+        boolean base64Like = true;
+        boolean hasBase64Char = false;
+        int base64Count = 0;
+        for (int i = offset; i < data.length; i++) {
+            int value = data[i] & 0xFF;
+            if (value == 0 || (value < 0x09) || (value > 0x0D && value < 0x20)) {
+                return true;
+            }
+            boolean base64Char = (value >= 'A' && value <= 'Z')
+                    || (value >= 'a' && value <= 'z')
+                    || (value >= '0' && value <= '9')
+                    || value == '+' || value == '/' || value == '=';
+            if (base64Char) {
+                base64Count++;
+                if (value != '=') {
+                    hasBase64Char = true;
+                }
+            } else {
+                base64Like = false;
+            }
+        }
+        // Text-safe encrypted chunks are one continuous base64-like line (no Lua syntax,
+        // no whitespace, no newlines) and long enough that plain Lua cannot match it.
+        return base64Like && hasBase64Char && base64Count == length && length >= 32;
+    }
+
+    public static boolean isEncryptedLuaFile(File file) {
+        if (file == null || !file.isFile()) {
+            return false;
+        }
+        try {
+            return isEncryptedLua(readAll(file));
+        } catch (Throwable error) {
+            Log.w(TAG, "failed to inspect Lua file: " + file, error);
+            return false;
         }
     }
 

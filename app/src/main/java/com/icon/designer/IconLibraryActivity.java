@@ -2,45 +2,56 @@ package com.icon.designer;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.widget.SearchView;
-import androidx.appcompat.widget.Toolbar;
-import androidx.cardview.widget.CardView;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.recyclerview.widget.StaggeredGridLayoutManager;
 
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.tabs.TabLayout;
 
 import net.fusionapp.R;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * IDE icon warehouse: the original three-column card grid and AppCompat toolbar,
- * now split into local (bundled material-icons.zip) and online (iconfont.cn)
- * icons.  The online view follows the reference icon warehouse's search,
- * debounce and paging behavior.
+ * IDE icon warehouse: Material 3 page with a top app bar, search field,
+ * primary tabs, category filter chips and a three-column card grid, split into
+ * local (bundled material-icons.zip) and online (iconfont.cn) icons.  The
+ * online view follows the reference icon warehouse's search, debounce and
+ * paging behavior.
  *
  * <p>The old IconsLibraryActivity class in the engine jar is kept and routed to
  * this activity by an activity-alias, so all existing callers (including the
@@ -62,27 +73,28 @@ public class IconLibraryActivity extends net.fusionapp.a {
     private static final String[] NETWORK_CATEGORY = {"iconfont"};
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final List<TextView> tabLabels = new ArrayList<>();
-    private final List<View> tabIndicators = new ArrayList<>();
+    private final Map<Integer, String> categoryChipKeys = new HashMap<>();
 
     private IconRepository repo;
     private IconfontApi api;
     private boolean choiceMode;
     private boolean returned;
+    private boolean rebuildingChips;
     private int currentTab = TAB_LOCAL;
     private String currentCategory;
     private String query = "";
 
-    private LinearLayout tabsRow;
+    private TabLayout tabLayout;
+    private HorizontalScrollView categoryScroll;
+    private ChipGroup categoryChips;
     private TextView statusView;
     private View loadingView;
     private TextView emptyView;
     private RecyclerView grid;
     private IconGridAdapter adapter;
-    private StaggeredGridLayoutManager gridManager;
-    private MenuItem categoryMenuItem;
-    private MenuItem searchMenuItem;
-    private SearchView searchView;
+    private GridLayoutManager gridManager;
+    private EditText searchInput;
+    private View searchClear;
 
     private int searchSeq;
     private Runnable pendingSearch;
@@ -100,20 +112,30 @@ public class IconLibraryActivity extends net.fusionapp.a {
                 && getIntent().getBooleanExtra(EXTRA_CHOICE_MODE, false);
         setContentView(R.layout.activity_icon_library);
 
-        Toolbar toolbar = findViewById(R.id.icon_library_toolbar);
+        MaterialToolbar toolbar = findViewById(R.id.icon_library_toolbar);
         toolbar.setTitle(R.string.title_icon_library);
-        setSupportActionBar(toolbar);
+        toolbar.setNavigationOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
         if (choiceMode) {
             toolbar.setSubtitle(R.string.select_icon);
         }
 
-        tabsRow = findViewById(R.id.icon_library_tabs);
+        tabLayout = findViewById(R.id.icon_library_tabs);
+        categoryScroll = findViewById(R.id.icon_library_categories_scroll);
+        categoryChips = findViewById(R.id.icon_library_categories);
+        searchInput = findViewById(R.id.icon_library_search);
+        searchClear = findViewById(R.id.icon_library_search_clear);
         statusView = findViewById(R.id.icon_library_status);
         loadingView = findViewById(R.id.icon_library_loading);
         emptyView = findViewById(R.id.icon_library_empty);
         grid = findViewById(R.id.icon_library_grid);
 
         buildTabs();
+        buildSearch();
         buildGrid();
         api = new IconfontApi();
         showLoading();
@@ -134,90 +156,144 @@ public class IconLibraryActivity extends net.fusionapp.a {
                 }
                 loadingView.setVisibility(View.GONE);
                 grid.setVisibility(View.VISIBLE);
-                styleTabs();
+                buildCategoryChips();
+                updateTabUi();
                 refreshCurrentTab();
             }
         });
     }
 
     private void buildTabs() {
-        tabsRow.removeAllViews();
-        tabLabels.clear();
-        tabIndicators.clear();
-        int selectedColor = ContextCompat.getColor(this, R.color.colorAccent);
-        int normalColor = ContextCompat.getColor(this, R.color.textColorSecondary);
-        String[] labels = {"本地图标", "网络图标"};
-        for (int i = 0; i < labels.length; i++) {
-            final int tab = i;
-            LinearLayout cell = new LinearLayout(this);
-            cell.setOrientation(LinearLayout.VERTICAL);
-            cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.setLayoutParams(new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tabLayout.addTab(tabLayout.newTab().setText("本地图标"));
+        tabLayout.addTab(tabLayout.newTab().setText("网络图标"));
+        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                switchTab(tab.getPosition());
+            }
 
-            TextView label = new TextView(this);
-            label.setText(labels[i]);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            label.setGravity(Gravity.CENTER);
-            label.setPadding(0, dp(11), 0, dp(7));
-            label.setTextColor(i == TAB_LOCAL ? selectedColor : normalColor);
-            cell.addView(label, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
 
-            View indicator = new View(this);
-            indicator.setLayoutParams(new LinearLayout.LayoutParams(dp(28), dp(3)));
-            indicator.setBackgroundColor(i == TAB_LOCAL ? selectedColor : Color.TRANSPARENT);
-            cell.addView(indicator);
-
-            cell.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    switchTab(tab);
-                }
-            });
-            label.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    switchTab(tab);
-                }
-            });
-            tabsRow.addView(cell);
-            tabLabels.add(label);
-            tabIndicators.add(indicator);
-        }
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+            }
+        });
     }
 
-    private void styleTabs() {
-        int selectedColor = ContextCompat.getColor(this, R.color.colorAccent);
-        int normalColor = ContextCompat.getColor(this, R.color.textColorSecondary);
-        for (int i = 0; i < tabLabels.size(); i++) {
-            boolean selected = i == currentTab;
-            tabLabels.get(i).setTextColor(selected ? selectedColor : normalColor);
-            tabIndicators.get(i).setBackgroundColor(selected ? selectedColor : Color.TRANSPARENT);
+    private void buildSearch() {
+        searchInput.setHint("搜索本地图标…");
+        searchClear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                searchInput.setText("");
+            }
+        });
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                String text = s == null ? "" : s.toString().trim();
+                searchClear.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+                if (text.equals(query)) {
+                    return;
+                }
+                query = text;
+                if (currentTab == TAB_NET) {
+                    onNetworkQueryChanged(query);
+                } else if (repo != null) {
+                    applyLocalFilter();
+                }
+            }
+        });
+        searchInput.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, android.view.KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH
+                        || actionId == EditorInfo.IME_ACTION_DONE) {
+                    hideKeyboard();
+                    searchInput.clearFocus();
+                    return true;
+                }
+                return false;
+            }
+        });
+        categoryChips.setOnCheckedStateChangeListener(
+                new ChipGroup.OnCheckedStateChangeListener() {
+                    @Override
+                    public void onCheckedChanged(ChipGroup group, List<Integer> checkedIds) {
+                        if (rebuildingChips || checkedIds == null || checkedIds.isEmpty()) {
+                            return;
+                        }
+                        String key = categoryChipKeys.get(checkedIds.get(0));
+                        if (key == null) {
+                            return;
+                        }
+                        String newCategory = key.isEmpty() ? null : key;
+                        if (newCategory == null
+                                ? currentCategory == null : newCategory.equals(currentCategory)) {
+                            return;
+                        }
+                        currentCategory = newCategory;
+                        applyLocalFilter();
+                    }
+                });
+    }
+
+    private void buildCategoryChips() {
+        if (repo == null || categoryChips == null) {
+            return;
+        }
+        rebuildingChips = true;
+        categoryChips.removeAllViews();
+        categoryChipKeys.clear();
+        addCategoryChip("", getString(R.string.all));
+        for (String category : repo.getCategories()) {
+            addCategoryChip(category, categoryLabel(category));
+        }
+        rebuildingChips = false;
+    }
+
+    private void addCategoryChip(String key, String label) {
+        Chip chip = (Chip) getLayoutInflater().inflate(
+                R.layout.icon_category_chip, categoryChips, false);
+        int id = View.generateViewId();
+        chip.setId(id);
+        chip.setText(label);
+        chip.setChecked(currentCategory == null ? key.isEmpty() : key.equals(currentCategory));
+        categoryChipKeys.put(id, key);
+        categoryChips.addView(chip);
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null && searchInput != null) {
+            imm.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
         }
     }
 
     private void buildGrid() {
         adapter = new IconGridAdapter(this);
-        gridManager = new StaggeredGridLayoutManager(3, StaggeredGridLayoutManager.VERTICAL);
-        gridManager.setGapStrategy(StaggeredGridLayoutManager.GAP_HANDLING_NONE);
+        gridManager = new GridLayoutManager(this, 3);
         grid.setLayoutManager(gridManager);
         grid.setAdapter(adapter);
-        grid.setHasFixedSize(false);
+        grid.setHasFixedSize(true);
         grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
                 if (currentTab != TAB_NET || dy <= 0 || netLoading || !netHasMore) {
                     return;
                 }
-                int[] last = gridManager.findLastVisibleItemPositions(null);
-                int max = 0;
-                for (int p : last) {
-                    if (p > max) {
-                        max = p;
-                    }
-                }
-                if (max >= adapter.getItemCount() - 6) {
+                int last = gridManager.findLastVisibleItemPosition();
+                if (last >= adapter.getItemCount() - 6) {
                     requestNetPage(searchSeq, netQuery, netPage + 1, true);
                 }
             }
@@ -248,12 +324,11 @@ public class IconLibraryActivity extends net.fusionapp.a {
             return;
         }
         currentTab = tab;
-        styleTabs();
         cancelPendingNetwork();
         searchSeq++;
         netLoading = false;
         netHasMore = false;
-        updateMenuForTab();
+        updateTabUi();
         if (tab == TAB_LOCAL) {
             hideEmpty();
             if (repo != null) {
@@ -266,23 +341,18 @@ public class IconLibraryActivity extends net.fusionapp.a {
             String q = query.trim();
             if (!q.isEmpty()) {
                 onNetworkQueryChanged(q);
-            } else if (searchView != null) {
-                searchView.setQueryHint("搜索网络图标…");
             }
         }
     }
 
-    private void updateMenuForTab() {
-        if (categoryMenuItem != null) {
-            categoryMenuItem.setVisible(currentTab == TAB_LOCAL);
-            if (currentTab == TAB_LOCAL) {
-                categoryMenuItem.setTitle(currentCategory == null
-                        ? getString(R.string.all) : categoryLabel(currentCategory));
-            }
-        }
-        if (searchView != null) {
-            searchView.setQueryHint(currentTab == TAB_LOCAL
+    private void updateTabUi() {
+        if (searchInput != null) {
+            searchInput.setHint(currentTab == TAB_LOCAL
                     ? "搜索本地图标…" : "搜索网络图标…");
+        }
+        if (categoryScroll != null) {
+            categoryScroll.setVisibility(currentTab == TAB_LOCAL && repo != null
+                    ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -524,87 +594,6 @@ public class IconLibraryActivity extends net.fusionapp.a {
         }
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.icons_library_menu, menu);
-        categoryMenuItem = menu.findItem(R.id.action_categories);
-        searchMenuItem = menu.findItem(R.id.action_search);
-        if (searchMenuItem != null) {
-            View actionView = searchMenuItem.getActionView();
-            if (actionView instanceof SearchView) {
-                searchView = (SearchView) actionView;
-                searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-                    @Override
-                    public boolean onQueryTextSubmit(String text) {
-                        query = text == null ? "" : text.trim();
-                        if (currentTab == TAB_NET) {
-                            onNetworkQueryChanged(query);
-                        } else {
-                            applyLocalFilter();
-                        }
-                        searchView.clearFocus();
-                        return true;
-                    }
-
-                    @Override
-                    public boolean onQueryTextChange(String text) {
-                        query = text == null ? "" : text.trim();
-                        if (currentTab == TAB_NET) {
-                            onNetworkQueryChanged(query);
-                        } else {
-                            applyLocalFilter();
-                        }
-                        return true;
-                    }
-                });
-            }
-        }
-        updateMenuForTab();
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.action_categories) {
-            showCategoryDialog();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
-    private void showCategoryDialog() {
-        if (repo == null || currentTab != TAB_LOCAL) {
-            return;
-        }
-        List<String> cats = repo.getCategories();
-        final String[] keys = cats.toArray(new String[0]);
-        String[] labels = new String[keys.length + 1];
-        labels[0] = getString(R.string.all);
-        for (int i = 0; i < keys.length; i++) {
-            labels[i + 1] = categoryLabel(keys[i]);
-        }
-        int checked = 0;
-        if (currentCategory != null) {
-            for (int i = 0; i < keys.length; i++) {
-                if (currentCategory.equals(keys[i])) {
-                    checked = i + 1;
-                    break;
-                }
-            }
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    currentCategory = which == 0 ? null : keys[which - 1];
-                    dialog.dismiss();
-                    if (categoryMenuItem != null) {
-                        categoryMenuItem.setTitle(which == 0
-                                ? getString(R.string.all) : labels[which]);
-                    }
-                    applyLocalFilter();
-                })
-                .show();
-    }
-
     private String categoryLabel(String category) {
         for (int i = 0; i < MATERIAL_CATEGORY_KEYS.length; i++) {
             if (MATERIAL_CATEGORY_KEYS[i].equals(category)) {
@@ -638,13 +627,17 @@ public class IconLibraryActivity extends net.fusionapp.a {
     private final class IconGridAdapter extends RecyclerView.Adapter<IconHolder> {
         private final Context context;
         private List<IconEntry> data = new ArrayList<>();
-        private int iconTint;
-        private int labelColor;
+        private final int cardColor;
+        private final int iconTint;
+        private final int labelColor;
+        private final int rippleColor;
 
         IconGridAdapter(Context context) {
             this.context = context;
-            iconTint = ContextCompat.getColor(context, R.color.textColorPrimary);
-            labelColor = ContextCompat.getColor(context, R.color.textColorSecondary);
+            cardColor = themeColor(context, com.google.android.material.R.attr.colorSurfaceContainerHigh);
+            iconTint = themeColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant);
+            labelColor = themeColor(context, com.google.android.material.R.attr.colorOnSurface);
+            rippleColor = themeColor(context, android.R.attr.colorControlHighlight);
         }
 
         void setData(List<IconEntry> entries) {
@@ -685,8 +678,7 @@ public class IconLibraryActivity extends net.fusionapp.a {
 
         @Override
         public IconHolder onCreateViewHolder(ViewGroup parent, int viewType) {
-            CardView card = createCard();
-            return (IconHolder) card.getTag();
+            return (IconHolder) createCard().getTag();
         }
 
         @Override
@@ -695,7 +687,6 @@ public class IconLibraryActivity extends net.fusionapp.a {
             holder.icon.setIcon(entry);
             holder.icon.setIconColor(iconTint);
             holder.label.setText(entry.name);
-            holder.label.setTextColor(labelColor);
             holder.card.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -704,25 +695,24 @@ public class IconLibraryActivity extends net.fusionapp.a {
             });
         }
 
-        private CardView createCard() {
-            CardView card = new CardView(context);
-            StaggeredGridLayoutManager.LayoutParams params =
-                    new StaggeredGridLayoutManager.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.setMargins(dp(5), dp(5), dp(5), dp(5));
+        private MaterialCardView createCard() {
+            MaterialCardView card = new MaterialCardView(context);
+            GridLayoutManager.LayoutParams params = new GridLayoutManager.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(108));
+            params.setMargins(dp(4), dp(4), dp(4), dp(4));
             card.setLayoutParams(params);
-            card.setCardElevation(dp(0.5f));
-            TypedValue ripple = new TypedValue();
-            if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
-                card.setForeground(ContextCompat.getDrawable(IconLibraryActivity.this,
-                        ripple.resourceId));
-            }
+            card.setRadius(dp(16));
+            card.setCardElevation(0f);
+            card.setStrokeWidth(0);
+            card.setCardBackgroundColor(cardColor);
+            card.setRippleColor(ColorStateList.valueOf(rippleColor));
+            card.setClickable(true);
+            card.setFocusable(true);
 
             LinearLayout inner = new LinearLayout(context);
             inner.setOrientation(LinearLayout.VERTICAL);
-            inner.setGravity(Gravity.CENTER_HORIZONTAL);
-            int pad = getResources().getDimensionPixelSize(R.dimen.view_general_spacing);
+            inner.setGravity(Gravity.CENTER);
+            int pad = dp(10);
             inner.setPadding(pad, pad, pad, pad);
 
             IconView icon = new IconView(context);
@@ -730,32 +720,45 @@ public class IconLibraryActivity extends net.fusionapp.a {
             icon.setIconColor(iconTint);
 
             TextView label = new TextView(context);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            label.setGravity(Gravity.START);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            label.setGravity(Gravity.CENTER);
+            label.setMaxLines(2);
+            label.setEllipsize(TextUtils.TruncateAt.END);
             label.setTextColor(labelColor);
             LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            labelLp.topMargin = getResources().getDimensionPixelSize(
-                    R.dimen.icon_name_padding_top);
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            labelLp.topMargin = dp(8);
 
             inner.addView(icon);
             inner.addView(label, labelLp);
-            card.addView(inner);
+            card.addView(inner, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             card.setTag(new IconHolder(card, icon, label));
             return card;
         }
     }
 
     private static final class IconHolder extends RecyclerView.ViewHolder {
-        final CardView card;
+        final MaterialCardView card;
         final IconView icon;
         final TextView label;
 
-        IconHolder(CardView card, IconView icon, TextView label) {
+        IconHolder(MaterialCardView card, IconView icon, TextView label) {
             super(card);
             this.card = card;
             this.icon = icon;
             this.label = label;
         }
+    }
+
+    private static int themeColor(Context context, int attr) {
+        TypedValue value = new TypedValue();
+        if (context.getTheme().resolveAttribute(attr, value, true)) {
+            if (value.resourceId != 0) {
+                return ContextCompat.getColor(context, value.resourceId);
+            }
+            return value.data;
+        }
+        return 0;
     }
 }

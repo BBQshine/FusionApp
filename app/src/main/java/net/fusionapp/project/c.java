@@ -137,6 +137,23 @@ public final class c {
         if (this.c) {
             this.i("Compiling lua..");
             ArrayList<File> luaFiles = net.fusionapp.c.f.e.a(buildTemp, LUA_FILTER);
+            // Already encrypted Lua chunks (e.g. pre-encrypted page main.lua) are
+            // left byte-for-byte untouched instead of being compiled / dumped again.
+            int alreadyEncrypted = 0;
+            ArrayList<File> encryptTargets = new ArrayList<>();
+            for (File luaFile : luaFiles) {
+                if (ProjectPageGuard.isEncryptedLuaFile(luaFile)) {
+                    alreadyEncrypted++;
+                    continue;
+                }
+                encryptTargets.add(luaFile);
+            }
+            if (alreadyEncrypted > 0) {
+                Log.i("fa2", "encryption_lua skipped " + alreadyEncrypted
+                        + " already encrypted Lua file(s)");
+                this.i("跳过已加密 Lua 文件 " + alreadyEncrypted + " 个");
+            }
+            luaFiles = encryptTargets;
             try {
                 this.i.e("require \"import\"\nimport \"console\"\nimport \"java.io.File\"\nimport \"android.os.Environment\"\n\nlocal List_aly={}\n\nlocal file_lua=luajava.astable(...)\nlocal build_file=Environment.getExternalStorageDirectory().toString()..\"/\"\nlocal file_aly=build_file..\"Android/data/net.fusionapp/cache/temporary/build_temp/\"\n\nfunction FileList(file)\n  if(File(file).isDirectory())then\n    return luajava.astable(File(tostring(file)).listFiles())\n   else\n    print(\"\u6587\u4ef6\u5939\u4e0d\u5b58\u5728:\"..file)\n    return {};\n  end\nend\n\nfunction Encrypt_List(file,name)\n  for index,luafile in pairs(FileList(file)) do\n    if(luafile.isDirectory())then\n      Encrypt_List(tostring(luafile),name)\n     elseif(luafile.isFile())then\n      if(luafile.name:find(tostring(name)))then\n        if(callback==nil)then\n          table.insert(List_aly,luafile)\n        end\n      end\n    end\n  end\nend\n\n--encrypt_lua\nfor i,f in ipairs(file_lua) do\n  if(f.isFile)then\n    local path,err=console.build(f.absolutePath)\n    if(path)then\n      f.delete()\n      File(path).renameTo(File(f.absolutePath))\n     elseif err~=nil then\n      print(err)\n    end\n  end\nend\n\n--encrypt_aly\nEncrypt_List(file_aly,\"%.aly\")\ntask(500,function()\n  for i,v in ipairs(List_aly) do\n    if(v.isFile)then\n      local path2,err2=console.build(v.absolutePath)\n      if(path2)then\n        v.delete()\n        File(path2).renameTo(File(tostring(path2:gsub(path2:match\"^%.?.+%.(%w+)$\",\"lua\"))))\n       elseif err2~=nil then\n        print(err2)\n      end\n    end\n  end\nend)\n\n", luaFiles);
             } catch (Exception error) {

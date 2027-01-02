@@ -14,6 +14,12 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.appcompat.view.ContextThemeWrapper;
+
+import com.google.android.material.button.MaterialButton;
+
+import net.fusionapp.R;
+
 /**
  * 颜色选择弹窗：ColorPickerView + 预览 + HEX 输入 + 预设色板 + 取消/确定。
  * 纯代码构建，无 res 资源；配色与主界面统一（#009688）。
@@ -48,7 +54,7 @@ public class ColorPickerDialog {
         text = theme.text;
         textSecondary = theme.textSecondary;
         border = theme.divider;
-        surface = theme.surface;
+        surface = theme.dialogSurface;
         field = theme.field;
         hint = theme.hint;
         swatchStroke = theme.night ? 0x40FFFFFF : 0x33000000;
@@ -63,7 +69,8 @@ public class ColorPickerDialog {
         // 标题
         TextView title = new TextView(context);
         title.setText("选择颜色");
-        title.setTextSize(17);
+        title.setTextSize(20);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         title.setTextColor(text);
         title.setPadding(0, 0, 0, dp(10));
         root.addView(title);
@@ -87,12 +94,12 @@ public class ColorPickerDialog {
         row.addView(preview);
 
         hex = new EditText(context);
-        hex.setLayoutParams(new LinearLayout.LayoutParams(0, dp(44), 1f));
+        hex.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1f));
         hex.setSingleLine(true);
-        hex.setTextSize(14);
+        hex.setTextSize(15);
         hex.setTextColor(text);
-        hex.setBackgroundDrawable(bordered(field, dp(6), border));
-        hex.setPadding(dp(12), dp(8), dp(12), dp(8));
+        hex.setBackgroundDrawable(bordered(field, dp(14), Color.TRANSPARENT));
+        hex.setPadding(dp(16), dp(10), dp(16), dp(10));
         hex.setHint("输入 HEX，如 #FF5722");
         hex.setHintTextColor(hint);
         row.addView(hex);
@@ -111,7 +118,7 @@ public class ColorPickerDialog {
             int width = Math.min(dp(360), screenW - dp(40));
             w.setLayout(width, LinearLayout.LayoutParams.WRAP_CONTENT);
             w.setGravity(Gravity.CENTER);
-            w.setBackgroundDrawable(roundRect(surface, dp(14), Color.TRANSPARENT));
+            w.setBackgroundDrawable(roundRect(surface, dp(28), Color.TRANSPARENT));
         }
 
         // 选色器变化 → 同步 HEX 与预览；若用户正在输入 HEX 则不覆盖其光标
@@ -168,7 +175,7 @@ public class ColorPickerDialog {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(30), 1f);
             lp.setMargins(dp(2), 0, dp(2), 0);
             sw.setLayoutParams(lp);
-            GradientDrawable gd = roundRect(color, dp(5), swatchStroke);
+            GradientDrawable gd = roundRect(color, dp(8), swatchStroke);
             sw.setBackgroundDrawable(gd);
             sw.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { setColor(color); }
@@ -178,46 +185,40 @@ public class ColorPickerDialog {
         return wrap;
     }
 
-    /** 取消 / 确定，等宽并排 */
+    /** 取消 / 确定：M3 TextButton 与 FilledButton，右对齐 */
     private View buildButtons() {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, dp(2), 0, 0);
+        row.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(8), 0, 0);
 
-        TextView cancel = new TextView(ctx);
+        MaterialButton cancel = new MaterialButton(new ContextThemeWrapper(
+                ctx, R.style.IconDesignerOverlay_TextButton));
         cancel.setText("取消");
         cancel.setTextSize(14);
-        cancel.setTextColor(textSecondary);
-        cancel.setGravity(Gravity.CENTER);
-        cancel.setPadding(0, dp(11), 0, dp(11));
-        cancel.setBackgroundDrawable(bordered(field, dp(8), border));
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        clp.setMargins(0, 0, dp(6), 0);
-        cancel.setLayoutParams(clp);
+        cancel.setInsetTop(0);
+        cancel.setInsetBottom(0);
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { dialog.dismiss(); }
         });
         row.addView(cancel);
 
-        TextView ok = new TextView(ctx);
+        MaterialButton ok = new MaterialButton(ctx);
         ok.setText("确定");
         ok.setTextSize(14);
-        ok.setTextColor(Color.WHITE);
-        ok.setGravity(Gravity.CENTER);
-        ok.setPadding(0, dp(11), 0, dp(11));
-        ok.setBackgroundDrawable(roundRect(primary, dp(8), 0));
-        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        olp.setMargins(dp(6), 0, 0, 0);
-        ok.setLayoutParams(olp);
+        ok.setInsetTop(0);
+        ok.setInsetBottom(0);
         ok.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (callback != null) callback.onPicked(getColor());
                 dialog.dismiss();
             }
         });
-        row.addView(ok);
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        olp.setMargins(dp(8), 0, 0, 0);
+        row.addView(ok, olp);
         return row;
     }
 
@@ -243,7 +244,7 @@ public class ColorPickerDialog {
 
     /** 预览/色块：纯色 + 细边框（白色块也能看清边界） */
     private GradientDrawable swatchDrawable(int color) {
-        GradientDrawable d = roundRect(color, dp(8), swatchStroke);
+        GradientDrawable d = roundRect(color, dp(12), swatchStroke);
         return d;
     }
 

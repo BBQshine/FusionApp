@@ -318,10 +318,20 @@ public class m extends l {
         this.i.setText(i2);
     }
 
+    /** 移除 setView() 添加的自定义内容，避免加载完成后留下空白卡片占位。 */
+    public void clearCustomView() {
+        if (this.customContainer == null) {
+            return;
+        }
+        this.customContainer.removeAllViews();
+        this.customContainer.setVisibility(View.GONE);
+    }
+
     public void setView(View view) {
         if (view == null || this.customContainer == null) {
             return;
         }
+        this.customContainer.setVisibility(View.VISIBLE);
         if (view.getParent() instanceof ViewGroup) {
             ((ViewGroup) view.getParent()).removeView(view);
         }

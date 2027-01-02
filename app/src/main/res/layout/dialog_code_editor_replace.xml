@@ -9,6 +9,7 @@
     android:paddingBottom="4dp">
 
     <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Fusion.OutlinedInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/code_editor_find_hint">
@@ -18,10 +19,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="text"
-            android:singleLine="true" />
+            android:singleLine="true" 
+            android:textSize="16sp" 
+            android:textColor="@color/textColorPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Fusion.OutlinedInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
@@ -32,6 +36,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="text"
-            android:singleLine="true" />
+            android:singleLine="true" 
+            android:textSize="16sp" 
+            android:textColor="@color/textColorPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 </LinearLayout>

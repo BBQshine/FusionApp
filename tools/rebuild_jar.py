@@ -1,17 +1,17 @@
 """Rebuild app/libs/fusionapp-libs.jar from the pristine full jar.
 
-All former ASM patch targets are now Java source. Rebuild order: strip the
-recompiled classes listed in tools/compiled-classes.txt + R classes, re-inject
-the full R$styleable (AGP only generates styleables used by app/libs, dropping
-the rest), and finally rename it to RStyleable so AGP's generated
-net.fusionapp.R$styleable cannot shadow it.
+Most former ASM patch targets are now Java source. Rebuild order: strip the
+recompiled classes listed in tools/compiled-classes.txt + R classes, apply the
+remaining ASM patch steps (currently PatchGlideRecycledCache), relocate the
+legacy coroutines package, re-inject the full R$styleable (AGP only generates
+styleables used by app/libs, dropping the rest), and finally rename it to
+RStyleable so AGP's generated net.fusionapp.R$styleable cannot shadow it.
 
-`steps` is intentionally empty. It remains for compatibility with the historical
-patch pipeline; every step is still verified to change at least one entry, so a
-patch whose target bytecode disappeared fails instead of silently leaving the old
-class. The remaining PatchSoraEdgeScroll.java (shared with patch_editor_aar.py) and
-RenameStyleable.java are compiled into build/tools on every run; no historical
-patch is applied to the jar.
+`steps` is intentionally kept minimal. Every step is still verified to change
+at least one entry, so a patch whose target bytecode disappeared fails instead
+of silently leaving the old class. The remaining PatchSoraEdgeScroll.java
+(shared with patch_editor_aar.py) and RenameStyleable.java are compiled into
+build/tools on every run.
 """
 import glob
 import os
@@ -38,6 +38,7 @@ COMPILED = os.path.join(ROOT, 'tools', 'compiled-classes.txt')
 os.makedirs(TOOLS, exist_ok=True)
 patch_sources = sorted(glob.glob(os.path.join(ROOT, 'tools', 'Patch*.java')))
 patch_sources.append(os.path.join(ROOT, 'tools', 'RenameStyleable.java'))
+patch_sources.append(os.path.join(ROOT, 'tools', 'RelocateLegacyCoroutines.java'))
 subprocess.check_call(['javac', '-encoding', 'UTF-8', '-cp', ASM, '-d', TOOLS]
                       + patch_sources)
 
@@ -97,13 +98,20 @@ M3_DEPENDENCY_PREFIXES = (
     'androidx/tracing/',
     'androidx/profileinstaller/',
     'android/support/',
-    'kotlinx/coroutines/',
 )
+
+# kotlinx.coroutines is NOT in M3_DEPENDENCY_PREFIXES. Gradle resolves
+# kotlinx-coroutines 1.6.4 for Material 1.13, but the vendored jar carries an
+# R8-obfuscated legacy copy (kotlinx/coroutines/a0, c, d0, z0, ...) that the
+# old jar bytecode references. They are binary-incompatible, so the legacy
+# package is kept and relocated to legacy/kotlinx/coroutines/ below, together
+# with every reference to it from remaining legacy classes.
 
 dropped_source = 0
 dropped_r = 0
 dropped_sora = 0
 dropped_old_icon_designer = 0
+dropped_old_icon_library = 0
 dropped_m3_libs = 0
 styleable_data = None
 with zipfile.ZipFile(FULL) as zin, zipfile.ZipFile(STRIPPED, 'w', zipfile.ZIP_DEFLATED) as zout:
@@ -114,6 +122,13 @@ with zipfile.ZipFile(FULL) as zin, zipfile.ZipFile(STRIPPED, 'w', zipfile.ZIP_DE
             # Replaced by app source net.fusionapp.devutil.design.IconDesignerActivity
             # extending com.icon.designer.IconDesignerActivity.
             dropped_old_icon_designer += 1
+            continue
+        if (name.startswith('net/fusionapp/devutil/library/IconsLibraryActivity')
+                and name.endswith('.class')):
+            # Replaced by com.icon.designer.IconLibraryActivity (manifest alias keeps
+            # the old component name); the legacy bytecode loaded stripped
+            # kotlinx.coroutines classes and crashed when callers resolved it.
+            dropped_old_icon_library += 1
             continue
         if name.endswith('.class'):
             fq = name[:-6].replace('/', '.')
@@ -137,7 +152,8 @@ with zipfile.ZipFile(FULL) as zin, zipfile.ZipFile(STRIPPED, 'w', zipfile.ZIP_DE
         zout.writestr(item, zin.read(name))
 
 print('stripped: source', dropped_source, 'R', dropped_r, 'sora-dupes', dropped_sora,
-      'm3-library-classes', dropped_m3_libs, 'old-icon-designer', dropped_old_icon_designer)
+      'm3-library-classes', dropped_m3_libs, 'old-icon-designer', dropped_old_icon_designer,
+      'old-icon-library', dropped_old_icon_library)
 
 
 def changed_entries(before, after):
@@ -148,8 +164,22 @@ def changed_entries(before, after):
     return sorted(name for name in set(old) | set(new) if old.get(name) != new.get(name))
 
 steps = [
+    # Guard Glide's memory cache against bitmaps recycled by the Lua runtime:
+    # on Activity destroy RequestManager.clear -> EngineResource.release ->
+    # LruResourceCache.put -> Util.getBitmapByteSize throws on a recycled
+    # bitmap and crashes onDestroy ("Cannot obtain size for recycled Bitmap").
+    ('PatchGlideRecycledCache', 'jar-p-glide-cache.jar'),
 ]
 current = STRIPPED
+
+# Move the legacy obfuscated kotlinx.coroutines package (and legacy callers'
+# references to it) out of the namespace claimed by kotlinx-coroutines 1.6.4.
+relocated = os.path.join(ROOT, 'build', 'jar-legacy-coroutines.jar')
+subprocess.check_call([
+    'java', '-cp', TOOLS + ';' + ASM, 'RelocateLegacyCoroutines', current, relocated,
+])
+current = relocated
+
 for cls, out_name in steps:
     out = os.path.join(ROOT, 'build', out_name)
     subprocess.check_call([

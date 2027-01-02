@@ -112,13 +112,13 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:paddingStart="16.0dip"
-                android:paddingTop="14.0dip"
+                android:paddingTop="9.0dip"
                 android:paddingEnd="16.0dip"
-                android:paddingBottom="6.0dip">
+                android:paddingBottom="14.0dip">
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@id/name_input_layout"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                    style="@style/Widget.Fusion.OutlinedInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/hint_input_indicator_name">
@@ -130,7 +130,9 @@
                         android:imeOptions="actionNext"
                         android:inputType="text"
                         android:maxEms="5"
-                        android:singleLine="true" />
+                        android:singleLine="true" 
+            android:textSize="16sp" 
+            android:textColor="@color/textColorPrimary" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
@@ -179,7 +181,7 @@
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@id/url_input_layout"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                    style="@style/Widget.Fusion.OutlinedInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/hint_input_url">
@@ -190,7 +192,9 @@
                         android:layout_height="wrap_content"
                         android:imeOptions="actionDone"
                         android:inputType="textUri"
-                        android:singleLine="true" />
+                        android:singleLine="true" 
+            android:textSize="16sp" 
+            android:textColor="@color/textColorPrimary" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 

@@ -11,14 +11,14 @@
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:background="@color/colorPrimaryDark"
-        android:orientation="vertical">
+        android:orientation="vertical" app:liftOnScroll="false">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@id/toolbar"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
             android:theme="@style/Toolbar"
-            app:layout_scrollFlags="enterAlways|scroll"
+            app:layout_scrollFlags="noScroll"
             app:title="@string/app_name"
             app:titleTextAppearance="@style/Toolbar.Title" />
 

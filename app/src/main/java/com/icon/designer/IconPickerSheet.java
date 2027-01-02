@@ -1,21 +1,28 @@
 package com.icon.designer;
 
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.appcompat.view.ContextThemeWrapper;
+
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButton;
+
+import net.fusionapp.R;
 
 /**
- * 模态底部面板（Modal Bottom Sheet）：设计器里的图标选择器。
+ * 模态底部面板（Modal Bottom Sheet）：设计器里的图标选择器（Material 3 样式）。
  *
  * 内容区整体复用 {@link IconBrowserPanel}（与「图标仓库」页面同一套本地/网络浏览逻辑），
  * 本类只负责：
- *  - 抓手、标题、关闭按钮
+ *  - M3 拖拽把手、标题、图标关闭按钮（配色取宿主主题角色色）
  *  - 面板高度策略：默认 75% 屏高、最低 75%、上滑可全屏，仅关闭按钮/点击外部消失
  *  - 选中图标后关闭弹窗并回调
  */
@@ -30,7 +37,7 @@ public class IconPickerSheet {
     private final int textColor;
     private final int textSecondary;
     private final int primary;
-    private final int hint;
+    private final int divider;
     private OnIconPicked callback;
 
     private final LinearLayout root;
@@ -44,46 +51,56 @@ public class IconPickerSheet {
         textColor = theme.text;
         textSecondary = theme.textSecondary;
         primary = theme.primary;
-        hint = theme.hint;
+        divider = theme.divider;
 
         root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(surface);
         // 水平留白交给 IconBrowserPanel 自己处理，这里只留上下
-        root.setPadding(0, dp(12), 0, dp(12));
+        root.setPadding(0, 0, 0, dp(12));
 
-        // 抓手
-        TextView handle = new TextView(context);
-        handle.setText("━━━━━");
-        handle.setTextSize(12);
-        handle.setGravity(Gravity.CENTER);
-        handle.setTextColor(hint);
-        root.addView(handle, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        // M3 拖拽把手
+        View handle = new View(context);
+        GradientDrawable handleBg = new GradientDrawable();
+        handleBg.setShape(GradientDrawable.RECTANGLE);
+        handleBg.setColor(divider);
+        handleBg.setCornerRadius(dp(2));
+        handle.setBackground(handleBg);
+        LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(dp(32), dp(4));
+        handleLp.gravity = Gravity.CENTER_HORIZONTAL;
+        handleLp.topMargin = dp(10);
+        handleLp.bottomMargin = dp(4);
+        root.addView(handle, handleLp);
 
         // 标题 + 关闭
         LinearLayout head = new LinearLayout(context);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setPadding(dp(16), dp(6), dp(16), dp(6));
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(20), 0, dp(8), 0);
+
         TextView title = new TextView(context);
-        title.setText("添加图标");
-        title.setTextSize(17);
+        title.setText("选择图标");
+        title.setTextSize(20);
         title.setTextColor(textColor);
         title.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView close = new TextView(context);
-        close.setText("关闭");
-        close.setTextSize(14);
-        close.setTextColor(primary);
-        close.setPadding(dp(10), dp(4), dp(4), dp(4));
+        head.addView(title);
+
+        MaterialButton close = new MaterialButton(new ContextThemeWrapper(
+                context, R.style.IconDesignerOverlay_IconButton));
+        close.setIconResource(R.drawable.ic_icon_library_clear_24);
+        close.setIconTint(android.content.res.ColorStateList.valueOf(textSecondary));
+        close.setContentDescription("关闭");
+        close.setTooltipText("关闭");
+        close.setInsetTop(0);
+        close.setInsetBottom(0);
         close.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { sheet.dismiss(); }
         });
-        head.addView(title);
         head.addView(close);
         root.addView(head);
 
-        // 内容区：与「图标仓库」页面完全同一实现
+        // 内容区：与「图标仓库」页面同一套本地/网络浏览逻辑
         panel = new IconBrowserPanel(context);
         panel.setOnIconClicked(new IconBrowserPanel.OnIconClicked() {
             @Override public void onIconClicked(IconEntry icon) {
@@ -150,8 +167,8 @@ public class IconPickerSheet {
     }
 
     /**
-     * 面板容器（design_bottom_sheet）自带白色圆角背景，深色模式下会从圆角处露出白边。
-     * 这里只给背景 drawable 着色，保留原有圆角形状。
+     * 面板容器（design_bottom_sheet）自带固定底色背景，统一着色为当前主题面板色，
+     * 保留原有 28dp 顶部圆角形状。
      */
     private void tintSheetBackground(View parent) {
         if (parent == null) return;

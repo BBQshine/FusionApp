@@ -8,17 +8,19 @@ import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.imageview.ShapeableImageView;
+import com.icon.designer.IconLibraryActivity;
 
 import net.fusionapp.R;
 import net.fusionapp.devutil.design.IconDesignerActivity;
-import net.fusionapp.devutil.library.IconsLibraryActivity;
 import net.fusionapp.g.j;
 import net.fusionapp.settings.MineNightModeSync;
 import net.fusionapp.ui.GeneralActivity;
@@ -40,9 +42,20 @@ import java.util.List;
 public final class a extends net.fusionapp.ui.f.a
         implements com.chad.library.a.a.f.d {
 
+    /** 分组小标题的条目类型（仅用于列表展示，不进入 ViewModel 数据）。 */
+    private static final int TYPE_SECTION = 3;
+
     private b d;
     private TextView e;
     private ShapeableImageView f;
+
+    /** 展示位置 → 原始条目位置；分组小标题返回 -1。 */
+    private static int toItemPosition(int displayPosition) {
+        if (displayPosition <= 0 || displayPosition == 4) {
+            return -1;
+        }
+        return displayPosition <= 3 ? displayPosition - 1 : displayPosition - 2;
+    }
 
     private void j() {
         if (net.fusionapp.user.data.c.c.b() != null) {
@@ -83,7 +96,13 @@ public final class a extends net.fusionapp.ui.f.a
     }
 
     @Override
-    public void h(com.chad.library.a.a.b<?, ?> adapter, View view, int position) {
+    public void h(com.chad.library.a.a.b<?, ?> adapter, View view, int displayPosition) {
+        // 列表展示位置比 ViewModel 中的真实条目多出两个分组小标题
+        // （展示 0 = 小标题，1-3 = 上三个，4 = 小标题，5-8 = 下四个）。
+        int position = toItemPosition(displayPosition);
+        if (position < 0) {
+            return;
+        }
         if (position == 6) {
             GeneralActivity.t(requireActivity(), 2);
             return;
@@ -93,7 +112,12 @@ public final class a extends net.fusionapp.ui.f.a
         if (position == 0) {
             net.fusionapp.c.f.f.b(IconDesignerActivity.class, this);
         } else if (position == 1) {
-            Intent intent = IconsLibraryActivity.f.a(requireActivity(), false);
+            // Old jar helper IconsLibraryActivity.f.a() loads legacy bytecode that
+            // implements obfuscated CoroutineScope; that class fails to resolve now
+            // that the vendored coroutines package is stripped. Target the new
+            // source activity directly (same intent contract as the old helper).
+            Intent intent = new Intent(requireActivity(), IconLibraryActivity.class)
+                    .putExtra(IconLibraryActivity.EXTRA_CHOICE_MODE, false);
             net.fusionapp.c.f.f.a(intent, requireActivity());
         } else if (position == 2) {
             Intent intent = net.fusionapp.core.util.g.c(requireActivity(),
@@ -137,9 +161,20 @@ public final class a extends net.fusionapp.ui.f.a
         recycler.setHasFixedSize(true);
         recycler.setItemAnimator(new DefaultItemAnimator());
         recycler.setLayoutManager(new LinearLayoutManager(getActivity()));
+        recycler.addOnChildAttachStateChangeListener(
+                new RecyclerView.OnChildAttachStateChangeListener() {
+                    @Override
+                    public void onChildViewAttachedToWindow(@NonNull View child) {
+                        styleMineRow(recycler, child);
+                    }
+
+                    @Override
+                    public void onChildViewDetachedFromWindow(@NonNull View child) {
+                    }
+                });
         if (this.d != null && this.d.a() != null) {
             this.d.a().observe(getViewLifecycleOwner(), items -> {
-                MineAdapter adapter = new MineAdapter(items);
+                MineAdapter adapter = new MineAdapter(buildDisplayItems(items));
                 adapter.V(a.this);
                 recycler.setAdapter(adapter);
             });
@@ -168,6 +203,68 @@ public final class a extends net.fusionapp.ui.f.a
         return root;
     }
 
+    /**
+     * 在原始条目之间插入两个分组小标题：上三个（图标设计 / 图标仓库 / 教学手册）
+     * 一组，下四个（API阅览器 / 夜间模式 / 设置 / 关于）一组。只构造展示列表，
+     * 不改变 ViewModel 中的条目与顺序。
+     */
+    private ArrayList<ListItemBean> buildDisplayItems(List<ListItemBean> items) {
+        ArrayList<ListItemBean> display = new ArrayList<>();
+        List<ListItemBean> source = items;
+        if (source == null) {
+            source = new ArrayList<>();
+        }
+        display.add(sectionItem(getString(R.string.mine_section_create)));
+        display.addAll(source.subList(0, Math.min(3, source.size())));
+        display.add(sectionItem(getString(R.string.mine_section_apps)));
+        if (source.size() > 3) {
+            display.addAll(source.subList(3, source.size()));
+        }
+        return display;
+    }
+
+    private static ListItemBean sectionItem(String title) {
+        ListItemBean item = new ListItemBean(TYPE_SECTION);
+        item.setTitle(title);
+        return item;
+    }
+
+    /**
+     * 分组卡片：上三个（展示位置 1-3）、下四个（展示位置 5-8）各并为一张连续圆角卡片；
+     * 组首切上圆角、组尾切下圆角，组内行间显示通栏分割线。
+     */
+    private void styleMineRow(RecyclerView list, View child) {
+        if (!(child instanceof MaterialCardView)) {
+            return;
+        }
+        int position = list.getChildAdapterPosition(child);
+        if (position == RecyclerView.NO_POSITION) {
+            RecyclerView.ViewHolder holder = list.getChildViewHolder(child);
+            if (holder != null) {
+                position = holder.getBindingAdapterPosition();
+            }
+        }
+        RecyclerView.Adapter<?> adapter = list.getAdapter();
+        int count = adapter == null ? 0 : adapter.getItemCount();
+        if (position == RecyclerView.NO_POSITION || position < 0 || count <= 0) {
+            return;
+        }
+        boolean first = position == 1 || position == 5;
+        boolean last = position == 3 || position == count - 1;
+        float radius = 18f * list.getResources().getDisplayMetrics().density;
+        MaterialCardView card = (MaterialCardView) child;
+        card.setShapeAppearanceModel(card.getShapeAppearanceModel().toBuilder()
+                .setTopLeftCornerSize(first ? radius : 0f)
+                .setTopRightCornerSize(first ? radius : 0f)
+                .setBottomLeftCornerSize(last ? radius : 0f)
+                .setBottomRightCornerSize(last ? radius : 0f)
+                .build());
+        View divider = child.findViewById(R.id.mine_row_divider);
+        if (divider != null) {
+            divider.setVisibility(last ? View.INVISIBLE : View.VISIBLE);
+        }
+    }
+
     @Override
     public void onResume() {
         MineNightModeSync.sync(this);
@@ -180,8 +277,9 @@ public final class a extends net.fusionapp.ui.f.a
 
         MineAdapter(List<ListItemBean> items) {
             super(items);
-            a0(1, R.layout.list_item_icon_text_general);
-            a0(2, R.layout.list_item_switch);
+            a0(1, R.layout.item_mine_entry);
+            a0(2, R.layout.item_mine_switch);
+            a0(TYPE_SECTION, R.layout.item_mine_section);
         }
 
         @Override
@@ -203,13 +301,14 @@ public final class a extends net.fusionapp.ui.f.a
         protected void m(MyBaseViewHolder holder, ListItemBean item) {
             kotlin.z.c.i.e(holder, "holder");
             kotlin.z.c.i.e(item, "item");
+            if (item.getItemType() == TYPE_SECTION) {
+                holder.setText(R.id.mine_section_title, item.getTitle());
+                holder.setItemMarginTop(0);
+                return;
+            }
             holder.setText(R.id.name, item.getTitle());
             holder.setImageDrawable(R.id.icon, item.getIcon());
-            if (holder.getAdapterPosition() == 3) {
-                holder.setItemMarginTop(net.fusionapp.g.v.b(t(), 8.0f));
-            } else {
-                holder.setItemMarginTop(0);
-            }
+            holder.setItemMarginTop(0);
             if (item.getItemType() == ListItemBean.SWITCH) {
                 ((CompoundButton) holder.getView(R.id.list_switch))
                         .setChecked(item.isChecked);

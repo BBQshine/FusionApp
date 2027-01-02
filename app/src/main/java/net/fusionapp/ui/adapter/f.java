@@ -8,6 +8,8 @@ import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.signature.ObjectKey;
 import com.chad.library.adapter.base.viewholder.BaseViewHolder;
 
 import net.fusionapp.R;
@@ -15,6 +17,7 @@ import net.fusionapp.project.ProjectPin;
 import net.fusionapp.project.g;
 import net.fusionapp.ui.view.ProjectSwipeLayout;
 
+import java.io.File;
 import java.util.List;
 
 /**
@@ -49,7 +52,24 @@ public class f extends com.chad.library.a.a.b<g, BaseViewHolder> {
     protected void m(BaseViewHolder holder, g item) {
         ImageView imageView = holder.findView(R.id.icon);
         if (imageView != null) {
-            Glide.with(t()).load(item.d()).placeholder(R.drawable.icon).into(imageView);
+            // 清单页更换 / 删除图标后 icon.png 会原地改写或删除，而 Glide 对 File 的默认缓存键只有路径，
+            // 会把旧图标一直留在内存 / 磁盘缓存里。这里以「路径 + 修改时间 + 大小」作为签名，
+            // 文件变化即换新键强制重新加载；图标不存在时直接显示默认图标，避免加载失败留空。
+            File icon = item.d();
+            if (icon != null && icon.exists()) {
+                Glide.with(t())
+                        .load(icon)
+                        .signature(new ObjectKey(icon.getAbsolutePath() + ":"
+                                + icon.lastModified() + ":" + icon.length()))
+                        .diskCacheStrategy(DiskCacheStrategy.NONE)
+                        .skipMemoryCache(true)
+                        .placeholder(R.drawable.icon)
+                        .error(R.drawable.icon)
+                        .into(imageView);
+            } else {
+                Glide.with(t()).clear(imageView);
+                imageView.setImageResource(R.drawable.icon);
+            }
         }
         holder.setText(R.id.name,
                 String.format("%s %s", item.b().getName(), item.b().getVersionName()));

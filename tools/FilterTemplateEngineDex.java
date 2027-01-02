@@ -124,7 +124,9 @@ public final class FilterTemplateEngineDex {
                 if (byAgp) droppedAgp++;
                 if (droppedSamples.size() < 30) droppedSamples.add(name);
             } else {
-                pool.internClass(classDef);
+                // Keep the Glide recycled-bitmap guard in sync when the filtered
+                // engine DEX is regenerated (see PatchTemplateGlide).
+                pool.internClass(PatchTemplateGlide.patchClass(classDef));
                 kept++;
             }
         }

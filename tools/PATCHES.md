@@ -1,8 +1,17 @@
-# ASM 补丁说明与最小回归清单
+# ASM / DEX 补丁说明与最小回归清单
 
-> 当前状态：所有 ASM 补丁均已退役，活动补丁为 **0** 个；`tools/rebuild_jar.py`
-> 的 `steps` 为空，重建 jar 时不会向任何类注入 ASM 补丁。退役补丁源码已清理，
-> 仅保留 `PatchSoraEdgeScroll.java` 供 `patch_editor_aar.py` 修改 sora 编辑器 AAR。
+> 当前状态：活动补丁 **2** 个——`PatchGlideRecycledCache`（`tools/rebuild_jar.py`
+> 的 `steps`，修改 app 内 vendored Glide）与 `PatchTemplateGlide`（模板引擎
+> `template/engine/classes-filtered.dex`，并已接入 `FilterTemplateEngineDex`
+> 重新生成流程）；其余 ASM 补丁均已退役。`tools/rebuild_jar.py` 每次重建都会校验
+> 每个 step 至少改变一个条目。仅保留 `PatchSoraEdgeScroll.java` 供
+> `patch_editor_aar.py` 修改 sora 编辑器 AAR。
+>
+> 2027-01-02 追加：`PatchGlideRecycledCache` / `PatchTemplateGlide` 让
+> `LruResourceCache.put(Key, Resource)` 捕获 `RuntimeException` 并返回 null，
+> 修复 Glide 释放请求时将已被 Lua 运行时回收的 Bitmap 写入内存缓存而抛
+> `Cannot obtain size for recycled Bitmap` 导致 Activity `onDestroy` 崩溃的问题
+> （app 预览引擎与模板生成的应用都会触发）。
 >
 > 2026-12-31 追加：固定图标文件名适配把
 > `net.fusionapp.editor.ui.fragment.x.g0`（含 `g0$a..g0$c`）与
